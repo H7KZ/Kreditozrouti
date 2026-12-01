@@ -20,14 +20,14 @@
 	"devDependencies": {
 		"@eslint/js": "catalog:",
 		"@ianvs/prettier-plugin-sort-imports": "catalog:",
-		"dependency-cruiser": "^18.7.2",
+		"dependency-cruiser": "^18.9.0",
 		"dotenv-cli": "catalog:",
 		"eslint": "catalog:",
 		"eslint-config-prettier": "catalog:",
 		"globals": "catalog:",
 		"prettier": "catalog:",
 		"prettier-plugin-tailwindcss": "catalog:",
-		"turbo": "^2.11.10",
+		"turbo": "^2.11.13",
 		"typescript": "catalog:",
 		"typescript-eslint": "catalog:"
 	}
