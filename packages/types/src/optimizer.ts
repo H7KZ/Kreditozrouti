@@ -1,5 +1,6 @@
 import type { CourseUnitType, Day, TimeSelection } from './domain.js'
 
+/** Limits applied to a timetable search: course lists, credit range, blackout windows, preferred days and the longest run of consecutive minutes. */
 export interface SolverConstraints {
 	required_course_ids?: number[]
 	excluded_course_ids?: number[]
@@ -12,10 +13,8 @@ export interface SolverConstraints {
 }
 
 /**
- * Optimizer-side mirror of client/src/types/course.ts's SelectedCourseUnit, field-for-field.
- * Defined here rather than imported from client/ because shared/ must never import from
- * client/ per root CLAUDE.md â€" OptimizerCandidateDTO.units is directly loadable via
- * timetable.store.loadUnits() without client-side remapping.
+ * Optimizer-side mirror of the web app's SelectedCourseUnit, field for field, so OptimizerCandidateDTO.units
+ * loads into the timetable store without remapping. It lives here because packages/types never imports from apps/web.
  */
 export interface SelectedCourseUnitDTO {
 	courseId: number
@@ -36,6 +35,7 @@ export interface SelectedCourseUnitDTO {
 	snapshotAvailableTypes?: CourseUnitType[]
 }
 
+/** Penalty score of one candidate timetable, split by criterion. Lower is better; `total` is their weighted sum. */
 export interface ScoreBreakdownDTO {
 	campus_conflicts: number
 	gap_minutes: number
@@ -44,6 +44,7 @@ export interface ScoreBreakdownDTO {
 	total: number
 }
 
+/** One conflict-free timetable proposed by the optimizer, with its score and the unit ids that differ from the current selection. */
 export interface OptimizerCandidateDTO {
 	units: SelectedCourseUnitDTO[]
 	score: ScoreBreakdownDTO
@@ -51,6 +52,7 @@ export interface OptimizerCandidateDTO {
 	changed_unit_ids: number[]
 }
 
+/** A candidate timetable found after dropping one course from the basket; the dropped course is named in the candidate. */
 export interface RemovalCandidateDTO extends OptimizerCandidateDTO {
 	dropped_course_id: number
 	dropped_course_title: string
@@ -68,6 +70,7 @@ export interface ExploreResultDTO {
 	best_candidate: OptimizerCandidateDTO | null
 }
 
+/** Optimizer result: full timetables in build mode, removal candidates, and explore results in explore mode. Flags report a timed-out search and a truncated course pool. */
 export interface OptimizeResponseDTO {
 	full_candidates: OptimizerCandidateDTO[]
 	removal_candidates: RemovalCandidateDTO[]
@@ -81,6 +84,7 @@ export interface OptimizeResponseDTO {
 	explore_results?: ExploreResultDTO[]
 }
 
+/** Optimizer request: the basket and its constraints, a build or explore mode, and optional locked units. Explore mode needs `explore_course_ids`. */
 export interface OptimizeRequest {
 	course_ids: number[]
 	constraints: SolverConstraints

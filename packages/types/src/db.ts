@@ -1,9 +1,11 @@
 import type { InSISDay, InSISSemester, InSISStudyPlanCourseCategory, InSISStudyPlanCourseGroup } from './domain.js'
 import { ColumnType, Generated, Insertable, Selectable } from 'kysely'
 
+/** Strips method members from a type, so a table class can be used as a plain row shape in Selectable and Insertable. */
 // eslint-disable-next-line @typescript-eslint/no-unsafe-function-type
 export type ExcludeMethods<T> = { [K in keyof T as T[K] extends Function ? never : K]: T[K] }
 
+/** Kysely table `insis_faculties`: one row per faculty. `id` is the faculty code that other tables store as `faculty_id`. */
 export class FacultyTable {
 	static readonly _table = 'insis_faculties' as const
 
@@ -25,6 +27,7 @@ export type NewFaculty = Insertable<Omit<ExcludeMethods<FacultyTable>, 'id' | 'c
 
 export type FacultyWithRelations = Faculty<Course, StudyPlan>
 
+/** Kysely table `insis_courses`: one row per course scraped from its InSIS course page. `ident` is the InSIS course code; `id` is the local key that unit and assessment rows reference. */
 export class CourseTable {
 	static readonly _table = 'insis_courses' as const
 
@@ -89,6 +92,7 @@ export type NewCourse = Insertable<Omit<ExcludeMethods<CourseTable>, 'created_at
 
 export type CourseWithRelations = Course<Faculty, CourseUnit<void, CourseUnitSlot>, CourseAssessment, StudyPlanCourse>
 
+/** Kysely table `insis_courses_assessments`: one row per assessment method of a course, linked by `course_id`. */
 export class CourseAssessmentTable {
 	static readonly _table = 'insis_courses_assessments' as const
 
@@ -113,6 +117,7 @@ export type NewCourseAssessment = Insertable<Omit<ExcludeMethods<CourseAssessmen
 
 export type CourseAssessmentWithRelations = CourseAssessment<Course>
 
+/** Kysely table `insis_courses_units`: one row per course unit (a group with its own lecturer, capacity and note), linked by `course_id`. */
 export class CourseUnitTable {
 	static readonly _table = 'insis_courses_units' as const
 
@@ -134,6 +139,7 @@ export type NewCourseUnit = Insertable<Omit<ExcludeMethods<CourseUnitTable>, 'id
 
 export type CourseUnitWithRelations = CourseUnit<Course, CourseUnitSlot<CourseUnit<void, void>>>
 
+/** Kysely table `insis_courses_units_slots`: one row per timetable slot of a course unit. `time_from` and `time_to` are minutes from midnight; `date` is set for one-off slots. */
 export class CourseUnitSlotTable {
 	static readonly _table = 'insis_courses_units_slots' as const
 
@@ -159,6 +165,7 @@ export type NewCourseUnitSlot = Insertable<Omit<ExcludeMethods<CourseUnitSlotTab
 
 export type CourseUnitSlotWithRelations = CourseUnitSlot<Course, CourseUnit<void, CourseUnitSlot<void>>>
 
+/** Kysely table `insis_study_plans`: one row per InSIS study plan, belonging to a faculty. */
 export class StudyPlanTable {
 	static readonly _table = 'insis_study_plans' as const
 
@@ -185,6 +192,7 @@ export type NewStudyPlan = Insertable<Omit<ExcludeMethods<StudyPlanTable>, 'id' 
 
 export type StudyPlanWithRelations = StudyPlan<Faculty, StudyPlanCourse>
 
+/** Kysely table `insis_study_plans_courses`: one row per course placed in a study plan, with its group and category. Links the plan to the course row through `course_id` and keeps the InSIS `course_ident`. */
 export class StudyPlanCourseTable {
 	static readonly _table = 'insis_study_plans_courses' as const
 
@@ -207,6 +215,7 @@ export type NewStudyPlanCourse = Insertable<Omit<ExcludeMethods<StudyPlanCourseT
 
 export type StudyPlanCourseWithRelations = StudyPlanCourse<StudyPlanTable, null>
 
+/** Kysely table `insis_study_plans_course_idents`: one row per course code (ident) listed in a study plan, stored without a link to a course row. */
 export class StudyPlanCourseIdentTable {
 	static readonly _table = 'insis_study_plans_course_idents' as const
 
@@ -229,6 +238,7 @@ export type StudyPlanCourseIdent<SP = void> = Selectable<StudyPlanCourseIdentTab
 			})
 export type NewStudyPlanCourseIdent = Insertable<Omit<ExcludeMethods<StudyPlanCourseIdentTable>, 'id' | 'created_at' | 'updated_at'>>
 
+/** Kysely table `insis_academic_periods`: one row per academic period of a faculty, with its start and end. `insis_period_id` is the InSIS identifier of the period. */
 export class AcademicPeriodTable {
 	static readonly _table = 'insis_academic_periods' as const
 
@@ -250,6 +260,7 @@ export class AcademicPeriodTable {
 export type AcademicPeriod = Selectable<AcademicPeriodTable>
 export type NewAcademicPeriod = Insertable<Omit<ExcludeMethods<AcademicPeriodTable>, 'id' | 'created_at' | 'updated_at'>>
 
+/** Kysely table `insis_academic_schedule_events`: one titled event of an academic period, with optional start and end. */
 export class AcademicScheduleEventTable {
 	static readonly _table = 'insis_academic_schedule_events' as const
 
@@ -282,6 +293,7 @@ export class LecturerTable {
 export type Lecturer = Selectable<LecturerTable>
 export type NewLecturer = Insertable<Omit<ExcludeMethods<LecturerTable>, 'created_at' | 'updated_at'>>
 
+/** Kysely table `insis_courses_lecturers`: join row linking a course to a lecturer. `role` tells whether the person teaches or guarantees the course. */
 export class CourseLecturerTable {
 	static readonly _table = 'insis_courses_lecturers' as const
 
@@ -296,6 +308,7 @@ export class CourseLecturerTable {
 export type CourseLecturer = Selectable<CourseLecturerTable>
 export type NewCourseLecturer = Insertable<Omit<ExcludeMethods<CourseLecturerTable>, 'created_at'>>
 
+/** Kysely table `api_plans`: one row per partner API plan, with the request limits per minute and per day that apply to its consumers. */
 export class ApiPlanTable {
 	static readonly _table = 'api_plans' as const
 
@@ -312,6 +325,7 @@ export class ApiPlanTable {
 export type ApiPlan = Selectable<ApiPlanTable>
 export type NewApiPlan = Insertable<Omit<ExcludeMethods<ApiPlanTable>, 'id' | 'created_at' | 'updated_at'>>
 
+/** Kysely table `api_consumers`: one row per partner API consumer, assigned to one plan. `disabled_at` is set when the consumer is switched off. */
 export class ApiConsumerTable {
 	static readonly _table = 'api_consumers' as const
 
@@ -330,6 +344,7 @@ export class ApiConsumerTable {
 export type ApiConsumer = Selectable<ApiConsumerTable>
 export type NewApiConsumer = Insertable<Omit<ExcludeMethods<ApiConsumerTable>, 'id' | 'created_at' | 'updated_at'>>
 
+/** Kysely table `api_keys`: one row per API key of a consumer. Only a lookup prefix and a SHA-256 hash of the key are stored. */
 export class ApiKeyTable {
 	static readonly _table = 'api_keys' as const
 
@@ -392,6 +407,7 @@ type AllTableClasses =
 	| typeof ApiKeyTable
 	| typeof ApiUsageHourlyTable
 
+/** Kysely schema map: each MySQL table name (`_table`) maps to the instance type of its table class. Used as the type argument of `Kysely<Database>`. */
 export type Database = {
 	[T in AllTableClasses as T['_table']]: InstanceType<T>
 }

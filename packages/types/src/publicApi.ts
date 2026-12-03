@@ -12,6 +12,7 @@ export interface PublicPage<T> {
 	meta: { total: number; limit: number; offset: number }
 }
 
+/** A lecturer or guarantor of a course, listed in the course's `lecturers` field. That field is omitted without the `lecturers:read` scope. */
 export interface PublicLecturerRef {
 	/** InSIS person id (`/lide/clovek.pl?id=`). Stable across periods. */
 	id: number
@@ -19,6 +20,7 @@ export interface PublicLecturerRef {
 	role: 'lecturer' | 'guarantor'
 }
 
+/** A timetable slot of a unit in the partner API. Times are `HH:MM` strings, not the minutes-from-midnight encoding used internally. */
 export interface PublicSlot {
 	type: CourseUnitType | null
 	frequency: 'weekly' | 'single' | null
@@ -30,6 +32,7 @@ export interface PublicSlot {
 	location: string | null
 }
 
+/** One course unit and its slots in the partner API. `lecturer` is a display name only. */
 export interface PublicUnit {
 	id: number
 	/** Display name only: InSIS publishes no person link for unit-level lecturers. Omitted without the `lecturers:read` scope. */
@@ -39,6 +42,7 @@ export interface PublicUnit {
 	slots: PublicSlot[]
 }
 
+/** Course summary in the partner API. `PublicCourseDetail` extends it with the full descriptive texts. */
 export interface PublicCourse {
 	id: number
 	ident: string
@@ -61,6 +65,7 @@ export interface PublicCourse {
 	last_scraped_at: string | null
 }
 
+/** Course detail in the partner API: the course summary plus full descriptive texts, assessments and prerequisite idents. */
 export interface PublicCourseDetail extends PublicCourse {
 	prerequisites: string | null
 	prerequisites_en: string | null
@@ -85,11 +90,13 @@ export interface PublicCourseDetail extends PublicCourse {
 	}
 }
 
+/** A lecturer in the partner API, identified by the InSIS person id. Requires the `lecturers:read` scope. */
 export interface PublicLecturer {
 	id: number
 	name: string
 }
 
+/** A course a lecturer teaches or guarantees, listed in `PublicLecturerDetail`. Requires the `lecturers:read` scope. */
 export interface PublicLecturerCourseRef {
 	id: number
 	ident: string
@@ -99,15 +106,18 @@ export interface PublicLecturerCourseRef {
 	role: 'lecturer' | 'guarantor'
 }
 
+/** Lecturer detail in the partner API: the lecturer plus the courses they teach or guarantee. Requires the `lecturers:read` scope. */
 export interface PublicLecturerDetail extends PublicLecturer {
 	courses: PublicLecturerCourseRef[]
 }
 
+/** A faculty in the partner API. `id` matches the `faculty_id` fields of other responses. */
 export interface PublicFaculty {
 	id: string
 	title: string | null
 }
 
+/** An academic period of a faculty in the partner API, with its start and end timestamps. */
 export interface PublicPeriod {
 	faculty_id: string
 	year: number
@@ -117,6 +127,7 @@ export interface PublicPeriod {
 	ends_at: string
 }
 
+/** Study plan summary in the partner API. The course list is only in `PublicStudyPlanDetail`. */
 export interface PublicStudyPlan {
 	id: number
 	ident: string | null
@@ -129,6 +140,7 @@ export interface PublicStudyPlan {
 	study_length: string | null
 }
 
+/** Study plan detail in the partner API: the summary plus its courses, each with a group and category. */
 export interface PublicStudyPlanDetail extends PublicStudyPlan {
 	courses: { ident: string; group: InSISStudyPlanCourseGroup; category: InSISStudyPlanCourseCategory }[]
 }
