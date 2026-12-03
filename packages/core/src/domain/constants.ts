@@ -1,5 +1,6 @@
 import type { Day } from '@kreditozrouti/types'
 
+/** Maps the Czech weekday labels used by InSIS to internal weekday codes. */
 export const INSIS_DAY_NORM: Record<string, Day> = {
 	Pondělí: 'monday',
 	Úterý: 'tuesday',
@@ -10,8 +11,10 @@ export const INSIS_DAY_NORM: Record<string, Day> = {
 	Neděle: 'sunday'
 }
 
+/** Inverse of INSIS_DAY_NORM: internal weekday code to the InSIS label, used when a filter must match stored labels. */
 export const INSIS_DAY_DENORM: Record<Day, string> = Object.fromEntries(Object.entries(INSIS_DAY_NORM).map(([raw, key]) => [key, raw])) as Record<Day, string>
 
+/** iCalendar BYDAY code and JavaScript getDay() index (Sunday = 0) for each internal weekday code. */
 export const DAY_ICAL_MAP: Record<Day, { byday: string; jsDay: number }> = {
 	monday: { byday: 'MO', jsDay: 1 },
 	tuesday: { byday: 'TU', jsDay: 2 },
@@ -22,6 +25,7 @@ export const DAY_ICAL_MAP: Record<Day, { byday: string; jsDay: number }> = {
 	sunday: { byday: 'SU', jsDay: 0 }
 }
 
+/** Maps InSIS mode-of-delivery labels (Czech) to internal codes. Keys are matched against the text before the first semicolon. */
 export const MODE_OF_DELIVERY_NORM: Record<string, string> = {
 	prezenční: 'in_person',
 	kombinovaná: 'combined',
@@ -32,6 +36,7 @@ export const MODE_OF_DELIVERY_NORM: Record<string, string> = {
 	žádná: 'none'
 }
 
+/** Maps InSIS study level labels (Czech) to internal codes. Both spellings of MBA map to the same code. */
 export const LEVEL_NORM: Record<string, string> = {
 	bakalářský: 'bachelor',
 	'magisterský navazující': 'master',
@@ -44,8 +49,10 @@ export const LEVEL_NORM: Record<string, string> = {
 	magisterský: 'master_undivided'
 }
 
+/** Inverse of LEVEL_NORM for building InSIS-side filter values. Where two labels share a code, the later key wins ("MBA"). */
 export const LEVEL_DENORM: Record<string, string> = Object.fromEntries(Object.entries(LEVEL_NORM).map(([raw, key]) => [key, raw]))
 
+/** Maps InSIS course language names (Czech) to internal language codes. */
 export const LANGUAGE_NORM: Record<string, string> = {
 	čeština: 'czech',
 	angličtina: 'english',
@@ -59,12 +66,15 @@ export const LANGUAGE_NORM: Record<string, string> = {
 	portugalština: 'portuguese'
 }
 
+/** Inverse of LANGUAGE_NORM for building InSIS-side filter values. */
 export const LANGUAGE_DENORM: Record<string, string> = Object.fromEntries(Object.entries(LANGUAGE_NORM).map(([raw, key]) => [key, raw]))
 
+/** Maps InSIS completion mode labels (exam, credit, defense in Czech) to internal codes. */
 export const MODE_OF_COMPLETION_NORM: Record<string, string> = {
 	zkouška: 'exam',
 	zápočet: 'credit',
 	obhajoba: 'defense'
 }
 
+/** Inverse of MODE_OF_COMPLETION_NORM for building InSIS-side filter values. */
 export const MODE_OF_COMPLETION_DENORM: Record<string, string> = Object.fromEntries(Object.entries(MODE_OF_COMPLETION_NORM).map(([raw, key]) => [key, raw]))

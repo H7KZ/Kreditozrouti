@@ -15,6 +15,7 @@ export interface QuotaPolicy {
 	requestsPerDay: number
 }
 
+/** Window a quota decision refers to: the per-minute burst limit or the daily cap (UTC day). */
 export type QuotaWindow = 'minute' | 'day'
 
 /** Outcome of `checkQuota`; a refusal names the window that was exceeded. */

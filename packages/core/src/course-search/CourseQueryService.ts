@@ -16,6 +16,10 @@ import { getSlotType } from '../domain/insis.js'
 import { priorityOf } from '../domain/studyPlan.js'
 import { CourseFilterBuilder } from './CourseFilterBuilder.js'
 
+/**
+ * Loads course pages for search and detail views. Pagination runs on course ids, then units with slots, assessments
+ * and study plan links are fetched in parallel and merged in memory.
+ */
 export class CourseQueryService {
 	/**
 	 * Retrieves a paginated list of courses enriched with all relations.

@@ -18,6 +18,10 @@ type QueryBuilder = SelectQueryBuilder<
 	object
 >
 
+/**
+ * Builds the shared Kysely query for course search: adds the unit, slot, study plan and assessment joins that the
+ * active filters need, and the WHERE predicates for each filter. Used by CourseFacetService and CourseQueryService.
+ */
 export class CourseFilterBuilder {
 	/**
 	 * Builds the base Kysely query for filtering courses, applying all necessary table joins

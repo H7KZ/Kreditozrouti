@@ -1,6 +1,7 @@
 import type { Database, MCPStudyPlan, MCPStudyPlanCourse } from '@kreditozrouti/types'
 import type { Kysely } from 'kysely'
 
+/** Reads study plans and their course memberships from the insis_study_plans tables for the MCP server. */
 export default class StudyPlanService {
 	static async list(db: Kysely<Database>, facultyId?: string): Promise<MCPStudyPlan[]> {
 		let query = db.selectFrom('insis_study_plans as sp').selectAll('sp')

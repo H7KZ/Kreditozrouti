@@ -12,6 +12,7 @@ export interface UsageRow {
 	totalDurationMs: number
 }
 
+/** Request count and summed duration for one counter field within one hour bucket. */
 export interface UsageCounts {
 	count: number
 	durationMs: number

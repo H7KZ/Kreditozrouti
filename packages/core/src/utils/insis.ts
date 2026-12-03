@@ -42,6 +42,7 @@ export function determineCategory(groupCode: string): InSISStudyPlanCourseCatego
 	return 'elective'
 }
 
+/** Group and category of an InSIS study plan group code, combining determineGroup and determineCategory. */
 export function parseGroupCode(groupCode: string): { group: InSISStudyPlanCourseGroup; category: InSISStudyPlanCourseCategory } {
 	return { group: determineGroup(groupCode), category: determineCategory(groupCode) }
 }

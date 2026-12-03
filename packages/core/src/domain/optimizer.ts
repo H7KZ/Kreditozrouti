@@ -2,11 +2,17 @@ import type { CourseUnitType, Day, ScheduledUnit, ScoreBreakdownDTO, SolverConst
 import { getDayFromDate } from './day.js'
 import { checkCourseCompleteness, unitsCampusConflict, unitsConflict } from './timetable.js'
 
-// Server-side cap on the number of course_ids the solver considers per /optimize request. Shared so the
-// solver and the web app's truncation notice use the same number.
+/**
+ * Caps the course_ids the solver uses per optimize request. Larger baskets are cut to this size and flagged
+ * as pool_truncated. The solver's search cost grows quickly with the number of courses, so this bounds it
+ * within the time budget; the API also derives its request size limit from it, and the web truncation notice reads it.
+ */
 export const MAX_POOL_SIZE = 30
 
-// Cap on explore_course_ids in explore mode - more than this makes per-course budgets too tight.
+/**
+ * Caps explore_course_ids in explore mode. The solver splits its time budget across these courses, so a larger
+ * pool leaves each candidate too little time to search.
+ */
 export const MAX_EXPLORE_POOL_SIZE = 20
 
 // Variable/domain modeling

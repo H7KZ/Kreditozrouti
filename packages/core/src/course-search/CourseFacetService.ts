@@ -14,6 +14,10 @@ import {
 } from '../domain/constants.js'
 import { CourseFilterBuilder } from './CourseFilterBuilder.js'
 
+/**
+ * Computes the course search sidebar facets (value counts per filter dimension). Each facet applies every active
+ * filter except its own, so the options shown keep reflecting what could still be picked.
+ */
 export class CourseFacetService {
 	/**
 	 * Forward-normalizes facet values using a norm map.
