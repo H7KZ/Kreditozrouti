@@ -16,11 +16,13 @@ Enforcement: review. Lint cannot judge why against what.
 
 ## Doc comments
 
-- TSDoc, on exported declarations of `packages/*`, where the name and types do not already say what it does. First sentence states what it is or does. `@param`, `@returns`, `@throws` only when the signature does not make them obvious; `@example` only for non-obvious use.
+- TSDoc on every top-level export of `packages/core`, `packages/logger` and `packages/types`. It says what the name and types do not: what it is for, who produces or consumes it, units, invariants. First sentence states what it is or does.
+- Derived aliases need none; the declaration they derive from carries the doc: Kysely row types (`Selectable<FacultyTable> & ...`, `Insertable<...>`), value unions (`(typeof DayValues)[number]`) and instantiations of a generic from the same file (`CourseWithRelations`).
+- Do not copy numbers, schedules or consumer lists into a doc comment; they drift. Name where the value lives. `@param`, `@returns`, `@throws` only when the signature does not make them obvious; `@example` only for non-obvious use.
 - Never a doc comment that repeats the name (`/** Toggle collapsed state */` on `toggleCollapsed`).
 - Apps (`apps/*`) are leaf deployables: document an export there when its behaviour is not obvious, not by default.
 
-Enforcement: review. `eslint-plugin-jsdoc` was considered and not added: a required-doc rule would push name-repeating comments.
+Enforcement: `pnpm conventions` flags a top-level export of those packages without a doc comment (re-exports and derived aliases skipped). Review judges whether the doc says more than the name. `eslint-plugin-jsdoc` was not added: its required-doc rule cannot exempt derived aliases.
 
 ## Record ids
 
@@ -30,7 +32,7 @@ Enforcement: `pnpm conventions` flags `ADR 0003`, `SEC-12`, `ticket 7`, `chunk 3
 
 ## Typography
 
-ASCII punctuation in code, comments, config, scripts, commit messages and developer docs: `...` not `…`; a hyphen, colon or parentheses instead of `—` or `–`; straight quotes; `->` not `→`; `x` not `×`; plain spaces only. Files are UTF-8 without BOM.
+ASCII punctuation in code, comments, config, scripts, commit messages and developer docs: `...` not `…`; a hyphen, colon or parentheses instead of `—` or `–`; straight quotes; `->` not `→`; `x` not `×`; plain spaces only. Files are UTF-8 without BOM, and no file holds mojibake (UTF-8 decoded as Windows-1252, such as `â€`).
 
 Allowed to keep their characters:
 
@@ -43,7 +45,13 @@ Allowed to keep their characters:
 Enforcement:
 
 - ESLint `no-irregular-whitespace` with strings, comments, templates and regular expressions covered, in every package.
-- `pnpm conventions` checks comments in code (from a full TypeScript parse, so string literals are untouched), every line of developer Markdown, YAML, shell, Python and config outside the allowed paths, and BOMs in code.
+- `pnpm conventions` checks comments in code (from a full TypeScript parse, so string literals are untouched), every line of developer Markdown, YAML, shell, Python and config outside the allowed paths, BOMs in code, and mojibake in every checked file, strings included.
+
+## The checker
+
+`pnpm conventions` runs `node scripts/check-conventions.mjs --strict --list` (also in CI). Without flags the script prints counts per area and rule; `--list` prints every finding as `path:line rule: match`; `--strict` exits 1 on any finding. Repository-relative path prefixes limit the scan: `node scripts/check-conventions.mjs --list packages/types`.
+
+Opt-out: a line containing `conventions: allow` is skipped; for a missing doc comment, put it in a comment directly above the export. Use it only for a real exception and say why on the same line.
 
 ## Naming and structure
 
@@ -80,20 +88,21 @@ Docs are split by purpose and indexed from [docs/README.md](../README.md):
 
 ## Results of the 2026-12 pass
 
-| Measure                                               | Before |  After |
-| ----------------------------------------------------- | -----: | -----: |
-| ADR ids in code and config                            |      9 |      0 |
-| Non-ASCII punctuation in code comments                |    120 |      0 |
-| Non-ASCII punctuation in developer-facing strings     |      6 |      0 |
-| Non-ASCII punctuation in developer docs and config    |     36 |      0 |
-| UTF-8 BOMs in code                                    |      5 |      0 |
-| Banner, path-header and section-marker comments       |     34 |      0 |
-| Doc comments that only repeat the name                |     18 |      0 |
-| Commented-out code                                    | 1 file |      0 |
-| Exported `packages/core` declarations with TSDoc      | 43/100 | 69/100 |
-| Exported `packages/logger` declarations with TSDoc    |    0/5 |    5/5 |
-| Packages without a lint target                        |      1 |      0 |
-| Root `AGENTS.md` size, tokens (about 4 bytes each)    |  ~2370 |  ~1640 |
-| `apps/api`, `mcp`, `scraper` `AGENTS.md` together, KB |   15.3 |   12.6 |
+| Measure                                                 | Before |  After |
+| ------------------------------------------------------- | -----: | -----: |
+| ADR ids in code and config                              |      9 |      0 |
+| Non-ASCII punctuation in code comments                  |    120 |      0 |
+| Non-ASCII punctuation in developer-facing strings       |      6 |      0 |
+| Non-ASCII punctuation in developer docs and config      |     36 |      0 |
+| UTF-8 BOMs in code                                      |      5 |      0 |
+| Banner, path-header and section-marker comments         |     34 |      0 |
+| Doc comments that only repeat the name                  |     18 |      0 |
+| Commented-out code                                      | 1 file |      0 |
+| Exported `packages/core` declarations with TSDoc        | 43/100 | 69/100 |
+| Undocumented `packages/core`, `types` exports (checked) |    200 |      0 |
+| Exported `packages/logger` declarations with TSDoc      |    0/5 |    5/5 |
+| Packages without a lint target                          |      1 |      0 |
+| Root `AGENTS.md` size, tokens (about 4 bytes each)      |  ~2370 |  ~1640 |
+| `apps/api`, `mcp`, `scraper` `AGENTS.md` together, KB   |   15.3 |   12.6 |
 
-`packages/types` (10/181 documented) is left as is: its exports are DTO and table shapes whose names and fields say what they are.
+The checked count excludes 46 derived aliases. A follow-up pass documented the 29 core and 125 types exports the checker found, and added the mojibake rule.

@@ -127,7 +127,7 @@ jobs:
       # Typography, record ids and Markdown links (docs/engineering/CONVENTIONS.md). Also part of pnpm verify;
       # a separate step so a failure is named in the run summary.
       - name: Conventions
-        run: node scripts/check-conventions.mjs
+        run: node scripts/check-conventions.mjs --strict --list
 
       - name: Verify All Packages
         if: steps.scope.outputs.full == 'true'
