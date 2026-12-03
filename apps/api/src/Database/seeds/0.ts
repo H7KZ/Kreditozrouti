@@ -1,6 +1,3 @@
-// import { Database } from '@api/Database/types'
-// import { Kysely } from 'kysely'
-
-export async function seed(/*mysql: Kysely<Database>*/) {
-	// Insert seed data
+export async function seed() {
+	// No seed data: local data comes from running the scrapers.
 }
