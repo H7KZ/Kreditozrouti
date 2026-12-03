@@ -2,7 +2,7 @@
 
 1. Create a branch from `develop` and follow [local setup](SETUP.md).
 2. Make the change within the package boundaries in [monorepo architecture](../architecture/MONOREPO.md).
-3. Run the relevant lint, type, and build checks. Apply `make format` where needed.
+3. Run the relevant lint, type, and build checks (`pnpm verify` runs them all, with `pnpm conventions`). Apply `make format` where needed. Follow the [conventions](CONVENTIONS.md).
 4. Update the affected docs and package `AGENTS.md` when their descriptions change.
 5. Commit with a conventional prefix such as `feat:`, `fix:`, `docs:`, `refactor:`, or `chore:`. Open a PR against `develop`.
 

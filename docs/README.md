@@ -5,6 +5,7 @@ This folder holds developer references and setup guides. Published student help 
 ## Work on the system
 
 - [Engineering](engineering/) - local setup and contribution workflow
+- [Conventions](engineering/CONVENTIONS.md) - comments, doc comments, typography, naming, docs; enforced by `pnpm conventions`
 - [Architecture](architecture/) - package boundaries and data flow
 - [Domain glossary](DOMAIN.md) - shared terminology
 - [Shared packages](shared/) - types, domain logic, HTTP and queue contracts
