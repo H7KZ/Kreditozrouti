@@ -24,7 +24,7 @@ export default class ScraperService {
 		const allowedIdents = rows.map(r => r.course_ident)
 
 		if (allowedIdents.length === 0) {
-			throw Errors.internal('No course idents in DB — run study plans scrape first before catalog')
+			throw Errors.internal('No course idents in DB: run study plans scrape first before catalog')
 		}
 
 		const periods = options?.periods?.length ? options.periods : [getUpcomingPeriod()]
@@ -212,7 +212,7 @@ export default class ScraperService {
 	 * Re-enqueues failed jobs of the given types from both queues:
 	 *
 	 * - Request queue failures: removed and re-added as fresh jobs (scraper re-fetches the page).
-	 * - Response queue failures: retried in place via `job.retry()` — the data is already valid,
+	 * - Response queue failures: retried in place via `job.retry()`: the data is already valid,
 	 *   only the DB write failed (e.g. deadlock), so no re-scrape is needed.
 	 *
 	 * Returns the count of jobs retried per type.
@@ -223,7 +223,7 @@ export default class ScraperService {
 
 		const typeSet = new Set<string>(types)
 
-		// Snapshot both failed sets up front — removing jobs mid-pagination shifts indices.
+		// Snapshot both failed sets up front: removing jobs mid-pagination shifts indices.
 		const [failedRequests, failedResponses] = await Promise.all([
 			scraper.queue.request.getJobs(['failed'], 0, 5000),
 			scraper.queue.response.getJobs(['failed'], 0, 5000)

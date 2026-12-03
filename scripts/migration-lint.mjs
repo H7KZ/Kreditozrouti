@@ -41,7 +41,7 @@ for (const file of readdirSync(MIGRATIONS).sort()) {
 	const up = source.slice(start === -1 ? 0 : start, end === -1 ? undefined : end)
 	for (const pattern of DESTRUCTIVE) {
 		if (pattern.test(up)) {
-			console.error(`${file}: up() matches ${pattern} — migrations must only add (see scripts/migration-lint.mjs)`)
+			console.error(`${file}: up() matches ${pattern}: migrations must only add (see scripts/migration-lint.mjs)`)
 			failures += 1
 		}
 	}
