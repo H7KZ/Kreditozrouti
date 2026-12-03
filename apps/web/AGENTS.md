@@ -9,10 +9,10 @@
 ```
 Pages (src/pages/ - file-based routing via unplugin-vue-router)
   └── Components (src/components/)
-        └── Stores (src/stores/)           ← state source of truth
+        └── Stores (src/stores/)           <- state source of truth
               └── Composables (src/composables/)
-                    └── Utils (src/utils/) ← pure functions, no reactivity
-                          └── Services (src/services/) ← only files that call api.ts
+                    └── Utils (src/utils/) <- pure functions, no reactivity
+                          └── Services (src/services/) <- only files that call api.ts
 ```
 
 ## Path Aliases
@@ -40,8 +40,8 @@ The API receives the merged array; `courses.store` never builds it directly.
 **Status precedence** in `timetable.store.courseStatuses`: `'conflict'` > `'campus-conflict'` > `'incomplete'` >
 `'selected'`.
 
-**Campus detection:** `getCampus(location)` splits on `/[.\-\s]/`, uppercases first token. `JM*` → `jizni-mesto`;
-`RB|NB|IB|SB` → `zizkov`; else → `'unknown'`. No conflict raised if either campus is `'unknown'`.
+**Campus detection:** `getCampus(location)` splits on `/[.\-\s]/`, uppercases first token. `JM*` -> `jizni-mesto`;
+`RB|NB|IB|SB` -> `zizkov`; else -> `'unknown'`. No conflict raised if either campus is `'unknown'`.
 
 **`useSharedCourseStatusFilter()`** is a module-level singleton. Always use it (not `useCourseStatusFilter()` directly)
 so `CourseStatusFilter.vue` and `CourseStatusSummary.vue` share state. Call `resetCourseStatusFilter()` on page unmount.
@@ -58,15 +58,15 @@ import { i18n } from '@web/i18n'
 const { t } = i18n.global
 ```
 
-**Times** are **minutes from midnight** (0–1439). `7:30` = 450, `20:00` = 1200.
+**Times** are **minutes from midnight** (0-1439). `7:30` = 450, `20:00` = 1200.
 
 **localStorage keys:**
 
 ```
-kreditozrouti:timetable  → { selectedUnits }
-kreditozrouti:wizard     → { facultyId, year, ..., completedCourseIdents }
-kreditozrouti:ui         → { viewMode, sidebarCollapsed, showLegend }
-kreditozrouti:feedback   → { submitted, dismissedAt, visitDays }
+kreditozrouti:timetable  -> { selectedUnits }
+kreditozrouti:wizard     -> { facultyId, year, ..., completedCourseIdents }
+kreditozrouti:ui         -> { viewMode, sidebarCollapsed, showLegend }
+kreditozrouti:feedback   -> { submitted, dismissedAt, visitDays }
 ```
 
 ---
@@ -95,7 +95,7 @@ filters.store / ui.store / drag.store / alerts.store / feedback.store - no circu
 ```
 
 **Feedback store is a leaf:** `feedback.store` imports no other store (so it cannot create a cycle). The
-schedule-slots → feedback edge is one-directional, the same shape as stores that already call `analytics`.
+schedule-slots -> feedback edge is one-directional, the same shape as stores that already call `analytics`.
 
 ---
 

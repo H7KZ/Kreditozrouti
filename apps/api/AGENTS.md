@@ -49,7 +49,7 @@ export const CoursesController = {
 
 **Zod schemas** are co-located with their controller or route. Check the owning handler before changing validation.
 
-**Times** are stored as **minutes from midnight** (0–1439). `08:00` → `480`.
+**Times** are stored as **minutes from midnight** (0-1439). `08:00` -> `480`.
 
 **Pipe-delimited fields:** `languages` and `lecturers` on `insis_courses` are pipe-delimited strings, parsed in the
 service layer.
@@ -58,8 +58,8 @@ service layer.
 
 **Schedulers** are registered in `src/bullmq.ts` only in production. In development, use `POST /commands/insis/*` with a Bearer token.
 
-**ScraperResponseInSISCourseJob** runs in a DB transaction: upsert faculty → upsert course → reconcile assessments →
-delete+recreate units+slots → link study plans → `redis.publish('course:updated:{id}')`.
+**ScraperResponseInSISCourseJob** runs in a DB transaction: upsert faculty -> upsert course -> reconcile assessments ->
+delete+recreate units+slots -> link study plans -> `redis.publish('course:updated:{id}')`.
 
 **Error handling:** throw `Errors.unauthorized()` / `Errors.validation(issues)` / `Errors.notFound(msg)` /
 `Errors.internal(msg)` anywhere - `ErrorHandler` catches all `ApiError` instances.

@@ -60,7 +60,7 @@ See [docs/engineering/CONTRIBUTING.md](docs/engineering/CONTRIBUTING.md) for the
 
 Short version:
 
-1. Fork → branch off `develop` → PR back to `develop`
+1. Fork -> branch off `develop` -> PR back to `develop`
 2. Use [conventional commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `docs:`, `refactor:`, `chore:`
 3. Run `make format && make verify` before committing
 

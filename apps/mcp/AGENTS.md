@@ -30,8 +30,8 @@ apps/mcp/src/
 - **No personal data**: MCP output goes to third-party AI models, so it never carries lecturer names. `MCPCourseUnit` and the optimizer's `SelectedCourseUnitDTO` are stripped of `lecturer` at the edge by `toMcpJson()` in `tools.ts` (the shared services still return it for the web app); do not add lecturer, guarantor, or other person names to tool or resource payloads.
 - **Shared imports**: use `@kreditozrouti/core` and `@kreditozrouti/types`, never `@api/*`, `@scraper/*`, or `web/`.
 - **Stateless HA**: `createServer()` factory called fresh per HTTP request; `sessionIdGenerator: undefined`
-- **Dual transport**: `--stdio` flag → StdioServerTransport; else → Streamable HTTP on `POST /mcp`
-- **Times as minutes-from-midnight** (0–1439) stored in DB; `minutesToTime()` from `@kreditozrouti/core/domain` converts
+- **Dual transport**: `--stdio` flag -> StdioServerTransport; else -> Streamable HTTP on `POST /mcp`
+- **Times as minutes-from-midnight** (0-1439) stored in DB; `minutesToTime()` from `@kreditozrouti/core/domain` converts
   to `HH:MM` in responses
 - **Optimizer rate-limit** enforced in `app.ts` before dispatch (body inspection:
   `req.body.params?.name === 'vse_optimize_timetable'`), not inside tool handlers. Applies to JSON-RPC batches too - an
