@@ -20,8 +20,8 @@ const t = (key: string, params?: Record<string, unknown>) => i18n.global.t(key, 
  * Manages selected course units, conflict detection, and persistence.
  * Drag selection state lives in drag.store.ts.
  *
- * No longer imports useCoursesStore - completeness data is snapshotted
- * into SelectedCourseUnit.snapshotAvailableTypes at add-time.
+ * Must not import useCoursesStore (the courses store imports this one): completeness data is
+ * snapshotted into SelectedCourseUnit.snapshotAvailableTypes at add-time instead.
  */
 export const useTimetableStore = defineStore('timetable', () => {
 	const announcer = useAnnouncerStore()

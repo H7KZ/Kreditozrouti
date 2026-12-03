@@ -1,18 +1,12 @@
-// Section 1: imports
-// Section 1: imports
 import type { CourseUnitType, Day, ScheduledUnit, ScoreBreakdownDTO, SolverConstraints } from '@kreditozrouti/types'
 import { getDayFromDate } from './day.js'
-import { checkCourseCompleteness, unitsCampusConflict, unitsConflict } from './timetable.js' // Section 2: Constants
-
-// Section 2: Constants
+import { checkCourseCompleteness, unitsCampusConflict, unitsConflict } from './timetable.js'
 
 // Server-side cap on the number of course_ids considered per /optimize request.
 export const MAX_POOL_SIZE = 30
 
 // Cap on explore_course_ids in explore mode - more than this makes per-course budgets too tight.
 export const MAX_EXPLORE_POOL_SIZE = 20
-
-// Section 3: Copied from shared/domain/optimizer.ts
 
 // Variable/domain modeling
 

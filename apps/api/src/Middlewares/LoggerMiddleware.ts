@@ -30,7 +30,7 @@ export default function LoggerMiddleware(req: Request, res: Response, next: Next
 				Object.assign(wideEvent, RequestContext.get())
 				wideEvent.status_code = res.statusCode
 
-				// Level-based routing - replaces random shouldLog sampling:
+				// Level-based routing, so production keeps every failure and slow request but drops routine ones:
 				// - error  -> 5xx (always logged in production)
 				// - warn   -> 4xx (always logged in production)
 				// - info   -> slow requests >1s (always logged in production)

@@ -1,5 +1,6 @@
 import type { InSISSemester, InSISStudyPlanCourseCategory, InSISStudyPlanCourseGroup } from '@kreditozrouti/types'
 
+/** Study plan group by the first letter of an InSIS group code. */
 export const GroupPrefixes: Record<string, InSISStudyPlanCourseGroup> = {
 	f: 'faculty_specific',
 	c: 'university_wide',
@@ -9,6 +10,7 @@ export const GroupPrefixes: Record<string, InSISStudyPlanCourseGroup> = {
 	e: 'field_specific_master'
 }
 
+/** Category rules tested in order against the group code without its first letter; the first match wins. */
 export const CategoryRules: {
 	test: (suffix: string) => boolean
 	category: InSISStudyPlanCourseCategory
@@ -23,12 +25,14 @@ export const CategoryRules: {
 	{ test: suffix => /V\d?$/.test(suffix) || ['VB', 'VM', 'VOL'].some(v => suffix.includes(v)), category: 'elective' }
 ]
 
+/** Group of an InSIS group code; university-wide when the prefix is unknown. */
 export function determineGroup(groupCode: string): InSISStudyPlanCourseGroup {
 	if (!groupCode || groupCode.length === 0) return 'university_wide'
 	const firstChar = groupCode[0]?.toLowerCase() ?? ''
 	return GroupPrefixes[firstChar] ?? 'university_wide'
 }
 
+/** Category of an InSIS group code; elective when no rule matches. */
 export function determineCategory(groupCode: string): InSISStudyPlanCourseCategory {
 	if (!groupCode || groupCode.length < 2) return 'elective'
 	const suffix = groupCode.slice(1).toUpperCase()
@@ -42,6 +46,7 @@ export function parseGroupCode(groupCode: string): { group: InSISStudyPlanCourse
 	return { group: determineGroup(groupCode), category: determineCategory(groupCode) }
 }
 
+/** Semester from an InSIS label that contains ZS or LS as a separate word. */
 export function extractSemester(value: string | null): InSISSemester | null {
 	if (!value) return null
 	const v = value.toUpperCase()
@@ -50,6 +55,7 @@ export function extractSemester(value: string | null): InSISSemester | null {
 	return null
 }
 
+/** First calendar year of an academic year written as `YYYY/YYYY` in an InSIS label. */
 export function extractYear(value: string | null): number | null {
 	if (!value) return null
 	const yearMatch = /(\d{4}\/\d{4})/.exec(value)
@@ -58,10 +64,9 @@ export function extractYear(value: string | null): number | null {
 }
 
 /**
- * Parse a slot date string. InSIS/DB stores block-action dates as DD.MM.YYYY
- * (e.g. "10.09.2025"), which `new Date()` cannot parse (Invalid Date) - that is
- * why block actions silently vanished from exports. Tolerate ISO YYYY-MM-DD too.
- * Returns null if unparseable.
+ * Parses a slot date. InSIS stores block-action dates as DD.MM.YYYY (e.g. "10.09.2025"), which
+ * `new Date()` cannot parse, so a plain `new Date()` would drop those slots from exports.
+ * ISO YYYY-MM-DD is accepted too. Returns null if unparseable.
  */
 export function parseSlotDate(s: string): Date | null {
 	const dmy = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(s.trim())
