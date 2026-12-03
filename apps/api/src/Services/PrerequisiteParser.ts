@@ -8,7 +8,7 @@ export interface ParsedPrerequisites {
 const COURSE_CODE_RE = /\b\d[A-Z]{2,4}\s?\d{3}\b/gi
 
 // Alternatives are tried left-to-right in one pass so "nelze...po" wins before the "po"
-// alternative can match the same text — prevents double-assignment.
+// alternative can match the same text - prevents double-assignment.
 const CLAUSE_RE =
 	/(?<nelzePo>nelze\s+studovat\s+po\s+absolvov[aá]n[ií])|(?<nelzeS>nelze\s+studovat\s+sou[cč]asn[eě]\s+s)|(?<po>studovat\s+po\s+absolvov[aá]n[ií])/gi
 

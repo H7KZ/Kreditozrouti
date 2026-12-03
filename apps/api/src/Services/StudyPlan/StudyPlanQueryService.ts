@@ -7,7 +7,7 @@ import { StudyPlanFilterBuilder } from './StudyPlanFilterBuilder'
 export class StudyPlanQueryService {
 	/**
 	 * Retrieves a paginated list of study plans enriched with faculty and courses relations.
-	 * Orchestrates count → ID pagination → parallel relation loads → in-memory merge.
+	 * Orchestrates count -> ID pagination -> parallel relation loads -> in-memory merge.
 	 *
 	 * @param {Partial<StudyPlansFilter>} filters - Partial filter criteria to apply.
 	 * @param {number} [limit=20] - Maximum number of plans to return.

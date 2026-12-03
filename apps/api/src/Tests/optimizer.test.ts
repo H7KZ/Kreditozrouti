@@ -85,7 +85,7 @@ describe('solveWithDeadline', () => {
 
 	it('sets partial:true and returns promptly given an already-past deadline, even with domain options available (does not hang)', () => {
 		// Budget is deliberately negative so `deadline = Date.now() + budgetMs` is already in the
-		// past before recursion starts — this is the "deadline already in the past" branch of the
+		// past before recursion starts - this is the "deadline already in the past" branch of the
 		// in-recursion guard. (A literal `budgetMs: 0` is not a reliable trigger here: a trivial
 		// 2-variable/2-option search can complete in under 1ms, i.e. before Date.now() ticks past
 		// `deadline = Date.now() + 0`, which would make the assertion flaky rather than deterministic.)
