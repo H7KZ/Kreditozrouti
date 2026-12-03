@@ -13,7 +13,11 @@ export function createLogger(options: { service: string; env: string }): pino.Lo
 	})
 }
 
-export type JobShape = { id?: string; name?: string; attemptsMade?: number }
+export interface JobShape {
+	id?: string
+	name?: string
+	attemptsMade?: number
+}
 
 export function withJobLogger<T extends JobShape>(queueName: string, handler: (job: T) => Promise<void>, parentLogger: pino.Logger): (job: T) => Promise<void> {
 	return async (job: T) => {

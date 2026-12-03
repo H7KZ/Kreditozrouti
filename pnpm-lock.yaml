@@ -894,9 +894,30 @@ importers:
 
   packages/logger:
     devDependencies:
+      '@eslint/js':
+        specifier: 'catalog:'
+        version: 10.0.1(eslint@10.15.0(jiti@2.7.0)(supports-color@7.2.0))
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.6
+      eslint:
+        specifier: 'catalog:'
+        version: 10.15.0(jiti@2.7.0)(supports-color@7.2.0)
+      eslint-config-prettier:
+        specifier: 'catalog:'
+        version: 10.1.8(eslint@10.15.0(jiti@2.7.0)(supports-color@7.2.0))
+      eslint-plugin-promise:
+        specifier: 'catalog:'
+        version: 7.3.0(eslint@10.15.0(jiti@2.7.0)(supports-color@7.2.0))
+      eslint-plugin-regexp:
+        specifier: 'catalog:'
+        version: 3.3.3(eslint@10.15.0(jiti@2.7.0)(supports-color@7.2.0))
+      eslint-plugin-unicorn:
+        specifier: 'catalog:'
+        version: 77.0.0(eslint@10.15.0(jiti@2.7.0)(supports-color@7.2.0))
+      globals:
+        specifier: 'catalog:'
+        version: 17.14.0
       pino:
         specifier: 'catalog:'
         version: 10.4.0
@@ -906,6 +927,9 @@ importers:
       typescript:
         specifier: ~6.0.3
         version: 6.0.3
+      typescript-eslint:
+        specifier: 'catalog:'
+        version: 8.74.0(eslint@10.15.0(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)
 
   packages/types:
     dependencies:

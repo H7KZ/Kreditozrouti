@@ -36,7 +36,7 @@ export default tseslint.config(
 			}
 		},
 		rules: {
-			// typescript-eslint — turn off rules that don't fit this codebase
+			// typescript-eslint - turn off rules that don't fit this codebase
 			'@typescript-eslint/naming-convention': 'off',
 			'@typescript-eslint/no-explicit-any': 'off',
 			'@typescript-eslint/restrict-template-expressions': 'off',
@@ -56,6 +56,9 @@ export default tseslint.config(
 			'@typescript-eslint/no-redundant-type-constituents': 'off',
 			'no-useless-catch': 'off',
 
+			// Strings and comments too: a no-break or zero-width space there is invisible in review.
+			'no-irregular-whitespace': ['warn', { skipStrings: false, skipComments: false, skipRegExps: false, skipTemplates: false }],
+
 			// promise
 			'promise/always-return': 'off',
 			'promise/catch-or-return': 'off',
@@ -68,7 +71,7 @@ export default tseslint.config(
 				}
 			],
 
-			// unicorn — high-signal only
+			// unicorn - high-signal only
 			'unicorn/filename-case': [
 				'error',
 				{ cases: { kebabCase: true, camelCase: true, pascalCase: true }, ignore: [/InSIS/u, /HTML/u, /HTTP/u, /SQL/u, /API/u, /_/u] }
@@ -92,6 +95,6 @@ export default tseslint.config(
 		}
 	},
 
-	// Must be last — disables rules that conflict with Prettier
+	// Must be last - disables rules that conflict with Prettier
 	prettierConfig
 )

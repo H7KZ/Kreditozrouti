@@ -13,15 +13,25 @@
 	"scripts": {
 		"build": "tsup && tsc --emitDeclarationOnly",
 		"dev": "tsup --watch --no-clean",
-		"type-check": "tsc --noEmit"
+		"type-check": "tsc --noEmit",
+		"lint": "eslint src",
+		"lint:fix": "eslint src --fix"
 	},
 	"peerDependencies": {
 		"pino": "catalog:"
 	},
 	"devDependencies": {
+		"@eslint/js": "catalog:",
 		"@types/node": "catalog:",
+		"eslint": "catalog:",
+		"eslint-config-prettier": "catalog:",
+		"eslint-plugin-promise": "catalog:",
+		"eslint-plugin-regexp": "catalog:",
+		"eslint-plugin-unicorn": "catalog:",
+		"globals": "catalog:",
 		"pino": "catalog:",
 		"tsup": "catalog:",
-		"typescript": "catalog:"
+		"typescript": "catalog:",
+		"typescript-eslint": "catalog:"
 	}
 }
