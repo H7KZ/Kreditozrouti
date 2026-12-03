@@ -7,7 +7,7 @@ import path from 'node:path'
  * Usage:
  *   const { load, expected, exists } = makeFixtureLoaders(path.join(import.meta.dirname, 'fixtures/courses'))
  *
- * `expected(file, fallback)` — if the JSON file is missing, writes `fallback` to disk and returns it.
+ * `expected(file, fallback)` - if the JSON file is missing, writes `fallback` to disk and returns it.
  * This lets you drop in an HTML fixture, run tests, and get the expected JSON generated automatically
  * for manual review. On subsequent runs the saved file is used for the assertion.
  *

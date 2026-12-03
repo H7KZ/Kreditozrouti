@@ -17,7 +17,7 @@ const BFS_CONCURRENCY = 6
 /**
  * Scrapes the InSIS study plans hierarchy.
  *
- * Performs breadth-first traversal of the faculty → program → specialization hierarchy,
+ * Performs breadth-first traversal of the faculty -> program -> specialization hierarchy,
  * collecting all study plan URLs. Optionally queues individual plan requests.
  */
 export default async function ScraperRequestInSISStudyPlansJob(data: ScraperInSISStudyPlansRequestJob): Promise<ScraperInSISStudyPlans | null> {

@@ -1,4 +1,4 @@
-/** Network/HTTP failure — retryable (up to 3 attempts with exponential backoff) */
+/** Network/HTTP failure - retryable (up to 3 attempts with exponential backoff) */
 export class InSISNetworkError extends Error {
 	constructor(message: string) {
 		super(message)
@@ -6,7 +6,7 @@ export class InSISNetworkError extends Error {
 	}
 }
 
-/** Parse failure — retryable (up to 3 attempts with exponential backoff) */
+/** Parse failure - retryable (up to 3 attempts with exponential backoff) */
 export class InSISParseError extends Error {
 	constructor(message: string) {
 		super(message)
@@ -14,7 +14,7 @@ export class InSISParseError extends Error {
 	}
 }
 
-/** Rate-limit response (HTTP 429) — retryable via BullMQ delayed set, not standard retry */
+/** Rate-limit response (HTTP 429) - retryable via BullMQ delayed set, not standard retry */
 export class InSISRateLimitError extends Error {
 	constructor(public readonly retryAfterSeconds: number) {
 		super(`InSIS rate limited — retry after ${retryAfterSeconds}s`)

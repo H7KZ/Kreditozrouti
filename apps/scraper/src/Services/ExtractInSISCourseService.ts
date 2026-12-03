@@ -27,7 +27,7 @@ export interface ScraperInSISCourseEnFields {
 
 /**
  * Extracts course data from InSIS syllabus pages.
- * Returns raw DOM text only — no parsing, no type coercion, no enum interpretation.
+ * Returns raw DOM text only - no parsing, no type coercion, no enum interpretation.
  * All transformation happens in ScraperResponseInSISCourseJob.
  */
 export default class ExtractInSISCourseService {
