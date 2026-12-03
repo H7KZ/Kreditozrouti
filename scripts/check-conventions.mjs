@@ -31,15 +31,16 @@ const SKIP = [
 	/^deployment\/vendor\//u,
 	/^deployment\/toolkit/u,
 	/^deployment\/monitoring\/grafana\/dashboards\//u,
-	/^docs\/(?:dev|archive)\//u,
+	/^docs\/dev\//u,
 	/^apps\/web\/src\/(?:pages\/docs|legal|locales)\//u,
 	/^apps\/api\/src\/I18n\//u,
 	/^apps\/web\/(?:index\.html|public\/)/u,
 	/(?:^|\/)pnpm-lock\.yaml$/u,
 	/\.(?:png|ico|jpg|jpeg|gif|svg|webp|pdf|woff2?|tsbuildinfo|lock)$/u
 ]
-// Files that name the banned characters to define the rule. ADR-heavy docs may cite ADRs; only code may not.
-const TYPOGRAPHY_EXEMPT = new Set(['docs/engineering/CONVENTIONS.md', 'scripts/check-conventions.mjs'])
+// Files that name the banned characters to define the rule, and archived material kept as written.
+const TYPOGRAPHY_EXEMPT_FILES = new Set(['docs/engineering/CONVENTIONS.md', 'scripts/check-conventions.mjs'])
+const typographyExempt = file => TYPOGRAPHY_EXEMPT_FILES.has(file) || file.startsWith('docs/archive/')
 const CODE = /\.(?:ts|mts|cts|js|mjs|cjs|vue)$/u
 const TEXT = /(?:\.(?:md|ya?ml|sh|py|json|css|conf|toml|example|alloy|tmpl|sql)|Makefile|Dockerfile|\.gitignore|\.prettierignore|\.editorconfig)$/u
 
@@ -82,7 +83,7 @@ function checkScriptComments(file, source, lineOffset) {
 	for (const range of comments) {
 		const text = source.slice(range.pos, range.end)
 		const line = lineAt(source, range.pos) + lineOffset
-		if (TYPOGRAPHY.test(text) && !TYPOGRAPHY_EXEMPT.has(file)) report(file, line, 'typography', text)
+		if (TYPOGRAPHY.test(text) && !typographyExempt(file)) report(file, line, 'typography', text)
 		if (RECORD_ID.test(text)) report(file, line, 'record id', text)
 	}
 	for (const range of strings) {
@@ -106,7 +107,7 @@ function checkCode(file, text) {
 function checkText(file, text) {
 	const isMarkdown = file.endsWith('.md')
 	text.split('\n').forEach((line, index) => {
-		if (!TYPOGRAPHY_EXEMPT.has(file) && TYPOGRAPHY.test(line)) report(file, index + 1, 'typography', line)
+		if (!typographyExempt(file) && TYPOGRAPHY.test(line)) report(file, index + 1, 'typography', line)
 		if (!isMarkdown && RECORD_ID.test(line)) report(file, index + 1, 'record id', line)
 	})
 	if (isMarkdown) checkLinks(file, text)
