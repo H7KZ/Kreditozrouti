@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { OptimizerCandidateDTO } from '@kreditozrouti/types'
+import { MAX_POOL_SIZE } from '@kreditozrouti/core/domain/optimizer'
 import type { OptimizerResults, OptimizerState, SelectedCourseUnit } from '@web/types'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -169,6 +170,7 @@ function handleExploreApply(result: import('@kreditozrouti/types').ExploreResult
 				:removal-candidates="results.removalCandidates"
 				:partial="results.partial"
 				:pool-truncated="results.poolTruncated"
+				:pool-truncated-count="MAX_POOL_SIZE"
 				@preview="handleGridPreview"
 			/>
 		</div>
