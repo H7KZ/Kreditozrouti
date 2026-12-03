@@ -19,7 +19,7 @@ import { CourseFilterBuilder } from './CourseFilterBuilder.js'
 export class CourseQueryService {
 	/**
 	 * Retrieves a paginated list of courses enriched with all relations.
-	 * Orchestrates count → ID pagination → parallel relation loads → in-memory merge.
+	 * Orchestrates count -> ID pagination -> parallel relation loads -> in-memory merge.
 	 *
 	 * @param {Partial<CoursesFilter>} filters - Partial filter criteria to apply.
 	 * @param {number} [limit=20] - Maximum number of courses to return.

@@ -9,7 +9,7 @@ import { checkCourseCompleteness, unitsCampusConflict, unitsConflict } from './t
 // Server-side cap on the number of course_ids considered per /optimize request.
 export const MAX_POOL_SIZE = 30
 
-// Cap on explore_course_ids in explore mode — more than this makes per-course budgets too tight.
+// Cap on explore_course_ids in explore mode - more than this makes per-course budgets too tight.
 export const MAX_EXPLORE_POOL_SIZE = 20
 
 // Section 3: Copied from shared/domain/optimizer.ts
@@ -79,7 +79,7 @@ export const DEFAULT_WEIGHTS = {
 /**
  * Returns true when placing `candidate` alongside every already-placed unit
  * (both the partial assignment and any locked/fixed units) produces no hard
- * time overlap. Only unitsConflict is checked here — unitsCampusConflict is a
+ * time overlap. Only unitsConflict is checked here - unitsCampusConflict is a
  * SOFT constraint (scored, never pruned) per CONTEXT.md, so it must never be
  * called inside this gate.
  */
@@ -94,7 +94,7 @@ function isConsistent(candidate: SolverSlotCandidate, assignment: SolverAssignme
  * Downstream callers only ever need the top 5 diverse candidates (see
  * diversityFilter), and enumerating literally every complete conflict-free
  * assignment is a combinatorially harder problem than "find enough good
- * candidates to rank" — without this cap, realistic-scale pools (e.g. 20
+ * candidates to rank" - without this cap, realistic-scale pools (e.g. 20
  * courses x 3 slots) can have far more complete assignments than fit in the
  * <5s budget, even though a suitable subset is found almost immediately.
  * Reaching this cap is NOT a deadline trip: it does not set `partial`.
@@ -106,7 +106,7 @@ const MAX_SOLUTIONS = 200
  * most-constrained-variable (fail-first) ordering heuristic and hard-overlap
  * pruning. The deadline is polled INSIDE the recursion (`Date.now() >
  * deadline`) at the start of every invocation so a synchronous CPU-bound
- * search returns best-so-far partial results — this is the only viable
+ * search returns best-so-far partial results - this is the only viable
  * cancellation mechanism for blocking recursion on Node's single-threaded
  * event loop; do NOT use setTimeout/Promise.race/AbortController here.
  */
