@@ -4,10 +4,6 @@ import { ColumnType, Generated, Insertable, Selectable } from 'kysely'
 // eslint-disable-next-line @typescript-eslint/no-unsafe-function-type
 export type ExcludeMethods<T> = { [K in keyof T as T[K] extends Function ? never : K]: T[K] }
 
-// ---------------------------------------------------------------------------
-// Faculty
-// ---------------------------------------------------------------------------
-
 export class FacultyTable {
 	static readonly _table = 'insis_faculties' as const
 
@@ -28,10 +24,6 @@ export type Faculty<C = void, SP = void> = Selectable<FacultyTable> &
 export type NewFaculty = Insertable<Omit<ExcludeMethods<FacultyTable>, 'id' | 'created_at' | 'updated_at'>>
 
 export type FacultyWithRelations = Faculty<Course, StudyPlan>
-
-// ---------------------------------------------------------------------------
-// Course
-// ---------------------------------------------------------------------------
 
 export class CourseTable {
 	static readonly _table = 'insis_courses' as const
@@ -97,10 +89,6 @@ export type NewCourse = Insertable<Omit<ExcludeMethods<CourseTable>, 'created_at
 
 export type CourseWithRelations = Course<Faculty, CourseUnit<void, CourseUnitSlot>, CourseAssessment, StudyPlanCourse>
 
-// ---------------------------------------------------------------------------
-// CourseAssessment
-// ---------------------------------------------------------------------------
-
 export class CourseAssessmentTable {
 	static readonly _table = 'insis_courses_assessments' as const
 
@@ -125,10 +113,6 @@ export type NewCourseAssessment = Insertable<Omit<ExcludeMethods<CourseAssessmen
 
 export type CourseAssessmentWithRelations = CourseAssessment<Course>
 
-// ---------------------------------------------------------------------------
-// CourseUnit
-// ---------------------------------------------------------------------------
-
 export class CourseUnitTable {
 	static readonly _table = 'insis_courses_units' as const
 
@@ -149,10 +133,6 @@ export type CourseUnit<C = void, S = void> = Selectable<CourseUnitTable> &
 export type NewCourseUnit = Insertable<Omit<ExcludeMethods<CourseUnitTable>, 'id' | 'created_at' | 'updated_at'>>
 
 export type CourseUnitWithRelations = CourseUnit<Course, CourseUnitSlot<CourseUnit<void, void>>>
-
-// ---------------------------------------------------------------------------
-// CourseUnitSlot
-// ---------------------------------------------------------------------------
 
 export class CourseUnitSlotTable {
 	static readonly _table = 'insis_courses_units_slots' as const
@@ -178,10 +158,6 @@ export type CourseUnitSlot<C = void, U = void> = Selectable<CourseUnitSlotTable>
 export type NewCourseUnitSlot = Insertable<Omit<ExcludeMethods<CourseUnitSlotTable>, 'id' | 'created_at' | 'updated_at'>>
 
 export type CourseUnitSlotWithRelations = CourseUnitSlot<Course, CourseUnit<void, CourseUnitSlot<void>>>
-
-// ---------------------------------------------------------------------------
-// StudyPlan
-// ---------------------------------------------------------------------------
 
 export class StudyPlanTable {
 	static readonly _table = 'insis_study_plans' as const
@@ -209,10 +185,6 @@ export type NewStudyPlan = Insertable<Omit<ExcludeMethods<StudyPlanTable>, 'id' 
 
 export type StudyPlanWithRelations = StudyPlan<Faculty, StudyPlanCourse>
 
-// ---------------------------------------------------------------------------
-// StudyPlanCourse
-// ---------------------------------------------------------------------------
-
 export class StudyPlanCourseTable {
 	static readonly _table = 'insis_study_plans_courses' as const
 
@@ -234,10 +206,6 @@ export type StudyPlanCourse<SP = void, C = void> = Selectable<StudyPlanCourseTab
 export type NewStudyPlanCourse = Insertable<Omit<ExcludeMethods<StudyPlanCourseTable>, 'id' | 'created_at' | 'updated_at'>>
 
 export type StudyPlanCourseWithRelations = StudyPlanCourse<StudyPlanTable, null>
-
-// ---------------------------------------------------------------------------
-// StudyPlanCourseIdent
-// ---------------------------------------------------------------------------
 
 export class StudyPlanCourseIdentTable {
 	static readonly _table = 'insis_study_plans_course_idents' as const
@@ -261,10 +229,6 @@ export type StudyPlanCourseIdent<SP = void> = Selectable<StudyPlanCourseIdentTab
 			})
 export type NewStudyPlanCourseIdent = Insertable<Omit<ExcludeMethods<StudyPlanCourseIdentTable>, 'id' | 'created_at' | 'updated_at'>>
 
-// ---------------------------------------------------------------------------
-// AcademicPeriod
-// ---------------------------------------------------------------------------
-
 export class AcademicPeriodTable {
 	static readonly _table = 'insis_academic_periods' as const
 
@@ -286,10 +250,6 @@ export class AcademicPeriodTable {
 export type AcademicPeriod = Selectable<AcademicPeriodTable>
 export type NewAcademicPeriod = Insertable<Omit<ExcludeMethods<AcademicPeriodTable>, 'id' | 'created_at' | 'updated_at'>>
 
-// ---------------------------------------------------------------------------
-// AcademicScheduleEvent
-// ---------------------------------------------------------------------------
-
 export class AcademicScheduleEventTable {
 	static readonly _table = 'insis_academic_schedule_events' as const
 
@@ -306,10 +266,6 @@ export class AcademicScheduleEventTable {
 
 export type AcademicScheduleEvent = Selectable<AcademicScheduleEventTable>
 export type NewAcademicScheduleEvent = Insertable<Omit<ExcludeMethods<AcademicScheduleEventTable>, 'id' | 'created_at' | 'updated_at'>>
-
-// ---------------------------------------------------------------------------
-// Lecturer
-// ---------------------------------------------------------------------------
 
 /** A person who teaches or guarantees courses. The primary key is the InSIS person id (`/lide/clovek.pl?id=`), not generated. */
 export class LecturerTable {
@@ -339,10 +295,6 @@ export class CourseLecturerTable {
 
 export type CourseLecturer = Selectable<CourseLecturerTable>
 export type NewCourseLecturer = Insertable<Omit<ExcludeMethods<CourseLecturerTable>, 'created_at'>>
-
-// ---------------------------------------------------------------------------
-// Partner API: plans, consumers, keys, usage
-// ---------------------------------------------------------------------------
 
 export class ApiPlanTable {
 	static readonly _table = 'api_plans' as const
@@ -421,10 +373,6 @@ export class ApiUsageHourlyTable {
 
 export type ApiUsageHourly = Selectable<ApiUsageHourlyTable>
 export type NewApiUsageHourly = Insertable<Omit<ExcludeMethods<ApiUsageHourlyTable>, 'id'>>
-
-// ---------------------------------------------------------------------------
-// Database mapping
-// ---------------------------------------------------------------------------
 
 type AllTableClasses =
 	| typeof CourseTable
