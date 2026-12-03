@@ -2,7 +2,8 @@ import type { CourseUnitType, Day, ScheduledUnit, ScoreBreakdownDTO, SolverConst
 import { getDayFromDate } from './day.js'
 import { checkCourseCompleteness, unitsCampusConflict, unitsConflict } from './timetable.js'
 
-// Server-side cap on the number of course_ids considered per /optimize request.
+// Server-side cap on the number of course_ids the solver considers per /optimize request. Shared so the
+// solver and the web app's truncation notice use the same number.
 export const MAX_POOL_SIZE = 30
 
 // Cap on explore_course_ids in explore mode - more than this makes per-course budgets too tight.

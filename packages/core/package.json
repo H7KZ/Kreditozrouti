@@ -32,10 +32,6 @@
 			"import": "./dist/partner-api/index.js",
 			"types": "./dist/partner-api/index.d.ts"
 		},
-		"./http": {
-			"import": "./dist/http/index.js",
-			"types": "./dist/http/index.d.ts"
-		},
 		"./queue": {
 			"import": "./dist/queue/index.js",
 			"types": "./dist/queue/index.d.ts"
