@@ -53,3 +53,16 @@ Course times and blackout windows use integer minutes from midnight: `08:00` is 
 | `NODE_ENV`, `LOG_LEVEL`      | Runtime mode and Pino log level                                |
 
 HTTP mode creates a fresh MCP server per request with no session ID. `apps/mcp/src/Database/client.ts` owns its MySQL connection.
+
+## Privacy
+
+MCP output goes to third-party AI models, so it carries no lecturer, guarantor or other person names. `toMcpJson()` in `apps/mcp/src/tools.ts` strips `lecturer` from course units and optimizer results at the edge; the shared services still return it for the web app.
+
+## Auth and routing
+
+- `POST /mcp` requires an OAuth 2.1 bearer token. Approval is automatic (public data): no login screen, and dynamic client registration accepts any client. Tokens expire after 1 hour.
+- The OAuth store is in memory but bounded (per-map cap, TTL, periodic sweep), and `register`, `authorize` and `token` are rate-limited, so a registration flood cannot grow the heap.
+- `OAuth/RedirectUri.ts` allows a `redirect_uri` only for HTTPS hosts in `MCP_ALLOWED_REDIRECT_HOSTS` (default `claude.ai,claude.com`, subdomains included) and HTTP loopback callbacks (`localhost`, `127.0.0.1`, `[::1]`, any port) for installed clients. It is checked at `/register` and `/authorize`, so the flow cannot serve as an open redirect.
+- `--stdio` mode never touches OAuth.
+- The optimizer rate limit runs in `app.ts` before dispatch and also covers JSON-RPC batches: an array body is limited when any member calls `vse_optimize_timetable`.
+- `/.well-known/oauth-*` is served by this process through a separate Traefik rule (`kreditozrouti-mcp-${PROJECT}-wellknown`). `GET /mcp/health` exists because Traefik routes only `PathPrefix(/mcp)` here, and the blackbox probe goes through Traefik.

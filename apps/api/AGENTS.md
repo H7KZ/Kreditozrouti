@@ -64,9 +64,15 @@ delete+recreate units+slots -> link study plans -> `redis.publish('course:update
 **Error handling:** throw `Errors.unauthorized()` / `Errors.validation(issues)` / `Errors.notFound(msg)` /
 `Errors.internal(msg)` anywhere - `ErrorHandler` catches all `ApiError` instances.
 
-**Partner API (`/v1`)** is partner-only (ADR 0003, 0004). A key works from a server (no `Origin`) or from a browser on an origin listed on that key (ADR 0005): `partnerCors` answers CORS for origins registered on any usable key, `partnerApi` enforces the per-key origin, and the web app's CORS allowlist skips `/v1`. Every `/v1` data route is wrapped in `partnerApi(scope)`: key check, scope check, then quota per Consumer, never per key. Quota fails **open** (opposite of the internal per-IP limiters). Everything it serves goes through `VisibilityService` - a faculty is visible only when InSIS publishes it and a scrape confirmed it (`schedule_visibility_checked_at`) - and an empty visible set must return an empty result, because an empty `faculty_ids` filter means "no filter". Lecturer data needs the `lecturers:read` scope. Public shapes live in `packages/types/src/publicApi.ts` and are mapped in `Services/V1/PublicMapper.ts`; never return DB rows. Keys are issued only through `Scripts/partnerKeys.ts`, stored as SHA-256 plus lookup prefix.
+**Partner API (`/v1`)** ([reference](../../docs/api/PUBLIC_API.md)):
 
-**Studolog ratings** go through `GET /courses/:ident/studolog` so `API_STUDOLOG_KEY` never reaches the browser. Ratings are optional and must never break a course row: on any upstream failure `StudologService` pauses lookups and answers an uncached 429, which the web app treats as no rating. Keep it a 429 and not a 5xx, so an outage at Studolog does not count against our availability alerts. Studolog has no bulk endpoint and its terms forbid bulk downloading, so read on demand and do not sync ratings into MySQL.
+- Wrap every data route in `partnerApi(scope)`: key, scope, then quota per Consumer (never per key). Quota fails open; the internal per-IP limiters do not.
+- Serve only through `VisibilityService`; an empty visible set returns an empty result, because an empty `faculty_ids` filter means "no filter".
+- Return the shapes in `packages/types/src/publicApi.ts`, mapped in `Services/V1/PublicMapper.ts`; never DB rows. Lecturer data needs `lecturers:read`.
+- Browser origins are per key: `partnerCors` answers for any registered origin, `partnerApi` enforces the key's own; the web CORS allowlist skips `/v1`.
+- Issue keys only through `Scripts/partnerKeys.ts` (stored as SHA-256 plus lookup prefix).
+
+**Studolog ratings** go through `GET /courses/:ident/studolog` so `API_STUDOLOG_KEY` never reaches the browser. On upstream failure answer an uncached 429, not a 5xx, so a Studolog outage never breaks a course row or our availability alerts. Read on demand; never sync ratings into MySQL (their terms forbid bulk downloading).
 
 **Metrics are a contract with deployment/monitoring.** `http_server_request_duration_seconds`, `bullmq_job_count`,
 `worker_*` and `app_build_info` are queried by promtool-tested rules and dashboards, and the Ohlidame stack uses the same

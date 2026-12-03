@@ -53,7 +53,7 @@ Errors are RFC 9457 `application/problem+json` with `type` (a `urn:kreditozrouti
 
 ## What is served
 
-Only faculties whose schedule InSIS publishes publicly **and** that a scrape has confirmed (`insis_faculties.is_schedule_publicly_visible` and `schedule_visibility_checked_at IS NOT NULL`). Until the faculty-timetable job runs after deploy, the API serves nothing. Run it (or wait for the Sunday schedule) before issuing a key. Every endpoint goes through [`VisibilityService`](../../apps/api/src/Services/V1/VisibilityService.ts), including lecturer course lists. The web app is unaffected and still shows every faculty. The visible set is cached for 60 seconds.
+Only faculties whose schedule InSIS publishes publicly **and** that a scrape has confirmed (`insis_faculties.is_schedule_publicly_visible` and `schedule_visibility_checked_at IS NOT NULL`). Until the faculty-timetable job runs after deploy, the API serves nothing. Run it (or wait for the Sunday schedule) before issuing a key. Every endpoint goes through [`VisibilityService`](../../apps/api/src/Services/V1/VisibilityService.ts), including lecturer course lists. The web app is unaffected and still shows every faculty. The visible set is cached for 60 seconds. An empty visible set must return an empty result, never reach a query: an empty `faculty_ids` filter means "no filter" and would serve every faculty.
 
 Lecturer ids exist only for courses scraped after the lecturer change. Course pages scraped earlier are backfilled on their next scrape, including when their content is unchanged.
 
