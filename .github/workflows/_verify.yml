@@ -124,6 +124,11 @@ jobs:
       - name: Migrations only add (rollback-safe)
         run: node scripts/migration-lint.mjs
 
+      # Typography, record ids and Markdown links (docs/engineering/CONVENTIONS.md). Also part of pnpm verify;
+      # a separate step so a failure is named in the run summary.
+      - name: Conventions
+        run: node scripts/check-conventions.mjs
+
       - name: Verify All Packages
         if: steps.scope.outputs.full == 'true'
         run: make verify

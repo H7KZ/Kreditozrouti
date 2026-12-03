@@ -68,7 +68,7 @@ export default tseslint.config(
 			'no-useless-catch': 'off',
 
 			// Strings and comments too: a no-break or zero-width space there is invisible in review.
-			'no-irregular-whitespace': ['warn', { skipStrings: false, skipComments: false, skipRegExps: false, skipTemplates: false }],
+			'no-irregular-whitespace': ['error', { skipStrings: false, skipComments: false, skipRegExps: false, skipTemplates: false }],
 
 			// promise
 			'promise/always-return': 'off',

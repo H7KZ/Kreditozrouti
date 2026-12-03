@@ -28,7 +28,7 @@ export default defineConfigWithVueTs(
 			'vue/multi-word-component-names': 'off',
 
 			// Strings and comments too: a no-break or zero-width space there is invisible in review.
-			'no-irregular-whitespace': ['warn', { skipStrings: false, skipComments: false, skipRegExps: false, skipTemplates: false }],
+			'no-irregular-whitespace': ['error', { skipStrings: false, skipComments: false, skipRegExps: false, skipTemplates: false }],
 
 			// Unicorn - keep only high-signal rules, disable opinionated style ones
 			'unicorn/filename-case': ['error', { cases: { kebabCase: true, camelCase: true, pascalCase: true } }],
