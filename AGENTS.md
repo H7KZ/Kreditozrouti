@@ -26,7 +26,7 @@ warranted, ask first and I will decide whether and what to add. I write tests ma
 **Session boundaries** - After completing a feature session:
 
 - Remind the user to run `/clear` before starting a new unrelated task.
-- Small fixes involving ≤2 files can chain without clearing.
+- Small fixes involving 2 files or fewer can chain without clearing.
 - Anything touching more than 2 files triggers the `/clear` reminder.
 
 ---
@@ -39,41 +39,18 @@ load nested `AGENTS.md` files. Each sibling `CLAUDE.md` imports its `AGENTS.md`;
 
 ---
 
-## Access Points (dev)
-
-| Service    | URL                                                                         |
-| ---------- | --------------------------------------------------------------------------- |
-| Web        | http://localhost:45173 (host dev) or http://localhost (full Compose)        |
-| API        | http://localhost:40080 (host dev) or http://localhost/api (full Compose)    |
-| MCP        | http://localhost:3000/mcp (host dev) or http://localhost/mcp (full Compose) |
-| Traefik    | http://localhost:8080/dashboard/ (full Compose only)                        |
-| phpMyAdmin | http://localhost:48080 (after `make admin`)                                 |
-
----
-
 ## Essential Commands
 
 ```bash
   make install           # Install all dependencies
   make dev               # Start MySQL + Redis, then run app and shared-package watchers on the host
   make up                # Start the full local Compose stack behind Traefik
-  pnpm verify            # Run lint, boundaries, tests, type-check, and builds
+  pnpm verify            # Run lint, conventions, boundaries, tests, type-check, and builds
   pnpm verify:affected   # Same, but only packages changed vs the base branch (PR CI; set TURBO_SCM_BASE)
   pnpm format:check      # Check formatting without writing files
 ```
 
----
-
-## Monorepo Structure
-
-```
-apps/                 Deployable services: api, web, scraper, mcp
-packages/             Shared libraries: core, types, logger, style
-fixtures/             Shared test fixtures: HTML, *.scraper.json, *.db.json
-scripts/              Bash - repository-specific server maintenance
-deployment/           Docker Compose stacks + pinned toolkit (toolkit.conf)
-docs/                 Developer reference and setup guides
-```
+Ports and the package layout: [setup](docs/engineering/SETUP.md), [monorepo](docs/architecture/MONOREPO.md).
 
 ---
 
@@ -102,20 +79,21 @@ These boundaries are checked by `pnpm boundaries` and CI.
 - API controllers are plain namespace objects, not classes
 - Conventional commits: `feat:`, `fix:`, `docs:`, `refactor:`, `chore:`
 
+**Comments and typography** ([conventions](docs/engineering/CONVENTIONS.md), checked by `pnpm conventions`):
+
+- Comments say why or state a constraint; never restate code, narrate history or address a reviewer.
+- TSDoc on exports of `packages/*` where the name and types do not already say it; no doc comment that repeats the name.
+- No ADR, plan, ticket or issue ids in code, config or scripts: write the reason in words.
+- ASCII punctuation in code, comments, config, scripts, commit messages and developer docs (`-`, `->`, `...`).
+  User-facing copy, translations, Czech domain text and fixtures keep their characters.
+- No commented-out code; no `TODO`/`FIXME` without an issue link.
+
 ---
 
 ## Key Docs
 
-Package-specific references are linked from each area-specific `AGENTS.md`. Start cross-cutting work at:
-
-- [Developer docs index](docs/README.md)
-- [Published student guide, English](apps/web/src/pages/docs/en/getting-started.md) and [Czech](apps/web/src/pages/docs/cs/getting-started.md)
-- [Domain glossary](docs/DOMAIN.md) and [architecture](docs/architecture/README.md)
-- [Engineering setup](docs/engineering/SETUP.md) and [contributing](docs/engineering/CONTRIBUTING.md)
-- [Partner API](docs/api/PUBLIC_API.md) and its ADRs: [0003](docs/adr/0003-partner-api-rate-limit-fails-open.md), [0004](docs/adr/0004-public-api-is-partner-only-behind-hard-gates.md)
-- [MCP server](docs/mcp/README.md)
-- [Manual setup guides](docs/setup/README.md)
-- [Runbooks](docs/runbooks/README.md): fresh server, deploy and release, rollback and recovery, backups, secrets, troubleshooting
+Start at the [developer docs index](docs/README.md); package docs are linked from each area `AGENTS.md`. The published
+student guide is in `apps/web/src/pages/docs/{en,cs}/`.
 
 ---
 
@@ -144,17 +122,17 @@ After completing any task that changes code, config, or behavior in a package:
 
 ## Encoding
 
-Strict UTF-8 - zero tolerance for mojibake. Fix garbled characters at the byte level. For new Vue/TS code, paste raw
-Unicode literals directly - no HTML entities or escape sequences.
+Strict UTF-8 without BOM - zero tolerance for mojibake. Fix garbled characters at the byte level. Where user-facing
+Vue/TS text needs non-ASCII characters, paste raw Unicode literals - no HTML entities or escape sequences.
 
 ---
 
-## Working in This Repo (Codex)
+## Working in This Repo
 
-- Prefer subagent-driven development for multi-step implementation - spawn agents per task rather than running inline
-- Use `TaskCreate` to track progress on any task with 3+ steps when available
 - After every change, run the Doc-Review Rule and AGENTS.md Update Rule before closing the task
 - Specs, plans, and brainstorming docs go in `.superpowers/` (gitignored) - never commit them
+
+---
 
 ## Deployment
 
@@ -162,16 +140,8 @@ This repository follows the shared [repository standard](https://github.com/H7KZ
 deploys through its pinned toolkit; read [deployment/AGENTS.md](deployment/AGENTS.md) before touching `deployment/` or
 `.github/workflows/`.
 
-| Task                                                | Reference                                                                                                              |
-| --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Deploy, stage, promote, add or change a workflow    | [Deploy and release](docs/runbooks/deploy-and-release.md)                                                              |
-| Roll back, reconcile, restore data                  | [Rollback and recovery](docs/runbooks/rollback-and-recovery.md), [Backups](docs/runbooks/backups.md)                   |
-| Bring up a clean VPS, choose the ingress mode       | [Fresh server](docs/runbooks/fresh-server.md)                                                                          |
-| Add a service, a setting or an environment          | [Add a service](docs/runbooks/add-a-service.md), [Secrets and config](docs/runbooks/secrets-and-config.md)             |
-| Dependabot, reviewing or handling a dependency bump | [Dependency updates](docs/runbooks/dependency-updates.md)                                                              |
-| Dedicated server, host-wide singletons              | [Split to own server](docs/runbooks/split-to-own-server.md)                                                            |
-| Symptom to fix                                      | [Troubleshooting](docs/runbooks/troubleshooting.md)                                                                    |
-| Ingress (Traefik, CrowdSec, origin firewall)        | [deployment/ingress](deployment/ingress/README.md), [ADR 0006](docs/adr/0006-repository-standard-and-ingress-modes.md) |
+Runbooks for each task (deploy, rollback, fresh server, secrets, dependency updates, troubleshooting, ingress) are
+indexed in [docs/runbooks](docs/runbooks/README.md).
 
 Invariants: release complete environments through toolkit snapshots; manual targets accept any source ref and promotion
 preserves qualified digests; preserve retained recovery images; toolkit owns repository-wide locks. This repository's own
