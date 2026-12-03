@@ -15,17 +15,17 @@ export function createServer(): McpServer {
 		version: '1.0.0'
 	})
 
-	// Tools — model-driven actions
+	// Tools - model-driven actions
 	CourseTools.register(server, db)
 	TimetableTools.register(server, db)
 	OptimizerTools.register(server, db)
 
-	// Resources — application-controlled read-only context data
+	// Resources - application-controlled read-only context data
 	FacultyResources.register(server, db)
 	StudyPlanResources.register(server, db)
 	CourseResources.register(server, db)
 
-	// Prompts — user-invocable workflow templates
+	// Prompts - user-invocable workflow templates
 	BuildSchedulePrompt.register(server)
 	ExplorePlanPrompt.register(server)
 

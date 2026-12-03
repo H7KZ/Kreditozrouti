@@ -15,7 +15,7 @@ const redirectUriPolicy: RedirectUriPolicy = {
 	allowLocalhost: true
 }
 
-// RFC 9728 — protected resource metadata
+// RFC 9728 - protected resource metadata
 router.get('/.well-known/oauth-protected-resource', (_req: Request, res: Response) => {
 	res.json({
 		resource: `${Config.baseUrl}/mcp`,

@@ -11,7 +11,7 @@ async function main() {
 		const server = createServer()
 		const transport = new StdioServerTransport()
 		await server.connect(transport)
-		// stdio — keep alive until stdin closes
+		// stdio - keep alive until stdin closes
 		await new Promise<void>(resolve => process.stdin.on('close', resolve))
 	} else {
 		const server = app.listen(Config.port, () => {
