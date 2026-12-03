@@ -6,8 +6,6 @@ import { fetchStudyPlanCourses, fetchStudyPlans } from '@web/services/studyPlanS
 import { useWizardStore } from '@web/stores/wizard.store'
 
 /**
- * Wizard Data Store
- *
  * Manages remote data fetched for the wizard: faculty facets, year facets,
  * level facets, study plan list, and study plan courses.
  *

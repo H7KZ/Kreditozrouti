@@ -85,17 +85,14 @@ function toggleCategoryFilter(category: string) {
 	emit('setCategoryFilter', current)
 }
 
-/** Whether a category filter is active */
 function isCategoryFilterActive(category: string): boolean {
 	return props.categoryFilter.includes(category)
 }
 
-/** Completed count in a category */
 function completedInCategory(courses: CourseDTO[]): number {
 	return courses.filter(c => isCompleted(c.ident)).length
 }
 
-/** Total completed count */
 const totalCompleted = computed(() => props.completedCourseIdents.length)
 
 /** Sorted categories - ordered by priority */

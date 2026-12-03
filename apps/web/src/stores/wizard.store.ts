@@ -8,8 +8,6 @@ import { useWizardDataStore } from '@web/stores/wizard-data.store'
 import { loadFromStorage, removeFromStorage, saveToStorage } from '@web/utils/localstorage'
 
 /**
- * Wizard Store
- *
  * Manages wizard navigation and user study-plan selections.
  * Responsibilities: currentStep, facultyId, year, semester, selectedStudyPlans,
  * completed, step completion computeds, navigation actions, persist/hydrate.

@@ -17,8 +17,6 @@ import { checkCourseCompleteness, unitsCampusConflict, unitsConflict } from '@we
 const t = (key: string, params?: Record<string, unknown>) => i18n.global.t(key, params ?? {})
 
 /**
- * Timetable Store
- *
  * Manages selected course units, conflict detection, and persistence.
  * Drag selection state lives in drag.store.ts.
  *

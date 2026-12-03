@@ -9,8 +9,6 @@ import { useTimetableStore } from '@web/stores/timetable.store'
 import { useWizardStore } from '@web/stores/wizard.store'
 
 /**
- * Courses Store
- *
  * Manages course results, pagination, row expansion, and fetching.
  * Filter state lives in filtersStore - this store only owns result state.
  * The two sources of exclude_times (manual + timetable) are merged by filtersStore.

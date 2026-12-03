@@ -12,8 +12,6 @@ interface PersistedCompletedCoursesState {
 }
 
 /**
- * Completed Courses Store
- *
  * Manages which courses the student has already completed, plus the UI
  * filter state for the completed-courses step of the wizard
  * (search, category filter, level filter, title search).
