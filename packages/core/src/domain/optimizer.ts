@@ -172,7 +172,7 @@ function groupByDay<T extends DayGroupable>(units: T[]): Map<Day, T[]> {
 /**
  * Computes the itemized weighted-sum soft-constraint score for a complete
  * assignment. Campus conflicts, schedule gaps, off-preferred-day placements,
- * and over-long consecutive study blocks are all SOFT constraints — none of
+ * and over-long consecutive study blocks are all SOFT constraints - none of
  * them prune the search (see isConsistent); they only affect ranking here.
  */
 export function scoreCandidate(
@@ -341,7 +341,7 @@ function slotPickDistance(a: SolverAssignment, b: SolverAssignment): number {
  * ceil(variableCount / 6), floored at 2. This prevents the fixed threshold of
  * 2 from collapsing results to a single candidate when there is only one
  * variable (max possible distance = 1). Callers MUST pre-sort `candidates` by
- * ascending score before calling this — scanning in that order naturally
+ * ascending score before calling this - scanning in that order naturally
  * prefers better-scored candidates when near-duplicates are discarded.
  */
 export function diversityFilter(candidates: SolverAssignment[], maxResults = 5): SolverAssignment[] {

@@ -502,7 +502,7 @@ export default class ExtractInSISCourseService {
 
 	/**
 	 * Extracts study plan references from the course detail tables.
-	 * Returns raw group code and raw period text — parsed by the API job.
+	 * Returns raw group code and raw period text - parsed by the API job.
 	 */
 	private static extractStudyPlans($: CheerioAPI): ScraperInSISCourseStudyPlan[] {
 		const seen = new Set<string>()

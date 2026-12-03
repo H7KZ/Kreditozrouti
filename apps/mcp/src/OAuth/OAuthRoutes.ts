@@ -23,7 +23,7 @@ router.get('/.well-known/oauth-protected-resource', (_req: Request, res: Respons
 	})
 })
 
-// RFC 8414 — authorization server metadata
+// RFC 8414 - authorization server metadata
 router.get('/.well-known/oauth-authorization-server', (_req: Request, res: Response) => {
 	const base = Config.baseUrl
 
@@ -39,7 +39,7 @@ router.get('/.well-known/oauth-authorization-server', (_req: Request, res: Respo
 	})
 })
 
-// RFC 7591 — dynamic client registration (auto-approve: public data)
+// RFC 7591 - dynamic client registration (auto-approve: public data)
 router.post('/mcp/oauth/register', (req: Request, res: Response) => {
 	const body = req.body as Record<string, unknown>
 	const redirectUris = Array.isArray(body.redirect_uris) ? (body.redirect_uris as string[]) : []
@@ -73,7 +73,7 @@ router.post('/mcp/oauth/register', (req: Request, res: Response) => {
 	})
 })
 
-// OAuth 2.1 authorization endpoint — auto-approves (public server, no user login needed)
+// OAuth 2.1 authorization endpoint - auto-approves (public server, no user login needed)
 router.get('/mcp/oauth/authorize', (req: Request, res: Response) => {
 	const { client_id, redirect_uri, code_challenge, code_challenge_method, response_type, state } = req.query as Record<string, string>
 

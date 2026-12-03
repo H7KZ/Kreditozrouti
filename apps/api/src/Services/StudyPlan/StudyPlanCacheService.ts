@@ -30,7 +30,7 @@ export class StudyPlanCacheService {
 
 	/**
 	 * Attempts to read the facets payload from Redis. Returns null on cache miss or any error.
-	 * Cache reads are best-effort — errors are swallowed.
+	 * Cache reads are best-effort - errors are swallowed.
 	 *
 	 * @param {string} key - Redis cache key produced by {@link buildFacetCacheKey}.
 	 * @returns {Promise<StudyPlansResponseDTO['facets'] | null>} Parsed facets object, or null on miss/error.
@@ -46,7 +46,7 @@ export class StudyPlanCacheService {
 
 	/**
 	 * Writes the computed facets payload to Redis with the configured TTL.
-	 * Errors are swallowed — cache writes are best-effort.
+	 * Errors are swallowed - cache writes are best-effort.
 	 *
 	 * @param {string} key - Redis cache key produced by {@link buildFacetCacheKey}.
 	 * @param {StudyPlansResponseDTO['facets']} facets - The computed facets payload to store.
@@ -56,7 +56,7 @@ export class StudyPlanCacheService {
 		try {
 			await redis.setex(key, FACET_CACHE_TTL, JSON.stringify(facets))
 		} catch {
-			// Silently fail — cache is best-effort
+			// Silently fail - cache is best-effort
 		}
 	}
 }

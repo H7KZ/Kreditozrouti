@@ -30,7 +30,7 @@ export default async function ScraperRequestInSISCourseJob(data: ScraperInSISCou
 
 	const csHash = createHash('sha256').update(csResult.data).digest('hex')
 
-	// Best-effort EN fetch — failures are silently ignored
+	// Best-effort EN fetch - failures are silently ignored
 	let enHtml: string | null = null
 	let enHash: string | null = null
 

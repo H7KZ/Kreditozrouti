@@ -54,7 +54,7 @@ onMounted(async () => {
 	try {
 		const { data } = await api.get<{ units: ShareableUnit[] }>(`/share/${id.value}`)
 		units.value = data.units as unknown as SelectedCourseUnit[]
-		// Swap into store without persisting — restored on unmount
+		// Swap into store without persisting - restored on unmount
 		timetableStore.selectedUnits.splice(0, timetableStore.selectedUnits.length, ...units.value)
 		analytics.track('share_viewed', { unit_count: data.units.length })
 	} catch {

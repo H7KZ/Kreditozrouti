@@ -191,7 +191,7 @@ export class CourseFilterBuilder {
 		if (filters.exclude_times?.length && !['exclude_times'].includes(ignore!)) {
 			query = query.where(eb => {
 				return eb.or([
-					// Case 1: The course has NO units (catalog-only entry) — keep these
+					// Case 1: The course has NO units (catalog-only entry) - keep these
 					eb.not(eb.exists(eb.selectFrom(`${CourseUnitTable._table} as cu2`).select('cu2.id').whereRef('cu2.course_id', '=', 'c1.id'))),
 					// Case 2: The course has at least one unit with at least one NON-conflicting slot
 					// INNER JOIN ensures the slot actually exists (not vacuous truth), then we verify

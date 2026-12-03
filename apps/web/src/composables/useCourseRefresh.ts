@@ -128,7 +128,7 @@ export function useCourseRefresh(courseId: number) {
 			state.value = 'done'
 			lastRefreshedAt.value = new Date()
 
-			// Patch only the affected course in place — a full fetchCourses() would replace
+			// Patch only the affected course in place - a full fetchCourses() would replace
 			// the entire list, disrupting pagination, row expansion, and status badges.
 			try {
 				const result = await fetchCourses({ ids: [courseId], limit: 1 })
@@ -137,7 +137,7 @@ export function useCourseRefresh(courseId: number) {
 					coursesStore.updateCourse(updated)
 				}
 			} catch {
-				// Silently ignore — the stale data will refresh on the next normal fetch
+				// Silently ignore - the stale data will refresh on the next normal fetch
 			}
 
 			doneTimer = setTimeout(() => {

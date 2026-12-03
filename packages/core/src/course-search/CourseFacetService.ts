@@ -152,7 +152,7 @@ export class CourseFacetService {
 				.execute() as unknown as Promise<FacetItem[]>
 		}
 
-		// SLOW PATH: Filters require joins — use the full filter query
+		// SLOW PATH: Filters require joins - use the full filter query
 		return CourseFilterBuilder.buildFilterQuery(db, filters, column as string)
 			.select(`c1.${column} as value`)
 			.select(eb => eb.fn.count<number>('c1.id').distinct().as('count'))
