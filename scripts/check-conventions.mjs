@@ -49,21 +49,50 @@ const report = (file, line, kind, text) => findings.push(`${file}:${line} ${kind
 /** Line number of a character offset. */
 const lineAt = (text, offset) => text.slice(0, offset).split('\n').length
 
+/**
+ * Comment ranges and string literal ranges of a script, from a full parse.
+ *
+ * A bare token scanner loses its place after a template literal with substitutions, so it would misread
+ * later code as comments or miss real ones.
+ */
+function scriptRanges(source, fileName = 'file.ts') {
+	const sourceFile = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true)
+	const comments = new Map()
+	const strings = []
+	const STRING_KINDS = new Set([
+		ts.SyntaxKind.StringLiteral,
+		ts.SyntaxKind.NoSubstitutionTemplateLiteral,
+		ts.SyntaxKind.TemplateHead,
+		ts.SyntaxKind.TemplateMiddle,
+		ts.SyntaxKind.TemplateTail
+	])
+	const addComments = ranges => ranges?.forEach(range => comments.set(range.pos, range))
+	const visit = node => {
+		addComments(ts.getLeadingCommentRanges(source, node.pos))
+		addComments(ts.getTrailingCommentRanges(source, node.end))
+		if (STRING_KINDS.has(node.kind)) strings.push({ pos: node.getStart(sourceFile), end: node.end })
+		node.getChildren(sourceFile).forEach(visit)
+	}
+	visit(sourceFile)
+	return { comments: [...comments.values()].sort((a, b) => a.pos - b.pos), strings }
+}
+
 function checkScriptComments(file, source, lineOffset) {
-	const scanner = ts.createScanner(ts.ScriptTarget.Latest, false, ts.LanguageVariant.Standard, source)
-	for (let token = scanner.scan(); token !== ts.SyntaxKind.EndOfFileToken; token = scanner.scan()) {
-		const text = scanner.getTokenText()
-		const line = lineAt(source, scanner.getTokenPos()) + lineOffset
-		const isComment = token === ts.SyntaxKind.SingleLineCommentTrivia || token === ts.SyntaxKind.MultiLineCommentTrivia
-		if (isComment && TYPOGRAPHY.test(text) && !TYPOGRAPHY_EXEMPT.has(file)) report(file, line, 'typography', text)
-		if (token === ts.SyntaxKind.WhitespaceTrivia && TYPOGRAPHY.test(text)) report(file, line, 'irregular whitespace', JSON.stringify(text))
-		if (RECORD_ID.test(text) && (isComment || token === ts.SyntaxKind.StringLiteral || token === ts.SyntaxKind.NoSubstitutionTemplateLiteral)) {
-			report(file, line, 'record id', text)
-		}
+	const { comments, strings } = scriptRanges(source, file.replace(/\.vue$/u, '.ts'))
+	for (const range of comments) {
+		const text = source.slice(range.pos, range.end)
+		const line = lineAt(source, range.pos) + lineOffset
+		if (TYPOGRAPHY.test(text) && !TYPOGRAPHY_EXEMPT.has(file)) report(file, line, 'typography', text)
+		if (RECORD_ID.test(text)) report(file, line, 'record id', text)
+	}
+	for (const range of strings) {
+		const text = source.slice(range.pos, range.end)
+		if (RECORD_ID.test(text)) report(file, lineAt(source, range.pos) + lineOffset, 'record id', text)
 	}
 }
 
 function checkCode(file, text) {
+	if (text.charCodeAt(0) === 0xfeff) report(file, 1, 'byte order mark', 'remove the UTF-8 BOM')
 	if (!file.endsWith('.vue')) return checkScriptComments(file, text, 0)
 	for (const match of text.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gu)) {
 		checkScriptComments(file, match[1], lineAt(text, match.index) - 1)
