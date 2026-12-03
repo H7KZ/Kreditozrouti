@@ -23,7 +23,7 @@ services:
     # actually calls, over a network Traefik alone can reach.
     # ============================================================================
     socket-proxy:
-        image: tecnativa/docker-socket-proxy:v0.5.0
+        image: tecnativa/docker-socket-proxy:3.4
         container_name: socket-proxy
         restart: unless-stopped
 
@@ -88,7 +88,7 @@ services:
     # Traefik
     # ============================================================================
     traefik:
-        image: traefik:v3.7.16
+        image: traefik:v3.7.19
         container_name: traefik
         # `always`, not `unless-stopped`: the front door must come back after a
         # daemon or host restart even if Docker recorded it as stopped.
