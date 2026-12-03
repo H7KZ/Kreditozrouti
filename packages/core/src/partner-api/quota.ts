@@ -9,6 +9,7 @@ export interface QuotaStore {
 	peek(key: string): Promise<number>
 }
 
+/** Limits of a consumer's plan. */
 export interface QuotaPolicy {
 	requestsPerMinute: number
 	requestsPerDay: number
@@ -16,6 +17,7 @@ export interface QuotaPolicy {
 
 export type QuotaWindow = 'minute' | 'day'
 
+/** Outcome of `checkQuota`; a refusal names the window that was exceeded. */
 export type QuotaDecision =
 	| {
 			allowed: true

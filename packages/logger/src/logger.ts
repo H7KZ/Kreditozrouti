@@ -1,5 +1,6 @@
 import pino from 'pino'
 
+/** Pino logger with ISO timestamps and upper-case levels; `debug` outside production, `info` in production. */
 export function createLogger(options: { service: string; env: string }): pino.Logger {
 	const isProduction = options.env === 'production' || options.env === 'prod'
 	return pino({
@@ -13,12 +14,14 @@ export function createLogger(options: { service: string; env: string }): pino.Lo
 	})
 }
 
+/** The BullMQ job fields the job logger reads. */
 export interface JobShape {
 	id?: string
 	name?: string
 	attemptsMade?: number
 }
 
+/** Wraps a job handler to log `job.completed` or `job.failed` with its duration; errors are rethrown. */
 export function withJobLogger<T extends JobShape>(queueName: string, handler: (job: T) => Promise<void>, parentLogger: pino.Logger): (job: T) => Promise<void> {
 	return async (job: T) => {
 		const jobLog = parentLogger.child({

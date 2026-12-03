@@ -11,6 +11,7 @@ const LOOKUP_LENGTH = 8
 // 32 random bytes encode to 43 base64url characters.
 const KEY_PATTERN = /^kz_live_([\w-]{43})$/
 
+/** A newly issued key and the forms of it that may be stored. */
 export interface GeneratedApiKey {
 	/** The full key. Shown to the owner once and never stored. */
 	key: string
@@ -20,6 +21,7 @@ export interface GeneratedApiKey {
 	hash: string
 }
 
+/** A key with a valid shape, before it is checked against the database. */
 export interface ParsedApiKey {
 	key: string
 	prefix: string
@@ -33,6 +35,7 @@ export function hashApiKey(key: string): string {
 	return createHash('sha256').update(key).digest('hex')
 }
 
+/** Issues a key with 256 random bits. Only `prefix` and `hash` may be persisted. */
 export function generateApiKey(): GeneratedApiKey {
 	const secret = randomBytes(32).toString('base64url')
 	const key = `${API_KEY_PREFIX}${secret}`

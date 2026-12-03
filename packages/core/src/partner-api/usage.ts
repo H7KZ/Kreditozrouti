@@ -29,11 +29,13 @@ export interface UsageCounterStore {
 	dropHour(hour: string): Promise<void>
 }
 
+/** Durable store of hourly usage rows (MySQL in apps/api). */
 export interface UsageSink {
 	/** Adds the counts to existing rows for the same bucket, or inserts them. Must be additive so a retried flush after a partial failure over-counts at worst, never loses data. */
 	addHourly(rows: UsageRow[]): Promise<void>
 }
 
+/** One finished partner API request. */
 export interface UsageEvent {
 	consumerId: number
 	keyId: number
@@ -52,15 +54,18 @@ export function hourToDatetime(hour: string): string {
 	return `${hour.replace('T', ' ')}:00:00`
 }
 
+/** HTTP status class, clamped to 1-5. */
 export function statusClassOf(status: number): number {
 	return Math.min(5, Math.max(1, Math.floor(status / 100)))
 }
 
 // `|` cannot appear in a route template, so it is a safe separator.
+/** Counter field for one consumer, key, status class and route within an hour bucket. */
 export function usageField(event: Pick<UsageEvent, 'consumerId' | 'keyId' | 'route' | 'status'>): string {
 	return `${event.consumerId}|${event.keyId}|${statusClassOf(event.status)}|${event.route}`
 }
 
+/** Reverses `usageField`; null for a field that was not written by it. */
 export function parseUsageField(field: string): Pick<UsageRow, 'consumerId' | 'keyId' | 'statusClass' | 'route'> | null {
 	const [consumerId, keyId, statusClass, ...route] = field.split('|')
 	const parsed = { consumerId: Number(consumerId), keyId: Number(keyId), statusClass: Number(statusClass), route: route.join('|') }

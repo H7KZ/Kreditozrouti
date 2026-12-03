@@ -1,5 +1,9 @@
 import type { InSISSemester } from '@kreditozrouti/types'
 
+/**
+ * The semester students plan for on `date`: winter (ZS) from June to November, summer (LS) from December to May.
+ * `year` is the first calendar year of the academic year, so January 2027 gives LS 2026.
+ */
 export function getUpcomingPeriod(date: Date = new Date()): { semester: InSISSemester; year: number } {
 	const month = date.getMonth() + 1
 	const year = date.getFullYear()
@@ -9,6 +13,7 @@ export function getUpcomingPeriod(date: Date = new Date()): { semester: InSISSem
 	return { semester: 'LS', year: year - 1 }
 }
 
+/** The upcoming period and the ones before it, newest first: two per academic year, `yearsBack` years. */
 export function getPeriodsForLastYears(
 	yearsBack = 4,
 	date: Date = new Date()
