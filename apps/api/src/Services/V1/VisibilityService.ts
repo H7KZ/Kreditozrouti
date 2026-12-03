@@ -6,7 +6,7 @@ const CACHE_TTL_MS = 60_000
 let cached: { ids: string[]; expiresAt: number } | null = null
 
 /**
- * Faculties the partner API may serve (ADR 0004, gate 3).
+ * Faculties the partner API may serve. Hidden until confirmed is a launch condition of the partner API.
  *
  * A faculty is visible only when InSIS publishes its schedule publicly AND a scrape has confirmed that.
  * `schedule_visibility_checked_at IS NULL` means "never confirmed", so unconfirmed faculties are hidden by

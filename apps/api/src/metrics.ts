@@ -49,7 +49,7 @@ const partnerRequests = new Counter({
 	registers: [register]
 })
 
-/** Requests let through unmetered because the quota store failed (fail open, ADR 0003). Alert on a sustained rate. */
+/** Requests let through unmetered because the quota store failed (fail open). Nothing else shows that quotas were not enforced, so alert on a sustained rate. */
 const quotaStoreErrors = new Counter({
 	name: 'api_quota_store_errors_total',
 	help: 'Partner API quota checks skipped because the quota store was unavailable',

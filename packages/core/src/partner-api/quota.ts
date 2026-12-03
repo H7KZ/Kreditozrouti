@@ -19,7 +19,7 @@ export type QuotaWindow = 'minute' | 'day'
 export type QuotaDecision =
 	| {
 			allowed: true
-			/** True when the store failed and the request was let through unmetered (fail open, ADR 0003). */
+			/** True when the store failed and the request was let through unmetered (fail open). */
 			degraded: boolean
 			window: QuotaWindow
 			limit: number
@@ -54,7 +54,8 @@ export function secondsUntilUtcMidnight(now: Date): number {
  *
  * Quota belongs to the consumer, not the key, so issuing more keys never multiplies it. A store failure
  * does not block the request: it is reported through `onStoreError` and the request is allowed with
- * `degraded: true`. This is the opposite of the InSIS limiter on purpose, see ADR 0003.
+ * `degraded: true`. This is the opposite of the InSIS limiter on purpose: this one protects our own database from one
+ * known partner, while the InSIS limiter protects a system we do not own, where an unpaced burst cannot be undone.
  */
 export async function checkQuota(
 	store: QuotaStore,

@@ -6,15 +6,13 @@ import { logger } from '@scraper/logger'
 /**
  * Global outbound rate limit for InSIS.
  *
- * Parallelism in this service is nested and multiplicative: prod runs 2 replicas, each worker
- * takes concurrency 1, and each job then fans out internally (4 faculties, 4 catalog combos,
- * 6 BFS levels, 20 on enqueue). The number that matters to InSIS is the product of those layers,
+ * Parallelism in this service is nested and multiplicative: replicas, worker concurrency, then each
+ * job's internal fan-out (faculties, catalog combinations, BFS levels, enqueue batches). The number
+ * that matters to InSIS is the product of those layers,
  * so it is bounded here instead: one Redis-backed token bucket that every outbound request passes
  * through. Because the bucket lives in Redis it holds across replicas, across worker concurrency
  * and across every job type, and it cannot be defeated by scaling the service or by a future job
  * that adds another fan-out layer.
- *
- * See docs/adr/0002-global-insis-rate-limit-not-a-concurrency-knob.md.
  */
 
 /** Single bucket shared by every scraper replica. One process, one job type, one key. */

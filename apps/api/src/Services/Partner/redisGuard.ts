@@ -1,6 +1,6 @@
 import { redis } from '@api/clients'
 
-/** Longest a partner request waits on Redis before the quota check gives up and fails open (ADR 0003). */
+/** Longest a partner request waits on Redis before the quota check gives up and fails open, so a Redis blip never becomes a partner outage. */
 const REDIS_TIMEOUT_MS = 300
 
 /**
