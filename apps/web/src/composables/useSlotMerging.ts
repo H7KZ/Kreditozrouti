@@ -28,7 +28,7 @@ export function isMergedUnit(unit: SelectedCourseUnit | MergedUnit): unit is Mer
  * Composable for merging one-time (date-specific) course slots
  * that fall on the same day of week and share course, time, and unit type.
  *
- * Pure data transformation — no store access, no DOM refs.
+ * Pure data transformation - no store access, no DOM refs.
  *
  * @param unitsByDay - Ref to a Map from Day to SelectedCourseUnit[]
  * @returns mergedUnitsByDay computed, MergedUnit interface (via export), isMergedUnit type guard

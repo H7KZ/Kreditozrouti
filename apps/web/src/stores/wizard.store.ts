@@ -14,8 +14,8 @@ import { loadFromStorage, removeFromStorage, saveToStorage } from '@web/utils/lo
  * Responsibilities: currentStep, facultyId, year, semester, selectedStudyPlans,
  * completed, step completion computeds, navigation actions, persist/hydrate.
  *
- * Remote data → useWizardDataStore
- * Completed courses → useCompletedCoursesStore
+ * Remote data -> useWizardDataStore
+ * Completed courses -> useCompletedCoursesStore
  */
 export const useWizardStore = defineStore('wizard', () => {
 	// State

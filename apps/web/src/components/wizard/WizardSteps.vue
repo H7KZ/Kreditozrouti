@@ -6,7 +6,7 @@ import IconCheck from '~icons/lucide/check'
 /*
  * WizardSteps
  * Visual progress indicator for the wizard.
- * Now supports 4 steps: Faculty → Year → Study Plan → Completed Courses
+ * Now supports 4 steps: Faculty -> Year -> Study Plan -> Completed Courses
  */
 
 const { t } = useI18n({ useScope: 'global' })

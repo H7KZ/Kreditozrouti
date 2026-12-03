@@ -22,7 +22,7 @@ const t = (key: string, params?: Record<string, unknown>) => i18n.global.t(key, 
  * Manages selected course units, conflict detection, and persistence.
  * Drag selection state lives in drag.store.ts.
  *
- * No longer imports useCoursesStore — completeness data is snapshotted
+ * No longer imports useCoursesStore - completeness data is snapshotted
  * into SelectedCourseUnit.snapshotAvailableTypes at add-time.
  */
 export const useTimetableStore = defineStore('timetable', () => {

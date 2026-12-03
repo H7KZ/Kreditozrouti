@@ -19,10 +19,10 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 
-// Units in this candidate not already in the current timetable → amber ring
+// Units in this candidate not already in the current timetable -> amber ring
 const highlightUnitIds = computed(() => props.candidate.units.filter(u => !props.currentUnitIds.has(u.unitId)).map(u => u.unitId))
 
-// Cast SelectedCourseUnitDTO → SelectedCourseUnit (same shape, compatible)
+// Cast SelectedCourseUnitDTO -> SelectedCourseUnit (same shape, compatible)
 const units = computed(() => props.candidate.units as unknown as SelectedCourseUnit[])
 
 const score = computed(() => props.candidate.score)

@@ -114,7 +114,7 @@ function handleSave() {
 
 		<!-- Content -->
 		<div v-else class="flex w-full items-center justify-center">
-			<!-- Timetable — exact same component as courses page, with interactive features disabled -->
+			<!-- Timetable - exact same component as courses page, with interactive features disabled -->
 			<div class="flex w-full max-w-320 flex-col justify-center gap-2 overflow-auto px-2 py-8 sm:px-16">
 				<!-- Action bar -->
 				<div class="flex flex-wrap items-center justify-between gap-3 py-2 pl-2 sm:pl-4">

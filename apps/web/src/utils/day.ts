@@ -9,7 +9,7 @@ export function getSlotDay(slot: CourseUnitSlotDTO): Day | null {
 	return slot.day ?? (slot.date ? getDayFromDate(slot.date) : null)
 }
 
-// TEMP: migrate old InSIS Czech day strings to canonical Day values — remove after 2026-07-25
+// TEMP: migrate old InSIS Czech day strings to canonical Day values - remove after 2026-07-25
 export function migrateLegacyDay(day: string | null | undefined): Day | undefined {
 	if (!day) return undefined
 	return (INSIS_DAY_NORM[day] ?? day) as Day

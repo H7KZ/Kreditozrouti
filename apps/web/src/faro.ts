@@ -45,7 +45,7 @@ const faroModule = {
 			}
 		})
 
-		// Vue component error handler — captures errors thrown inside Vue components
+		// Vue component error handler - captures errors thrown inside Vue components
 		app.config.errorHandler = (error, _instance, info) => {
 			_faro?.api.pushError(error instanceof Error ? error : new Error(String(error)), {
 				context: { componentInfo: info ?? 'unknown' }

@@ -15,7 +15,7 @@ import { useAlertsStore, useCompletedCoursesStore, useWizardDataStore, useWizard
  * StudyPlanWizard
  * Main wizard component for guiding users through study plan selection.
  * Supports selecting multiple study plans (base plan + specializations).
- * Steps: 1. Faculty → 2. Year → 3. Study Plans (multi-select) → 4. Completed Courses
+ * Steps: 1. Faculty -> 2. Year -> 3. Study Plans (multi-select) -> 4. Completed Courses
  */
 
 const { t } = useI18n()

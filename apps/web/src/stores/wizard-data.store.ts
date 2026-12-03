@@ -11,7 +11,7 @@ import { useWizardStore } from '@web/stores/wizard.store'
  * Manages remote data fetched for the wizard: faculty facets, year facets,
  * level facets, study plan list, and study plan courses.
  *
- * This store is stateless with respect to user selections — it only holds
+ * This store is stateless with respect to user selections - it only holds
  * API responses. User selections live in wizard.store.ts.
  */
 export const useWizardDataStore = defineStore('wizardData', () => {

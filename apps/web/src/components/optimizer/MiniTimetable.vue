@@ -9,7 +9,7 @@ const props = defineProps<{
 }>()
 
 const TIME_START = 7 * 60 // 07:00
-const TIME_RANGE = 14 * 60 // 07:00–21:00 span
+const TIME_RANGE = 14 * 60 // 07:00-21:00 span
 
 function unitsByDay(day: Day): SelectedCourseUnitDTO[] {
 	return props.units.filter(u => u.day === day)
