@@ -21,7 +21,7 @@ Schedule (UTC, minute :35 so repositories sharing a host do not collide): every 
 minutes), never the host lock, and releases it before uploading. Object Lock gives a 14-day detection budget.
 
 Not in backups: secrets (`.env` values, API tokens, mail credentials, B2 keys, the age identity). Restore them from GitHub
-secrets and the offline recovery kit ([Secrets and config](secrets-and-config.md)). Development data is not backed up.
+secrets and the offline recovery kit ([Secrets and config](secrets-and-config.md)).
 
 ## Set up
 

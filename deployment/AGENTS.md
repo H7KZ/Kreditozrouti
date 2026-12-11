@@ -2,17 +2,17 @@
 
 For workflow, snapshot, rollback, monitoring, recovery or retention changes, read
 [deploy and release](../docs/runbooks/deploy-and-release.md) and the [rollback runbook](../docs/runbooks/rollback-and-recovery.md). Toolkit owns deployment mutations and repository-wide locks;
-Releases, boot recovery, backups and jobs run only through the pinned `deployment/toolkit`, declared in `toolkit.conf`. Keep full environment releases. Manual dispatch accepts any source ref for either app target;
-only promote mode requires exact development qualification checks. Resolve source once for verify/build/deploy.
-Stage must never publish development qualification. Deploy/restore writes queue per target. Secrets live in private runtime outside immutable source; hooks consume
+Releases, boot recovery, backups and jobs run only through the pinned `deployment/toolkit`, declared in `toolkit.conf`. Keep full environment releases. Production is the only app target
+(there is no deployed development environment) and manual dispatch accepts any source ref. Resolve source once for
+verify/build/deploy. Deploy/restore writes queue per target. Secrets live in private runtime outside immutable source; hooks consume
 exported values. Registry and release cleanup remain deferred until recovery references are protected.
 
 - Never hand-edit `toolkit`, `toolkit.lock` or `vendor/toolkit/`; `npm run vendor` in the Toolkit repository regenerates them and
   `bash deployment/toolkit verify` (run by CI) rejects edited copies. Never call a toolkit installed on the server.
 - Scheduled scripts are `JOBS` in `toolkit.conf`, backups are `BACKUP_COMPONENTS`/`BACKUP_AT`; do not add unit files, installers or `libexec` targets.
-- Keep application Compose projects distinct: `kreditozrouti`, `kreditozrouti-dev`, `kreditozrouti-monitoring`; ingress is `global`.
+- Keep application Compose projects distinct: `kreditozrouti`, `kreditozrouti-monitoring`; ingress is `global`.
   Monitoring is this repository's own stack, independent of the other repositories on the host: Grafana is `grafana.<domain>`,
-  Umami `umami.<domain>`. Deploy `monitoring` before the first `production`/`development` deploy on a host (they attach to
+  Umami `umami.<domain>`. Deploy `monitoring` before the first `production` deploy on a host (it attaches to
   `kreditozrouti-monitoring-network`).
 - Ingress is a role: `deployment/ingress/` is deployed only on a standalone server (target `ingress`); on a shared host Infrastructure's Traefik owns `public-network`. Never run both. Apps always use the external network `public-network`. `MAINTENANCE_AT` and `RECONCILE_BEFORE` stay commented out in `toolkit.conf` here.
 - Toolkit creates only `kreditozrouti-*` networks and volumes. Anything else external (`public-network`, `traefik-*`, `crowdsec-*`) is created by the owning stack's `prepare.sh`, never by hand. State stays in named external volumes.

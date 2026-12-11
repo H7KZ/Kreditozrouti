@@ -8,12 +8,12 @@ gate fails needs none of this: the toolkit already re-applied `current`, and the
 
 Dispatch **Rollback** (`rollback.yml`), from any branch:
 
-| Input         | Values (default first)                    | Meaning                                                                                      |
-| ------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `environment` | `production`, `development`, `monitoring` | What to act on                                                                               |
-| `ref`         | empty                                     | Controller branch, tag or SHA whose pinned toolkit runs the operation                        |
-| `operation`   | `rollback`, `activate`, `reconcile`       | Restore a saved snapshot, activate a staged one, or reconcile the current one                |
-| `release_id`  | `previous`                                | `previous`, `current` or a release version such as `2026.10.25-87` (ignored for `reconcile`) |
+| Input         | Values (default first)              | Meaning                                                                                      |
+| ------------- | ----------------------------------- | -------------------------------------------------------------------------------------------- |
+| `environment` | `production`, `monitoring`          | What to act on                                                                               |
+| `ref`         | empty                               | Controller branch, tag or SHA whose pinned toolkit runs the operation                        |
+| `operation`   | `rollback`, `activate`, `reconcile` | Restore a saved snapshot, activate a staged one, or reconcile the current one                |
+| `release_id`  | `previous`                          | `previous`, `current` or a release version such as `2026.10.25-87` (ignored for `reconcile`) |
 
 - The standalone `ingress` target is rolled back from **Deploy Ingress** with `operation=rollback` (restores `previous`). To activate a specific snapshot, run on the VPS: `bash deployment/toolkit release activate ingress --release-id <id> --registry-config <dir>`.
 - `rollback` with `previous` returns to the snapshot that was current before the last successful deploy.
@@ -103,8 +103,8 @@ activation happens as a side effect of any workflow.
 
 ## Drills
 
-- **Rollback drill** (quarterly, and after toolkit changes): on development, Rollback with `release_id=previous`, then
-  `operation=activate` back to the newer release; both green and `docker ps` shows the expected version tags.
+- **Rollback drill** (quarterly, and after toolkit changes, in a quiet window): on production, Rollback with
+  `release_id=previous`, then `operation=activate` back to the newer release; both green and `docker ps` shows the expected version tags.
 - **Reboot drill** (after host changes): `sudo reboot`; every container of `current` comes back, `doctor` is clean.
 
 ## Verify

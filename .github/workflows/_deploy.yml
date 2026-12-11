@@ -16,14 +16,6 @@ on:
         required: false
         type: string
         default: ''
-      qualified_release_manifest_b64:
-        required: false
-        type: string
-        default: ''
-      qualified_manifest_sha256:
-        required: false
-        type: string
-        default: ''
       api_digest:
         required: false
         type: string
@@ -64,7 +56,7 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$OPERATION" =~ ^(deploy|stage|rollback)$ ]] || exit 1
-          [[ "$TARGET_ENVIRONMENT" =~ ^(production|development|monitoring|ingress)$ ]] || exit 1
+          [[ "$TARGET_ENVIRONMENT" =~ ^(production|monitoring|ingress)$ ]] || exit 1
           [[ "$SSH_HOST_FINGERPRINT" =~ ^SHA256:[A-Za-z0-9+/]+={0,2}$ ]] || { echo 'ERROR: trusted SSH fingerprint required'; exit 1; }
       - name: Check out controller
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -83,8 +75,6 @@ jobs:
           TARGET_ENVIRONMENT: ${{ inputs.environment }}
           SOURCE_COMMIT: ${{ inputs.source_commit }}
           INPUT_VERSION: ${{ inputs.version }}
-          QUALIFICATION_B64: ${{ inputs.qualified_release_manifest_b64 }}
-          QUALIFICATION_SHA256: ${{ inputs.qualified_manifest_sha256 }}
           API_DIGEST: ${{ inputs.api_digest }}
           WEB_DIGEST: ${{ inputs.web_digest }}
           SCRAPER_DIGEST: ${{ inputs.scraper_digest }}
@@ -106,7 +96,6 @@ jobs:
           APP_UMAMI_WEBSITE_ID: ${{ secrets.UMAMI_WEBSITE_ID }}
           APP_UMAMI_SRC: ${{ vars.UMAMI_SRC }}
           APP_MCP_JWT_SECRET: ${{ secrets.MCP_JWT_SECRET }}
-          APP_PHPMYADMIN_BASIC_AUTH: ${{ secrets.PHPMYADMIN_BASIC_AUTH }}
           APP_ENVIRONMENT: ${{ inputs.environment }}
           APP_SOURCE_COMMIT: ${{ inputs.source_commit }}
           GRAFANA_ADMIN_USER: ${{ secrets.GRAFANA_ADMIN_USER }}
@@ -165,7 +154,7 @@ jobs:
           script: |
             set -euo pipefail
             umask 077
-            [[ "$INCOMING_ID" =~ ^[1-9][0-9]*-[1-9][0-9]*$ && "$TARGET_ENVIRONMENT" =~ ^(production|development|monitoring|ingress)$ ]] || exit 1
+            [[ "$INCOMING_ID" =~ ^[1-9][0-9]*-[1-9][0-9]*$ && "$TARGET_ENVIRONMENT" =~ ^(production|monitoring|ingress)$ ]] || exit 1
             [[ -x /usr/local/libexec/toolkit-run-bundle ]] || { echo 'Install the toolkit runner with: sudo deployment/toolkit install --deploy-user <account>' >&2; exit 1; }
             base="$HOME/kreditozrouti/incoming/$TARGET_ENVIRONMENT"
             mkdir -p -m 700 "$base"
@@ -199,7 +188,7 @@ jobs:
           command_timeout: 110m
           script: |
             set -euo pipefail
-            [[ "$INCOMING_ID" =~ ^[1-9][0-9]*-[1-9][0-9]*$ && "$TARGET_ENVIRONMENT" =~ ^(production|development|monitoring|ingress)$ ]] || exit 1
+            [[ "$INCOMING_ID" =~ ^[1-9][0-9]*-[1-9][0-9]*$ && "$TARGET_ENVIRONMENT" =~ ^(production|monitoring|ingress)$ ]] || exit 1
             incoming="$HOME/kreditozrouti/incoming/$TARGET_ENVIRONMENT/$INCOMING_ID"
             [[ -x /usr/local/libexec/toolkit-run-bundle ]] || { echo 'Install the toolkit runner with: sudo deployment/toolkit install --deploy-user <account>' >&2; exit 1; }
             chmod 600 "$incoming/release.env" "$incoming/registry/config.json"
@@ -228,7 +217,7 @@ jobs:
           command_timeout: 5m
           script: |
             set -euo pipefail
-            [[ "$INCOMING_ID" =~ ^[1-9][0-9]*-[1-9][0-9]*$ && "$TARGET_ENVIRONMENT" =~ ^(production|development|monitoring|ingress)$ ]] || exit 1
+            [[ "$INCOMING_ID" =~ ^[1-9][0-9]*-[1-9][0-9]*$ && "$TARGET_ENVIRONMENT" =~ ^(production|monitoring|ingress)$ ]] || exit 1
             incoming="$HOME/kreditozrouti/incoming/$TARGET_ENVIRONMENT/$INCOMING_ID"
             [[ ! -L "$incoming" ]] || exit 1
             rm -rf -- "$incoming"

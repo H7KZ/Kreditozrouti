@@ -11,11 +11,8 @@ Host setup and upkeep (Docker install, bootstrap, maintenance, swap) belong to t
 
 | Script                  | Purpose                                                                                                                              | Requires Root |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------- |
-| `clone-db.sh`           | Clone MySQL DB between dev and prod stacks on the same VPS                                                                           | Yes           |
 | `migration-lint.mjs`    | CI: fails when a new migration's `up()` drops, renames or modifies (migrations only add; rollback-safe)                              | No            |
 | `check-conventions.mjs` | Typography, record ids, mojibake, TSDoc on package exports and Markdown links; see [conventions](../docs/engineering/CONVENTIONS.md) | No            |
-
-`clone-db.sh` is standalone and takes no repository lock: do not start a deploy while it runs.
 
 ---
 

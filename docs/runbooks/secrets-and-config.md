@@ -4,7 +4,7 @@ Use this to find where a setting lives, to set up a new GitHub Environment, or t
 commit or paste values. `.github/workflows/_deploy.yml` (the `Build private incoming packet` step) is the exact mapping from
 GitHub to the application; `deployment/render-env.sh` turns it into the dotenv a release carries.
 
-GitHub Environments: `production`, `development`, `monitoring`, `ingress`. A repository-level secret is visible to every
+GitHub Environments: `production`, `monitoring`, `ingress`. A repository-level secret is visible to every
 environment; an environment-level one overrides it. Use repository level for the connection, backup and alert secrets and
 environment level for everything else.
 
@@ -18,23 +18,22 @@ environment level for everything else.
 | `SSH_HOST_FINGERPRINT` | secret   | `SHA256:...` of the host key (`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub -E sha256`). Required: the workflow refuses to connect without it |
 | `SSH_USER`             | variable | Deploy user name (normally `deploy`)                                                                                                              |
 
-## Application (`production` and `development`)
+## Application (`production`)
 
-| Name                                                                                 | Kind             | What                                                                                                    |
-| ------------------------------------------------------------------------------------ | ---------------- | ------------------------------------------------------------------------------------------------------- |
-| `PROJECT`                                                                            | variable         | Distinct route suffix per environment (`prod`, `dev`). Never the same twice                             |
-| `DOMAIN`                                                                             | variable         | Public host (`kreditozrouti.cz`, `dev.kreditozrouti.cz`). Also used for the health checks               |
-| `MYSQL_USER`, `MYSQL_DATABASE`, `MYSQL_PASSWORD`, `MYSQL_ROOT_PASSWORD`, `MYSQL_URI` | secrets          | MySQL setup and the application connection string. `MYSQL_URI` must match the others                    |
-| `REDIS_PASSWORD`, `REDIS_URI`                                                        | secrets          | Redis password and connection string                                                                    |
-| `API_SESSION_SECRET`, `API_COMMAND_TOKEN`, `MCP_JWT_SECRET`                          | secrets          | Application authentication. Rotating them logs users out / invalidates tokens                           |
-| `GOOGLE_USER`, `GOOGLE_APP_PASSWORD`                                                 | secrets          | Optional Gmail SMTP, production only (development always gets empty values). [Setup](../setup/GMAIL.md) |
-| `API_STUDOLOG_KEY`                                                                   | secret           | Optional Studolog partner key, server-side only. Empty hides the course ratings                         |
-| `UMAMI_WEBSITE_ID`, `UMAMI_SRC`                                                      | secret, variable | Optional web analytics, baked into the web container's runtime config                                   |
-| `PHPMYADMIN_BASIC_AUTH`                                                              | secret           | htpasswd line gating `/phpmyadmin` on development. Empty = every request rejected                       |
+| Name                                                                                 | Kind             | What                                                                                          |
+| ------------------------------------------------------------------------------------ | ---------------- | --------------------------------------------------------------------------------------------- |
+| `PROJECT`                                                                            | variable         | Route suffix of the Traefik routers (`prod`). Must not collide with another stack on the host |
+| `DOMAIN`                                                                             | variable         | Public host (`kreditozrouti.cz`). Also used for the health checks                             |
+| `MYSQL_USER`, `MYSQL_DATABASE`, `MYSQL_PASSWORD`, `MYSQL_ROOT_PASSWORD`, `MYSQL_URI` | secrets          | MySQL setup and the application connection string. `MYSQL_URI` must match the others          |
+| `REDIS_PASSWORD`, `REDIS_URI`                                                        | secrets          | Redis password and connection string                                                          |
+| `API_SESSION_SECRET`, `API_COMMAND_TOKEN`, `MCP_JWT_SECRET`                          | secrets          | Application authentication. Rotating them logs users out / invalidates tokens                 |
+| `GOOGLE_USER`, `GOOGLE_APP_PASSWORD`                                                 | secrets          | Optional Gmail SMTP. [Setup](../setup/GMAIL.md)                                               |
+| `API_STUDOLOG_KEY`                                                                   | secret           | Optional Studolog partner key, server-side only. Empty hides the course ratings               |
+| `UMAMI_WEBSITE_ID`, `UMAMI_SRC`                                                      | secret, variable | Optional web analytics, baked into the web container's runtime config                         |
 
-Generate secrets with `openssl rand -base64 32`; `htpasswd -nbB <user> <password>` for the htpasswd line (comma-separate
-users). Dotenv values are written literally (single-quoted): `$`, `#` and backticks are fine, but a single quote, a control
-character or a trailing backslash in a value fails the deploy without printing it.
+Generate secrets with `openssl rand -base64 32`. Dotenv values are written literally (single-quoted): `$`, `#` and
+backticks are fine, but a single quote, a control character or a trailing backslash in a value fails the deploy without
+printing it.
 
 Settings that must survive a restore unchanged: `MYSQL_*` only matter for the new empty database being created, and a
 restore loads the dump over it, so new values are fine as long as `MYSQL_URI` matches. `REDIS_PASSWORD` can change freely.

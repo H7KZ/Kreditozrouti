@@ -15,12 +15,12 @@ whenever an advisory matches. GitHub reads `.github/dependabot.yml` from the **d
 **One PR per month** (1st, 06:00 Europe/Prague) holds every update of every ecosystem, majors included (multi-ecosystem group `all-dependencies`, commit prefix `build(deps)`). You edit it by hand and merge it; nothing is auto-merged.
 `cooldown`: a release must be 7 days old (npm majors 14). It is supply-chain protection against a bad or hijacked release; it does not delay security updates.
 
-| Ecosystem            | Directories                                                    | Ignored                                  |
-| -------------------- | -------------------------------------------------------------- | ---------------------------------------- |
-| github-actions       | `/`                                                            | none                                     |
-| npm (pnpm workspace) | `/` (covers `apps/`, `packages/`)                              | `@types/node`, `typescript`: major       |
-| docker (Dockerfiles) | `/apps/*`                                                      | `node`: major                            |
-| docker-compose       | `/`, `/deployment/{development,ingress,monitoring,production}` | mysql, redis, postgres: **all versions** |
+| Ecosystem            | Directories                                        | Ignored                                  |
+| -------------------- | -------------------------------------------------- | ---------------------------------------- |
+| github-actions       | `/`                                                | none                                     |
+| npm (pnpm workspace) | `/` (covers `apps/`, `packages/`)                  | `@types/node`, `typescript`: major       |
+| docker (Dockerfiles) | `/apps/*`                                          | `node`: major                            |
+| docker-compose       | `/`, `/deployment/{ingress,monitoring,production}` | mysql, redis, postgres: **all versions** |
 
 ### Target branch
 

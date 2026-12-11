@@ -7,7 +7,7 @@ only maps the directory.
 | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `toolkit`, `toolkit.lock`, `vendor/toolkit/`                                    | The pinned toolkit release. Managed: never edit; repin from a Toolkit checkout (`npm run repin`)              |
 | `toolkit.conf`                                                                  | Our integration: release targets, backup schedule, jobs, commented host-wide singletons                       |
-| `production/`, `development/`                                                   | Compose model per application environment (`networks.yml`, `volumes.yml`, `docker-compose.<env>.yml`)         |
+| `production/`                                                                   | Compose model of the application environment (`networks.yml`, `volumes.yml`, `docker-compose.production.yml`) |
 | `monitoring/`                                                                   | Prometheus, Loki, Alloy, Grafana, Alertmanager, Umami stack plus its hooks and `validate.sh`                  |
 | `ingress/`                                                                      | Standalone-mode Traefik + CrowdSec stack, its hooks and the Cloudflare origin firewall script                 |
 | `backup/components.sh`                                                          | What the toolkit backs up and how it drills it                                                                |

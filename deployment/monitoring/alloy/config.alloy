@@ -18,18 +18,12 @@ discovery.relabel "project" {
 
   rule {
     source_labels = ["__meta_docker_container_label_com_docker_compose_project"]
-    regex         = "kreditozrouti(-dev|-monitoring)?"
+    regex         = "kreditozrouti(-monitoring)?"
     action        = "keep"
   }
   rule {
     target_label = "project"
     replacement  = "kreditozrouti"
-  }
-  rule {
-    source_labels = ["__meta_docker_container_label_com_docker_compose_project"]
-    regex         = "kreditozrouti-dev"
-    target_label  = "env"
-    replacement   = "development"
   }
   rule {
     source_labels = ["__meta_docker_container_label_com_docker_compose_project"]
@@ -93,7 +87,7 @@ prometheus.scrape "apps" {
 }
 
 // Traefik (shared, owned by Infrastructure): keep only this project's declared routers, derive
-// service/env from the router name "<project>-<router>-<suffix>@docker".
+// service from the router name "<project>-<router>-<suffix>@docker".
 prometheus.scrape "traefik" {
   targets         = [{"__address__" = "traefik:8082", "job" = "kreditozrouti/traefik"}]
   scrape_interval = "60s"
@@ -119,16 +113,8 @@ prometheus.relabel "traefik" {
   }
 
   rule {
-    source_labels = ["router"]
-    regex         = "kreditozrouti-(api|web|mcp)-(.*-)?dev(-.*)?@docker"
-    target_label  = "env"
-    replacement   = "development"
-  }
-  rule {
-    source_labels = ["env"]
-    regex         = ""
-    target_label  = "env"
-    replacement   = "production"
+    target_label = "env"
+    replacement  = "production"
   }
   rule {
     target_label = "project"
@@ -213,18 +199,12 @@ prometheus.scrape "containers" {
 prometheus.relabel "containers" {
   rule {
     source_labels = ["container_label_com_docker_compose_project"]
-    regex         = "kreditozrouti(-dev|-monitoring)?"
+    regex         = "kreditozrouti(-monitoring)?"
     action        = "keep"
   }
   rule {
     target_label = "project"
     replacement  = "kreditozrouti"
-  }
-  rule {
-    source_labels = ["container_label_com_docker_compose_project"]
-    regex         = "kreditozrouti-dev"
-    target_label  = "env"
-    replacement   = "development"
   }
   rule {
     source_labels = ["container_label_com_docker_compose_project"]
@@ -258,18 +238,12 @@ prometheus.relabel "containers" {
 // Umami (publicly routed at umami.kreditozrouti.cz).
 // ---------------------------------------------------------------------------
 prometheus.exporter.blackbox "probes" {
-  config = "{\"modules\":{\"api_production\":{\"prober\":\"http\",\"timeout\":\"10s\",\"http\":{\"method\":\"GET\",\"valid_status_codes\":[200],\"follow_redirects\":false,\"preferred_ip_protocol\":\"ip4\",\"headers\":{\"Host\":\"kreditozrouti.cz\",\"User-Agent\":\"kreditozrouti-monitoring-probe\"},\"tls_config\":{\"server_name\":\"kreditozrouti.cz\"}}},\"api_development\":{\"prober\":\"http\",\"timeout\":\"10s\",\"http\":{\"method\":\"GET\",\"valid_status_codes\":[200],\"follow_redirects\":false,\"preferred_ip_protocol\":\"ip4\",\"headers\":{\"Host\":\"dev.kreditozrouti.cz\",\"User-Agent\":\"kreditozrouti-monitoring-probe\"},\"tls_config\":{\"server_name\":\"dev.kreditozrouti.cz\"}}},\"web_production\":{\"prober\":\"http\",\"timeout\":\"10s\",\"http\":{\"method\":\"GET\",\"valid_status_codes\":[200],\"follow_redirects\":false,\"preferred_ip_protocol\":\"ip4\",\"headers\":{\"Host\":\"kreditozrouti.cz\",\"User-Agent\":\"kreditozrouti-monitoring-probe\"},\"tls_config\":{\"server_name\":\"kreditozrouti.cz\"}}},\"web_development\":{\"prober\":\"http\",\"timeout\":\"10s\",\"http\":{\"method\":\"GET\",\"valid_status_codes\":[200],\"follow_redirects\":false,\"preferred_ip_protocol\":\"ip4\",\"headers\":{\"Host\":\"dev.kreditozrouti.cz\",\"User-Agent\":\"kreditozrouti-monitoring-probe\"},\"tls_config\":{\"server_name\":\"dev.kreditozrouti.cz\"}}},\"mcp_production\":{\"prober\":\"http\",\"timeout\":\"10s\",\"http\":{\"method\":\"GET\",\"valid_status_codes\":[200],\"follow_redirects\":false,\"preferred_ip_protocol\":\"ip4\",\"headers\":{\"Host\":\"kreditozrouti.cz\",\"User-Agent\":\"kreditozrouti-monitoring-probe\"},\"tls_config\":{\"server_name\":\"kreditozrouti.cz\"}}},\"mcp_development\":{\"prober\":\"http\",\"timeout\":\"10s\",\"http\":{\"method\":\"GET\",\"valid_status_codes\":[200],\"follow_redirects\":false,\"preferred_ip_protocol\":\"ip4\",\"headers\":{\"Host\":\"dev.kreditozrouti.cz\",\"User-Agent\":\"kreditozrouti-monitoring-probe\"},\"tls_config\":{\"server_name\":\"dev.kreditozrouti.cz\"}}},\"umami\":{\"prober\":\"http\",\"timeout\":\"10s\",\"http\":{\"method\":\"GET\",\"valid_status_codes\":[200],\"follow_redirects\":false,\"preferred_ip_protocol\":\"ip4\",\"headers\":{\"Host\":\"umami.kreditozrouti.cz\",\"User-Agent\":\"kreditozrouti-monitoring-probe\"},\"tls_config\":{\"server_name\":\"umami.kreditozrouti.cz\"}}}}}"
+  config = "{\"modules\":{\"api_production\":{\"prober\":\"http\",\"timeout\":\"10s\",\"http\":{\"method\":\"GET\",\"valid_status_codes\":[200],\"follow_redirects\":false,\"preferred_ip_protocol\":\"ip4\",\"headers\":{\"Host\":\"kreditozrouti.cz\",\"User-Agent\":\"kreditozrouti-monitoring-probe\"},\"tls_config\":{\"server_name\":\"kreditozrouti.cz\"}}},\"web_production\":{\"prober\":\"http\",\"timeout\":\"10s\",\"http\":{\"method\":\"GET\",\"valid_status_codes\":[200],\"follow_redirects\":false,\"preferred_ip_protocol\":\"ip4\",\"headers\":{\"Host\":\"kreditozrouti.cz\",\"User-Agent\":\"kreditozrouti-monitoring-probe\"},\"tls_config\":{\"server_name\":\"kreditozrouti.cz\"}}},\"mcp_production\":{\"prober\":\"http\",\"timeout\":\"10s\",\"http\":{\"method\":\"GET\",\"valid_status_codes\":[200],\"follow_redirects\":false,\"preferred_ip_protocol\":\"ip4\",\"headers\":{\"Host\":\"kreditozrouti.cz\",\"User-Agent\":\"kreditozrouti-monitoring-probe\"},\"tls_config\":{\"server_name\":\"kreditozrouti.cz\"}}},\"umami\":{\"prober\":\"http\",\"timeout\":\"10s\",\"http\":{\"method\":\"GET\",\"valid_status_codes\":[200],\"follow_redirects\":false,\"preferred_ip_protocol\":\"ip4\",\"headers\":{\"Host\":\"umami.kreditozrouti.cz\",\"User-Agent\":\"kreditozrouti-monitoring-probe\"},\"tls_config\":{\"server_name\":\"umami.kreditozrouti.cz\"}}}}}"
   target {
     name    = "api_production"
     address = "https://traefik/api/health"
     module  = "api_production"
     labels  = {"service" = "api", "env" = "production", "domain" = "kreditozrouti.cz"}
-  }
-  target {
-    name    = "api_development"
-    address = "https://traefik/api/health"
-    module  = "api_development"
-    labels  = {"service" = "api", "env" = "development", "domain" = "dev.kreditozrouti.cz"}
   }
   target {
     name    = "web_production"
@@ -278,22 +252,10 @@ prometheus.exporter.blackbox "probes" {
     labels  = {"service" = "web", "env" = "production", "domain" = "kreditozrouti.cz"}
   }
   target {
-    name    = "web_development"
-    address = "https://traefik/"
-    module  = "web_development"
-    labels  = {"service" = "web", "env" = "development", "domain" = "dev.kreditozrouti.cz"}
-  }
-  target {
     name    = "mcp_production"
     address = "https://traefik/mcp/health"
     module  = "mcp_production"
     labels  = {"service" = "mcp", "env" = "production", "domain" = "kreditozrouti.cz"}
-  }
-  target {
-    name    = "mcp_development"
-    address = "https://traefik/mcp/health"
-    module  = "mcp_development"
-    labels  = {"service" = "mcp", "env" = "development", "domain" = "dev.kreditozrouti.cz"}
   }
   target {
     name    = "umami"
@@ -357,13 +319,9 @@ loki.process "traefik" {
     source   = "service"
     template = "{{ if eq .router_name \"api\" }}api{{ end }}{{ if eq .router_name \"web\" }}web{{ end }}{{ if eq .router_name \"mcp\" }}mcp{{ end }}"
   }
-  stage.regex {
-    source     = "suffix"
-    expression = "(?P<dev>(^|-)dev(-|$))"
-  }
   stage.template {
     source   = "env"
-    template = "{{ if .dev }}development{{ else }}production{{ end }}"
+    template = "production"
   }
   stage.regex {
     source     = "status"
@@ -469,7 +427,7 @@ faro.receiver "browser" {
   server {
     listen_address           = "0.0.0.0"
     listen_port              = 12347
-    cors_allowed_origins     = ["https://kreditozrouti.cz", "https://dev.kreditozrouti.cz"]
+    cors_allowed_origins     = ["https://kreditozrouti.cz"]
     max_allowed_payload_size = "1MiB"
 
     rate_limiting {

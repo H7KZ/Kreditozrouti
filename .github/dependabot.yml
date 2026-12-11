@@ -69,7 +69,6 @@ updates:
   - package-ecosystem: docker-compose
     directories:
       - '/'
-      - '/deployment/development'
       - '/deployment/ingress'
       - '/deployment/monitoring'
       - '/deployment/production'
