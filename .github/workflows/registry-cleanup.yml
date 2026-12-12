@@ -150,6 +150,9 @@ jobs:
       matrix:
         package: ${{ fromJSON(needs.validate.outputs.packages) }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Ensure the GitHub CLI
+        run: bash scripts/ensure-gh.sh
       - name: Prune old versions
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

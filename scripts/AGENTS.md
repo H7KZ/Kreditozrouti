@@ -13,6 +13,7 @@ Host setup and upkeep (Docker install, bootstrap, maintenance, swap) belong to t
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------- |
 | `migration-lint.mjs`    | CI: fails when a new migration's `up()` drops, renames or modifies (migrations only add; rollback-safe)                              | No            |
 | `check-conventions.mjs` | Typography, record ids, mojibake, TSDoc on package exports and Markdown links; see [conventions](../docs/engineering/CONVENTIONS.md) | No            |
+| `ensure-gh.sh`          | CI: puts a pinned, checksum-verified GitHub CLI on PATH when the runner has none (the self-hosted runner)                            | No            |
 
 ---
 
