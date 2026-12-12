@@ -143,6 +143,6 @@ deploys through its pinned toolkit; read [deployment/AGENTS.md](deployment/AGENT
 Runbooks for each task (deploy, rollback, fresh server, secrets, dependency updates, troubleshooting, ingress) are
 indexed in [docs/runbooks](docs/runbooks/README.md).
 
-Invariants: release complete environments through toolkit snapshots; manual targets accept any source ref and promotion
-preserves qualified digests; preserve retained recovery images; toolkit owns repository-wide locks. This repository's own
+Invariants: release complete environments through toolkit snapshots; manual targets accept any source ref; there is no
+deployed development environment (production, monitoring and ingress only); preserve retained recovery images; toolkit owns repository-wide locks. This repository's own
 ingress (`deployment/ingress`) is for standalone servers only: never deploy it on a host where Infrastructure's Traefik runs.

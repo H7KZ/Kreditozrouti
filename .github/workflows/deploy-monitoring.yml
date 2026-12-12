@@ -3,8 +3,8 @@
 # Description: Deploys this repository's own observability + analytics stack (deployment/monitoring:
 #              Grafana, Prometheus, Loki, Alloy, Alertmanager, Umami) as the `monitoring` target.
 #              Host Sync runs first; a failed run posts to ALERT_DISCORD_WEBHOOK_URL (in _deploy.yml).
-#              Deploy it before the first production/development deploy on a host: those stacks
-#              attach to the <project>-monitoring-network it creates.
+#              Deploy it before the first production deploy on a host: that stack
+#              attaches to the <project>-monitoring-network it creates.
 # Trigger: manual
 # ==============================================================================
 

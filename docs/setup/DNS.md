@@ -9,11 +9,10 @@ Point these names at the ingress origin with suitable `A`, `AAAA`, or `CNAME` re
 | Host                       | Routes declared here                                                                      |
 | -------------------------- | ----------------------------------------------------------------------------------------- |
 | `kreditozrouti.cz`         | Web `/`, API `/api`, MCP `/mcp` and OAuth discovery, Faro `/faro`, Umami tracker `/stats` |
-| `dev.kreditozrouti.cz`     | Web `/`, API `/api`, MCP `/mcp` and OAuth discovery, Faro `/faro`, Umami tracker `/stats` |
 | `umami.kreditozrouti.cz`   | Umami interface `/`                                                                       |
 | `grafana.kreditozrouti.cz` | Grafana `/`                                                                               |
 
-App routes come from the [production](../../deployment/production/docker-compose.production.yml) and [development](../../deployment/development/docker-compose.development.yml) Compose files; Faro, Grafana (`grafana.kreditozrouti.cz`) and Umami routes come from [monitoring Compose](../../deployment/monitoring/docker-compose.monitoring.yml). Set each app environment's GitHub `DOMAIN` variable to its host. Path routes need no separate DNS records. This repo does not declare a `www` host router.
+App routes come from the [production](../../deployment/production/docker-compose.production.yml) Compose file; Faro, Grafana (`grafana.kreditozrouti.cz`) and Umami routes come from [monitoring Compose](../../deployment/monitoring/docker-compose.monitoring.yml). Set each app environment's GitHub `DOMAIN` variable to its host. Path routes need no separate DNS records. This repo does not declare a `www` host router.
 
 ## TLS
 
@@ -24,5 +23,5 @@ Use Cloudflare **Full (strict)** after Traefik presents a valid origin certifica
 ## Verify
 
 1. Confirm Cloudflare is authoritative and the three records are proxied. A public lookup of a proxied host returns Cloudflare addresses. [Cloudflare nameservers](https://developers.cloudflare.com/dns/zone-setups/full-setup/setup/)
-2. Open the three HTTPS hosts and check `https://kreditozrouti.cz/api/health` and `https://dev.kreditozrouti.cz/api/health`.
+2. Open the three HTTPS hosts and check `https://kreditozrouti.cz/api/health`.
 3. For certificate failure, inspect the Traefik resolver and Cloudflare token ([Troubleshooting](../runbooks/troubleshooting.md#routes-and-tls)). If the host works but one path fails, inspect that route's Compose labels and service.

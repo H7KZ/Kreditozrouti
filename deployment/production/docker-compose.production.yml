@@ -330,17 +330,25 @@ services:
             - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
             - MYSQL_PASSWORD=${MYSQL_PASSWORD}
             - MYSQL_DATABASE=${MYSQL_DATABASE}
+            # Fewer glibc malloc arenas keep resident memory from creeping up on the shared 8 GB host.
+            - MALLOC_ARENA_MAX=2
 
+        # Memory is tight on the shared 8 GB host. The 32M chunk size keeps the buffer pool at 192M (the 128M
+        # default rounds it up to 256M); per-connection read buffers and the table caches stay small.
         command:
             - --sort_buffer_size=64M
-            - --read_buffer_size=32M
-            - --read_rnd_buffer_size=32M
+            - --read_buffer_size=2M
+            - --read_rnd_buffer_size=4M
             - --join_buffer_size=32M
             - --max_sort_length=8192
             - --innodb_sort_buffer_size=64M
             - --tmp_table_size=64M
             - --max_heap_table_size=64M
             - --innodb_buffer_pool_size=192M
+            - --innodb_buffer_pool_chunk_size=32M
+            - --innodb_log_buffer_size=8M
+            - --table_open_cache=256
+            - --table_definition_cache=400
             - --performance_schema=OFF
             - --skip-name-resolve
             - --max_connections=50

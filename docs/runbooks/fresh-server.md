@@ -116,7 +116,7 @@ Mechanics: [Toolkit host guide](https://github.com/H7KZ/Toolkit/tree/main/docs/h
 
 ## 4. GitHub secrets, variables and environments (GitHub)
 
-1. Create the GitHub Environments `production`, `development`, `monitoring` and, for standalone mode, `ingress`. The backup and alert
+1. Create the GitHub Environments `production`, `monitoring` and, for standalone mode, `ingress`. The backup and alert
    secrets are repository-scope, set by the Toolkit's `setup-secrets.py`.
 2. Update the connection secrets (`SSH_HOST`, `SSH_PORT`, `SSH_PRIVATE_KEY`, `SSH_HOST_FINGERPRINT`, variable
    `SSH_USER`) to the **new** server.
@@ -138,10 +138,8 @@ Run each from **Actions**, from the branch you want to ship. Wait for green befo
       (`docker ps --filter label=com.docker.compose.project=global`), and skip.
 2. **Host Sync** (`gh workflow run host-sync.yml`). Deploy runs it too; alone first, it surfaces missing secrets early.
 3. **Deploy Monitoring**, `operation=deploy` (this repository's own stack; it creates `kreditozrouti-monitoring-network`).
-4. **Deploy** with `environment=production`, `operation=deploy`, `mode=promote` (leave `ref` and `run_id` empty to
-   promote the latest qualified development release). If no qualified release exists, use `mode=reuse` with the `ref`
-   whose images exist. Modes: [Deploy and release](deploy-and-release.md#modes).
-5. **Deploy** with `environment=development` if you want the development environment on this host.
+4. **Deploy** with `operation=deploy`, `mode=reuse` and the `ref` to ship (`mode=existing` with `digests` redeploys an
+   earlier release exactly). Modes: [Deploy and release](deploy-and-release.md#modes).
 
 Toolkit creates the missing `kreditozrouti-*` networks and volumes itself during the first deploy of each environment.
 `public-network` comes from the ingress step.
@@ -207,7 +205,7 @@ When moving servers, in this order:
     ```
 
 2. Restore that copy on the new server (step 7, `--tier pinned`).
-3. **Cloudflare:** point the `A` (and `AAAA` if used) records of `kreditozrouti.cz`, `dev.kreditozrouti.cz`,
+3. **Cloudflare:** point the `A` (and `AAAA` if used) records of `kreditozrouti.cz`,
    `umami.kreditozrouti.cz` and `grafana.kreditozrouti.cz` at the new server. Lower the TTL a day earlier.
 4. Check `https://kreditozrouti.cz/api/health`, `/mcp/health`, a scraper run, Grafana, and that **Backup Verify** is
    green from GitHub (run it manually, `check=both`).
