@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Package deployment contents and the complete app digest set for toolkit release."""
 
-import base64
 import hashlib
 import json
 import os
@@ -24,7 +23,7 @@ def main():
     slug = repository.split("/")[-1].lower()
     require(repository.lower() in ("h7kz/ohlidame", "h7kz/kreditozrouti"), "unexpected repository")
     target = os.environ["TARGET_ENVIRONMENT"]
-    require(target in ("production", "development", "monitoring", "ingress"), "invalid environment")
+    require(target in ("production", "monitoring", "ingress"), "invalid environment")
     commit = os.environ["SOURCE_COMMIT"]
     require(re.fullmatch(r"[a-f0-9]{40}", commit), "source_commit must be a full SHA")
     run, attempt = os.environ["GITHUB_RUN_ID"], os.environ["GITHUB_RUN_ATTEMPT"]
@@ -37,18 +36,15 @@ def main():
     require(len(versions) == 1, "invalid toolkit version pin")
     require(tuple(map(int, versions[0].split("."))) >= (0, 8, 1), "snapshot API requires toolkit >=0.8.1; await reviewed repin")
     app_services = ["api", "web", "scraper"] + (["mcp"] if slug == "kreditozrouti" else [])
-    services = [] if target in ("monitoring", "ingress") else app_services.copy()
-    if slug == "ohlidame" and target == "development":
-        services.append("test-eshop")
+    services = [] if target in ("monitoring", "ingress") else app_services
     prefix = repository.lower()
-    images, variables, digests = {}, {}, {}
+    images, variables = {}, {}
     if target not in ("monitoring", "ingress"):
         variables.update(IMAGE_REGISTRY="ghcr.io", IMAGE_PREFIX=prefix)
         for service in services:
             key = service.upper().replace("-", "_")
             digest = os.environ.get(key + "_DIGEST", "")
             require(re.fullmatch(r"sha256:[a-f0-9]{64}", digest), f"complete release requires {service} digest")
-            digests[service] = digest
             # The tag is for people (`docker ps`); Docker resolves the digest.
             images[service] = f"ghcr.io/{prefix}/{service}:{version}@{digest}"
             # Existing Compose files concatenate the reference suffix to repository/service.
@@ -62,7 +58,7 @@ def main():
     else:
         # Monitoring and ingress readiness is checked on the host by the post-deploy hook.
         health = []
-    project = "global" if target == "ingress" else slug + ("-dev" if target == "development" else "-monitoring" if target == "monitoring" else "")
+    project = "global" if target == "ingress" else slug + ("-monitoring" if target == "monitoring" else "")
     manifest = {
         "schema_version": 1,
         "repository": slug,
@@ -76,24 +72,6 @@ def main():
         "health_urls": health,
         "environment_variables": variables,
     }
-    encoded = os.environ.get("QUALIFICATION_B64", "")
-    if encoded:
-        require(target not in ("monitoring", "ingress"), "only application environments consume qualification")
-        raw = base64.b64decode(encoded, validate=True)
-        require(base64.b64encode(raw).decode("ascii") == encoded, "noncanonical qualification encoding")
-        checksum = os.environ.get("QUALIFICATION_SHA256", "")
-        require(re.fullmatch(r"[a-f0-9]{64}", checksum) and hashlib.sha256(raw).hexdigest() == checksum, "qualification artifact checksum mismatch")
-        document = json.loads(raw)
-        require(set(document) == {"schema_version", "repository", "workflow_path", "workflow_run_id", "workflow_run_attempt", "environment", "source_commit", "services"}, "unexpected qualification fields")
-        require(raw == (json.dumps(document, sort_keys=True, indent=2) + "\n").encode("utf-8"), "noncanonical qualification JSON")
-        expected_workflow = ".github/workflows/deploy.yml"
-        require(document.get("schema_version") == 1 and document.get("repository") == repository and document.get("environment") == "development" and document.get("workflow_path") == expected_workflow, "qualification identity mismatch")
-        require(document.get("source_commit") == commit, "qualification source mismatch")
-        require(all(isinstance(document.get(key), str) and re.fullmatch(r"[1-9][0-9]*", document[key]) for key in ("workflow_run_id", "workflow_run_attempt")), "invalid qualification run identity")
-        require(document.get("services") == {key: digests[key] for key in app_services}, "promotion must use every qualified application digest together")
-        manifest["qualification"] = document
-    else:
-        require(not encoded and not os.environ.get("QUALIFICATION_SHA256"), "qualification checksum requires a manifest")
     if target == "monitoring":
         manifest.update(runtime_directories=["monitoring/.secrets"], prepare_script="monitoring/prepare.sh", post_deploy_script="monitoring/post-deploy.sh")
     if target == "ingress":

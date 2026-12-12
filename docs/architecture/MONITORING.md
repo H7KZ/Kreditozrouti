@@ -20,7 +20,7 @@ Umami retention is the `umami-retention` toolkit job (`deployment/monitoring/uma
 
 ## Collection contract
 
-Alloy keeps only the `kreditozrouti`, `kreditozrouti-dev`, and `kreditozrouti-monitoring` Compose projects. It derives `project`, `env`, `service`, `instance`, and `job` from Compose metadata. To expose metrics, a container joins `kreditozrouti-monitoring-network` and sets `prometheus.io/scrape=true` and `prometheus.io/port=<port>`. API serves `/metrics` on port 80; each scraper replica serves it on port 9101. Web and MCP do not expose metrics endpoints; Traefik metrics and probes cover their routes.
+Alloy keeps only the `kreditozrouti` and `kreditozrouti-monitoring` Compose projects. It derives `project`, `env`, `service`, `instance`, and `job` from Compose metadata. To expose metrics, a container joins `kreditozrouti-monitoring-network` and sets `prometheus.io/scrape=true` and `prometheus.io/port=<port>`. API serves `/metrics` on port 80; each scraper replica serves it on port 9101. Web and MCP do not expose metrics endpoints; Traefik metrics and probes cover their routes.
 
 Traefik routers for the app use names matching `kreditozrouti-(api|web|mcp)-<suffix>` so Alloy can select their metrics and access logs. Changing those names requires a matching [Alloy configuration](../../deployment/monitoring/alloy/config.alloy) change.
 
