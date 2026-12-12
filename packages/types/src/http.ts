@@ -2,6 +2,7 @@ import type { CourseUnitType, Day, InSISSemester, InSISStudyPlanCourseCategory, 
 
 // Filters
 
+/** Request body of `POST /courses`: search filters for the course list, paged with `limit` and `offset`. */
 export interface CoursesFilter {
 	ids?: number[]
 	idents?: string[]
@@ -29,6 +30,7 @@ export interface CoursesFilter {
 	offset: number
 }
 
+/** Request body of `POST /study_plans`: search filters for study plans, paged with `limit` and `offset`. */
 export interface StudyPlansFilter {
 	ids?: number[]
 	idents?: string[]
@@ -47,15 +49,18 @@ export interface StudyPlansFilter {
 	offset: number
 }
 
+/** Request body of `POST /study_plans/courses`: the study plans whose courses are returned. */
 export interface StudyPlanCoursesFilter {
 	study_plan_ids: number[]
 }
 
+/** One option of a search facet in a response, with the number of results it counts. */
 export interface FacetItem {
 	value: string | number | Date | null
 	count: number
 }
 
+/** Paging block of a search response. `count` is the number of rows in this page, `total` the number of matches across all pages. */
 export interface PaginationMeta {
 	limit: number
 	offset: number
@@ -65,6 +70,7 @@ export interface PaginationMeta {
 
 // Response DTOs
 
+/** Faculty as returned in search responses. `is_schedule_publicly_visible` is the public-timetable flag the scraper reports for the faculty. */
 export interface FacultyDTO {
 	id: string
 	created_at: string
@@ -73,6 +79,7 @@ export interface FacultyDTO {
 	is_schedule_publicly_visible: boolean
 }
 
+/** One assessment method of a course. `method_en` is the English label of `method`. */
 export interface CourseAssessmentDTO {
 	id: number
 	course_id: number
@@ -83,6 +90,7 @@ export interface CourseAssessmentDTO {
 	weight: number | null
 }
 
+/** One scheduled slot of a course unit. Times are minutes from midnight. */
 export interface CourseUnitSlotDTO {
 	id: number
 	unit_id: number
@@ -97,6 +105,7 @@ export interface CourseUnitSlotDTO {
 	location: string | null
 }
 
+/** One teaching unit of a course, with its lecturer, capacity and slots. */
 export interface CourseUnitDTO {
 	id: number
 	course_id: number
@@ -108,6 +117,7 @@ export interface CourseUnitDTO {
 	slots: CourseUnitSlotDTO[]
 }
 
+/** A course as listed in a study plan, with the group and category the plan assigns to it. */
 export interface StudyPlanCourseDTO {
 	id: number
 	study_plan_id: number
@@ -119,6 +129,7 @@ export interface StudyPlanCourseDTO {
 	category: InSISStudyPlanCourseCategory
 }
 
+/** Course as returned by the search API, mapped from the scraped InSIS course. `_en` fields hold the English text; `languages` and `lecturers` are pipe-delimited. */
 export interface CourseDTO {
 	id: number
 	faculty_id: string | null
@@ -166,6 +177,7 @@ export interface CourseDTO {
 	recommended_before_course_idents: string[] | null
 }
 
+/** Course with its faculty, units, assessments and study plan links, as returned in search results. */
 export interface CourseWithRelationsDTO extends CourseDTO {
 	faculty: FacultyDTO | null
 	units: CourseUnitDTO[]
@@ -173,6 +185,7 @@ export interface CourseWithRelationsDTO extends CourseDTO {
 	study_plans: StudyPlanCourseDTO[]
 }
 
+/** Study plan as returned by the search API, mapped from the scraped InSIS plan. */
 export interface StudyPlanDTO {
 	id: number
 	faculty_id: string | null
@@ -188,11 +201,13 @@ export interface StudyPlanDTO {
 	study_length: string | null
 }
 
+/** Study plan with its faculty and course links, as returned in search results. */
 export interface StudyPlanWithRelationsDTO extends StudyPlanDTO {
 	faculty: FacultyDTO | null
 	courses: StudyPlanCourseDTO[]
 }
 
+/** Response of `POST /courses`: one page of courses, facet options for the filter panel and paging metadata. `facets.time_range` holds `min_time` and `max_time` in minutes from midnight. */
 export interface CoursesResponseDTO {
 	data: CourseWithRelationsDTO[]
 	facets: {
@@ -213,6 +228,7 @@ export interface CoursesResponseDTO {
 	meta: PaginationMeta
 }
 
+/** Response of `POST /study_plans`: one page of study plans, facet options and paging metadata. */
 export interface StudyPlansResponseDTO {
 	data: StudyPlanWithRelationsDTO[]
 	facets: {
@@ -226,6 +242,7 @@ export interface StudyPlansResponseDTO {
 	meta: PaginationMeta
 }
 
+/** Response of `POST /study_plans/courses`: the courses of the requested plans, with `count` and `total` only and no paging fields. */
 export interface StudyPlanCoursesResponseDTO {
 	data: CourseDTO[]
 	meta: {
@@ -236,6 +253,7 @@ export interface StudyPlanCoursesResponseDTO {
 
 // Share DTOs
 
+/** One selected timetable unit saved by a share link. The fields are a snapshot of the course at save time; `snapshotAvailableTypes` lists the unit types the course offered when the unit was added. */
 export interface ShareableUnit {
 	courseId: number
 	courseIdent: string
@@ -255,20 +273,24 @@ export interface ShareableUnit {
 	snapshotAvailableTypes?: CourseUnitType[]
 }
 
+/** Body of `POST /share`: the selected units to save; ShareCreateController caps their number. */
 export interface ShareCreateRequest {
 	units: ShareableUnit[]
 }
 
+/** Response of `POST /share`: the id of the saved share, used by `GET /share/:id`. */
 export interface ShareCreateResponse {
 	id: string
 }
 
+/** Response of `GET /share/:id`: the units saved under that share id. */
 export interface ShareGetResponse {
 	units: ShareableUnit[]
 }
 
 // iCal DTOs
 
+/** One unit to export into a calendar file. Mirrors `ShareableUnit` without `ects` and `snapshotAvailableTypes`. */
 export interface ICalUnit {
 	courseId: number
 	courseIdent: string
@@ -286,6 +308,7 @@ export interface ICalUnit {
 	lecturer?: string
 }
 
+/** Per-slot override of the calendar event title, location and description. Without a matching config the unit course title and location are used, and the description defaults to the course ident and lecturer. */
 export interface ICalConfig {
 	slotId: number
 	title: string
@@ -293,6 +316,7 @@ export interface ICalConfig {
 	description: string
 }
 
+/** Body of `POST /ical`: units to export, optional slot overrides and the semester range. Recurring events run from `semesterStart` to `semesterEnd`, both inclusive. */
 export interface ICalCreateRequest {
 	units: ICalUnit[]
 	configs: ICalConfig[]
@@ -300,12 +324,14 @@ export interface ICalCreateRequest {
 	semesterEnd: string // YYYY-MM-DD
 }
 
+/** Response of `POST /ical`: the id used by `GET /ical/:id`. */
 export interface ICalCreateResponse {
 	id: string
 }
 
 // Admin DTOs
 
+/** Job counts of the scraper request queue, as reported by BullMQ, for `GET /admin/stats`. */
 export interface QueueStats {
 	active: number
 	waiting: number
@@ -315,6 +341,7 @@ export interface QueueStats {
 	paused: number
 }
 
+/** A BullMQ job scheduler on the request queue, with its cron pattern and next run time, for `GET /admin/stats`. */
 export interface SchedulerInfo {
 	id: string
 	name: string
@@ -322,12 +349,14 @@ export interface SchedulerInfo {
 	nextRun: string | null
 }
 
+/** Row counts of the main tables, for `GET /admin/stats`. */
 export interface DbTotals {
 	courses: number
 	studyPlans: number
 	faculties: number
 }
 
+/** Freshness of the stored courses of one faculty, for `GET /admin/stats`. `avgAgeHours` is the average time since the last update. */
 export interface FacultyStats {
 	facultyId: string
 	facultyTitle: string | null
@@ -337,11 +366,13 @@ export interface FacultyStats {
 	newestUpdatedAt: string
 }
 
+/** Number of courses not updated for more than `thresholdDays` days, for `GET /admin/stats`. */
 export interface StaleCourseCount {
 	thresholdDays: number
 	count: number
 }
 
+/** A recent failed request-queue job listed in `GET /admin/stats`, with its failure reason and input data. */
 export interface FailedJob {
 	id: string | undefined
 	name: string
@@ -350,6 +381,7 @@ export interface FailedJob {
 	data: Record<string, unknown>
 }
 
+/** A recent completed request-queue job listed in `GET /admin/stats`, with its input data. */
 export interface CompletedJob {
 	id: string | undefined
 	name: string
@@ -358,6 +390,7 @@ export interface CompletedJob {
 	data: Record<string, unknown>
 }
 
+/** One failed API request from the recent-errors log shown in `GET /admin/stats`. `duration_ms` is the request duration. */
 export interface RecentError {
 	status: number
 	method: string
@@ -368,6 +401,7 @@ export interface RecentError {
 	timestamp: string
 }
 
+/** API error counts for the last 24 hours, hourly buckets and recent errors, shown in `GET /admin/stats`. */
 export interface ErrorMetrics {
 	last24h: {
 		total4xx: number
@@ -389,10 +423,12 @@ export interface StudologStatsDTO {
 	difficulty: string | null
 }
 
+/** Response of `GET /courses/:ident/studolog`. `stats` is null when no rating is available. */
 export interface StudologStatsResponseDTO {
 	stats: StudologStatsDTO | null
 }
 
+/** Response of `GET /admin/stats`, combining scraper queue, database and error metrics. */
 export interface AdminStatsResponse {
 	queue: { request: QueueStats }
 	schedulers: SchedulerInfo[]

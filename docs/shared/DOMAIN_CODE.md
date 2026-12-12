@@ -1,4 +1,4 @@
-# Shared domain
+# Shared domain code
 
 Domain values and types are defined in [`packages/types/src/domain.ts`](../../packages/types/src/domain.ts). Pure operations are exported from [`@kreditozrouti/core/domain`](../../packages/core/src/domain/index.ts).
 

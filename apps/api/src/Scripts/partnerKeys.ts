@@ -1,5 +1,6 @@
 /**
- * Operator CLI for partner API consumers and keys (ADR 0004, 0005). Run on the server, never exposed over HTTP.
+ * Operator CLI for partner API consumers and keys. The API is partner-only with no self-serve signup, so keys and
+ * origins are issued here alone. Run on the server, never exposed over HTTP.
  *
  *   production:  docker compose exec api node dist/apps/api/src/Scripts/partnerKeys.js <command> ...
  *   development: pnpm --filter @kreditozrouti/api partner-keys <command> ...

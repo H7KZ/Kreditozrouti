@@ -2,7 +2,7 @@
 """Print GitHub Release notes for a production release from the Conventional Commits since the previous tag.
 
 Usage: release-notes.py VERSION SOURCE_COMMIT (from a checkout with full history and tags).
-The previous release is the newest `v<digit>…` tag reachable from SOURCE_COMMIT's parents.
+The previous release is the newest `v<digit>...` tag reachable from SOURCE_COMMIT's parents.
 """
 
 import os

@@ -114,12 +114,9 @@ Dockerfile  text eol=lf
 # GIT AND GITHUB SPECIFIC
 ###############################################################################
 
-# Mark lockfiles as binary for diffing purposes.
-# This prevents 5,000 line diffs when you update a dependency, 
-# but keeps them technically readable.
-package-lock.json binary
-yarn.lock binary
-binary
+# Hide lockfile diffs: a dependency bump would otherwise print thousands of lines.
+# -diff only, not binary, so Git still merges the lockfile as text.
+pnpm-lock.yaml -diff linguist-generated
 
 # LINGUIST OVERRIDES
 # Tell GitHub to ignore these files when calculating language statistics 

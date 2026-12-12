@@ -9,9 +9,10 @@ Host setup and upkeep (Docker install, bootstrap, maintenance, swap) belong to t
 
 ## Scripts
 
-| Script               | Purpose                                                                                                 | Requires Root |
-| -------------------- | ------------------------------------------------------------------------------------------------------- | ------------- |
-| `migration-lint.mjs` | CI: fails when a new migration's `up()` drops, renames or modifies (migrations only add; rollback-safe) | No            |
+| Script                  | Purpose                                                                                                                              | Requires Root |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------- |
+| `migration-lint.mjs`    | CI: fails when a new migration's `up()` drops, renames or modifies (migrations only add; rollback-safe)                              | No            |
+| `check-conventions.mjs` | Typography, record ids, mojibake, TSDoc on package exports and Markdown links; see [conventions](../docs/engineering/CONVENTIONS.md) | No            |
 
 ---
 

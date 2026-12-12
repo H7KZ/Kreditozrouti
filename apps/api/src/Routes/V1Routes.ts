@@ -9,7 +9,8 @@ import { partnerCors } from '@api/Middlewares/PartnerCorsMiddleware'
 
 /**
  * Partner API. Authenticated with an API key, quota per consumer, errors as problem+json.
- * Callable from a server (no Origin) or from a browser on an origin registered on the key (ADR 0005).
+ * Callable from a server (no Origin) or from a browser on an origin registered on the key; the operator sets
+ * origins, never the partner.
  *
  * @route /v1
  */

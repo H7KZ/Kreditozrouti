@@ -10,7 +10,7 @@ const { load, expected } = makeFixtureLoaders(fixturesDir)
 
 const fixtures = readdirSync(fixturesDir).filter(f => /^course-.+\.scraper\.json$/.test(f))
 
-describe('ScraperResponseInSISCourseJob — parsing', () => {
+describe('ScraperResponseInSISCourseJob: parsing', () => {
 	it.each(fixtures)('%s', file => {
 		const scraperOutput: ScraperInSISCourse = JSON.parse(load(file))
 		const facultyId = scraperOutput.faculty?.ident ?? null

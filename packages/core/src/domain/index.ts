@@ -1,4 +1,4 @@
-﻿export * from './insis.js'
+export * from './insis.js'
 export * from './constants.js'
 export * from './time.js'
 export * from './day.js'

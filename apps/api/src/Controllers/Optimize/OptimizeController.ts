@@ -18,8 +18,12 @@ const SolverConstraintsSchema = z.object({
 	max_consecutive_minutes: z.coerce.number().min(0).optional()
 })
 
+// The solver uses only the first MAX_POOL_SIZE ids and reports `pool_truncated`, so a larger basket must reach it.
+// This bound only keeps the request itself small.
+const MAX_REQUEST_COURSE_IDS = MAX_POOL_SIZE * 10
+
 const OptimizeRequestSchema = z.object({
-	course_ids: z.array(z.coerce.number()).min(0).max(MAX_POOL_SIZE),
+	course_ids: z.array(z.coerce.number()).min(0).max(MAX_REQUEST_COURSE_IDS),
 	constraints: SolverConstraintsSchema,
 	mode: z.enum(['build', 'explore']).default('build'),
 	locked_unit_ids: z.array(z.coerce.number()).optional(),

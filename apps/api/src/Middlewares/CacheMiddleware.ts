@@ -28,7 +28,7 @@ export function withCache(ttl: number) {
 				return
 			}
 		} catch {
-			// cache miss or redis error — proceed without cache
+			// cache miss or redis error - proceed without cache
 		}
 
 		// Intercept res.json to save to cache

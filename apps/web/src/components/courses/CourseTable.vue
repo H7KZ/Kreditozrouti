@@ -73,7 +73,7 @@ function getMobileBorderClass(course: (typeof coursesStore.courses)[number]): st
 </script>
 
 <template>
-	<!-- Desktop table — hidden on mobile -->
+	<!-- Desktop table - hidden on mobile -->
 	<div class="hidden overflow-x-auto sm:block">
 		<table class="insis-table">
 			<thead>
@@ -133,7 +133,7 @@ function getMobileBorderClass(course: (typeof coursesStore.courses)[number]): st
 		</table>
 	</div>
 
-	<!-- Mobile card list — hidden on sm+ -->
+	<!-- Mobile card list - hidden on sm+ -->
 	<div class="flex flex-col gap-1.5 sm:hidden">
 		<!-- Empty / loading -->
 		<template v-if="coursesStore.courses.length === 0">

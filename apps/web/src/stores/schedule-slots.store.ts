@@ -126,7 +126,7 @@ export const useScheduleSlotsStore = defineStore('schedule-slots', () => {
 	function hydrate() {
 		const state = loadFromStorage<PersistedScheduleSlotsState>(STORAGE_KEYS.SCHEDULE_SLOTS)
 		if (state) {
-			// TEMP: migrate old InSIS Czech day strings — remove after 2026-07-25
+			// TEMP: migrate old InSIS Czech day strings - remove after 2026-07-25
 			slots.value = state.slots.map(slot => ({
 				...slot,
 				units: slot.units.map(u => ({ ...u, day: migrateLegacyDay(u.day) }))

@@ -47,7 +47,7 @@ watch(expanded, v => {
 	if (v) loadIfNeeded()
 })
 
-// group → category → deduplicated course IDs (excludes courses already in basket, from selected study plans only)
+// group -> category -> deduplicated course IDs (excludes courses already in basket, from selected study plans only)
 const coursesByGroupAndCategory = computed(() => {
 	const selectedPlanIds = new Set(wizardStore.studyPlanIds)
 	const basketSet = new Set(props.basketIds)

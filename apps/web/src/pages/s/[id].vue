@@ -54,7 +54,7 @@ onMounted(async () => {
 	try {
 		const { data } = await api.get<{ units: ShareableUnit[] }>(`/share/${id.value}`)
 		units.value = data.units as unknown as SelectedCourseUnit[]
-		// Swap into store without persisting — restored on unmount
+		// Swap into store without persisting - restored on unmount
 		timetableStore.selectedUnits.splice(0, timetableStore.selectedUnits.length, ...units.value)
 		analytics.track('share_viewed', { unit_count: data.units.length })
 	} catch {
@@ -114,7 +114,7 @@ function handleSave() {
 
 		<!-- Content -->
 		<div v-else class="flex w-full items-center justify-center">
-			<!-- Timetable — exact same component as courses page, with interactive features disabled -->
+			<!-- Timetable - exact same component as courses page, with interactive features disabled -->
 			<div class="flex w-full max-w-320 flex-col justify-center gap-2 overflow-auto px-2 py-8 sm:px-16">
 				<!-- Action bar -->
 				<div class="flex flex-wrap items-center justify-between gap-3 py-2 pl-2 sm:pl-4">

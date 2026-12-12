@@ -18,6 +18,10 @@ type QueryBuilder = SelectQueryBuilder<
 	object
 >
 
+/**
+ * Builds the shared Kysely query for course search: adds the unit, slot, study plan and assessment joins that the
+ * active filters need, and the WHERE predicates for each filter. Used by CourseFacetService and CourseQueryService.
+ */
 export class CourseFilterBuilder {
 	/**
 	 * Builds the base Kysely query for filtering courses, applying all necessary table joins
@@ -191,7 +195,7 @@ export class CourseFilterBuilder {
 		if (filters.exclude_times?.length && !['exclude_times'].includes(ignore!)) {
 			query = query.where(eb => {
 				return eb.or([
-					// Case 1: The course has NO units (catalog-only entry) — keep these
+					// Case 1: The course has NO units (catalog-only entry) - keep these
 					eb.not(eb.exists(eb.selectFrom(`${CourseUnitTable._table} as cu2`).select('cu2.id').whereRef('cu2.course_id', '=', 'c1.id'))),
 					// Case 2: The course has at least one unit with at least one NON-conflicting slot
 					// INNER JOIN ensures the slot actually exists (not vacuous truth), then we verify

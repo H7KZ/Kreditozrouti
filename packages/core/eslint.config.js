@@ -1,9 +1,5 @@
 // @ts-check
 
-// @ts-check
-// @ts-check
-// @ts-check
-// @ts-check
 import eslint from '@eslint/js'
 import prettierConfig from 'eslint-config-prettier'
 import pluginPromise from 'eslint-plugin-promise'
@@ -40,7 +36,7 @@ export default tseslint.config(
 			}
 		},
 		rules: {
-			// dependency boundary — core must never import runtime deps
+			// dependency boundary - core must never import runtime deps
 			'no-restricted-imports': [
 				'error',
 				{
@@ -48,7 +44,7 @@ export default tseslint.config(
 				}
 			],
 
-			// typescript-eslint — turn off rules that don't fit this codebase
+			// typescript-eslint - turn off rules that don't fit this codebase
 			'@typescript-eslint/naming-convention': 'off',
 			'@typescript-eslint/restrict-template-expressions': 'off',
 			'@typescript-eslint/restrict-plus-operands': 'off',
@@ -67,6 +63,9 @@ export default tseslint.config(
 			'@typescript-eslint/no-redundant-type-constituents': 'off',
 			'no-useless-catch': 'off',
 
+			// Strings and comments too: a no-break or zero-width space there is invisible in review.
+			'no-irregular-whitespace': ['error', { skipStrings: false, skipComments: false, skipRegExps: false, skipTemplates: false }],
+
 			// promise
 			'promise/always-return': 'off',
 			'promise/catch-or-return': 'off',
@@ -79,7 +78,7 @@ export default tseslint.config(
 				}
 			],
 
-			// unicorn — high-signal only
+			// unicorn - high-signal only
 			'unicorn/filename-case': [
 				'error',
 				{ cases: { kebabCase: true, camelCase: true, pascalCase: true }, ignore: [/InSIS/u, /HTML/u, /HTTP/u, /SQL/u, /API/u, /MCP/u, /_/u] }
@@ -103,6 +102,6 @@ export default tseslint.config(
 		}
 	},
 
-	// Must be last — disables rules that conflict with Prettier
+	// Must be last - disables rules that conflict with Prettier
 	prettierConfig
 )

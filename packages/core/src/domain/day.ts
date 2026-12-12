@@ -1,6 +1,7 @@
 import type { Day } from '@kreditozrouti/types'
 import { DayValues } from '@kreditozrouti/types'
 
+/** Weekday of a DD.MM.YYYY date, or null when it is missing or unparseable. */
 export function getDayFromDate(dateStr: string | null | undefined): Day | null {
 	if (!dateStr) return null
 
@@ -19,6 +20,7 @@ export function getDayFromDate(dateStr: string | null | undefined): Day | null {
 	}
 }
 
+/** Parses a DD.MM.YYYY date to local midnight; null when unparseable. */
 export function parseDateString(dateStr: string): Date | null {
 	try {
 		const isoDate = dateStr.split('.').reverse().join('-')
@@ -29,6 +31,7 @@ export function parseDateString(dateStr: string): Date | null {
 	}
 }
 
+/** Sort comparator for DD.MM.YYYY dates; unparseable dates sort last. */
 export function compareDateStrings(a: string, b: string): number {
 	const dateA = parseDateString(a)
 	const dateB = parseDateString(b)

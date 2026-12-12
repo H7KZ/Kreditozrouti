@@ -105,7 +105,7 @@ const config: Config = {
 			// = 12 concurrent requests with no pacing whatsoever. InSIS is a university system we do
 			// not own and cannot load-test, so the safe default pushes that down to 4 requests per
 			// second overall. Raise it only with a reason, and never by adding a concurrency knob on
-			// top of the existing fan-out layers (see ADR 0002).
+			// top of the existing fan-out layers: the layers multiply, so only this global limit bounds the total.
 			requestsPerSecond: numberFromEnv(process.env.INSIS_RATE_LIMIT_RPS, 4),
 
 			// A burst of 8 lets one job's fan-out start immediately instead of trickling in,

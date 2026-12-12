@@ -17,13 +17,11 @@ import { checkCourseCompleteness, unitsCampusConflict, unitsConflict } from '@we
 const t = (key: string, params?: Record<string, unknown>) => i18n.global.t(key, params ?? {})
 
 /**
- * Timetable Store
- *
  * Manages selected course units, conflict detection, and persistence.
  * Drag selection state lives in drag.store.ts.
  *
- * No longer imports useCoursesStore — completeness data is snapshotted
- * into SelectedCourseUnit.snapshotAvailableTypes at add-time.
+ * Must not import useCoursesStore (the courses store imports this one): completeness data is
+ * snapshotted into SelectedCourseUnit.snapshotAvailableTypes at add-time instead.
  */
 export const useTimetableStore = defineStore('timetable', () => {
 	const announcer = useAnnouncerStore()
@@ -209,7 +207,7 @@ export const useTimetableStore = defineStore('timetable', () => {
 			const hasConflict = !!conflictsWith?.size
 			const hasCampusConflict = !!campusConflictsWith?.size
 
-			// Use snapshotted available types — no need to look up full course
+			// Use snapshotted available types - no need to look up full course
 			const { isIncomplete, missingTypes } = checkCourseCompleteness(units)
 
 			// Priority: hard conflict > campus-conflict > incomplete > selected
@@ -448,7 +446,7 @@ export const useTimetableStore = defineStore('timetable', () => {
 	function hydrate() {
 		const state = loadFromStorage<PersistedTimetableState>(STORAGE_KEYS.TIMETABLE)
 		if (state?.selectedUnits) {
-			// TEMP: migrate old InSIS Czech day strings — remove after 2026-07-25
+			// TEMP: migrate old InSIS Czech day strings - remove after 2026-07-25
 			selectedUnits.value = state.selectedUnits.map(u => ({ ...u, day: migrateLegacyDay(u.day) }))
 		}
 	}

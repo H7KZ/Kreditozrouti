@@ -4,9 +4,6 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useCoursesStore, useFiltersStore, useTimetableStore } from '@web/stores'
 
-/**
- * Course status filter options
- */
 export interface StatusFilterOption {
 	value: CourseStatusType
 	label: string
@@ -22,21 +19,6 @@ export interface StatusFilterOption {
  * - Courses with conflicts
  * - Courses with incomplete unit selections
  * - Specific course idents
- *
- * @example
- * ```ts
- * const {
- *   statusFilters,
- *   selectedStatuses,
- *   selectedCourseIdents,
- *   filterOptions,
- *   coursesWithStatus,
- *   toggleStatusFilter,
- *   toggleCourseFilter,
- *   clearFilters,
- *   isFiltering,
- * } = useCourseStatusFilter()
- * ```
  */
 export function useCourseStatusFilter() {
 	const { t } = useI18n()
@@ -223,9 +205,6 @@ export function useCourseStatusFilter() {
 		return Array.from(idents)
 	})
 
-	/**
-	 * Toggle a status filter
-	 */
 	function toggleStatusFilter(status: CourseStatusType) {
 		const index = selectedStatuses.value.indexOf(status)
 		if (index === -1) {
@@ -265,9 +244,6 @@ export function useCourseStatusFilter() {
 		applyFilters()
 	}
 
-	/**
-	 * Clear all filters
-	 */
 	function clearFilters() {
 		selectedStatuses.value = []
 		selectedCourseIdents.value = []

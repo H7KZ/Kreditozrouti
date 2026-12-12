@@ -30,8 +30,8 @@ jobs:
     secrets: inherit
 
   resolve:
-    needs: [runner]
     name: Resolve source
+    needs: [runner]
     runs-on: ${{ fromJSON(needs.runner.outputs.labels) }}
     timeout-minutes: 5
     outputs:

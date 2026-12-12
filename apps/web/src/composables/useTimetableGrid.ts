@@ -108,7 +108,7 @@ export function useTimetableGrid(
 			const overlapping = sortedUnits.filter(other => other.timeFrom < unit.timeTo && unit.timeFrom < other.timeTo)
 
 			// Sort overlapping group consistently to assign stable indices.
-			// Date-only (block) events come first → lowest index → rendered at the bottom of the row.
+			// Date-only (block) events come first -> lowest index -> rendered at the bottom of the row.
 			overlapping.sort((a, b) => {
 				const aIsBlock = !!a.date
 				const bIsBlock = !!b.date
@@ -137,7 +137,7 @@ export function useTimetableGrid(
 	})
 
 	/**
-	 * Computed row height per day — expands when overlapping blocks require more space.
+	 * Computed row height per day - expands when overlapping blocks require more space.
 	 */
 	const rowHeightPerDay = computed(() => {
 		const map = new Map<Day, number>()

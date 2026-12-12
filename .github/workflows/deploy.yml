@@ -52,11 +52,11 @@ jobs:
     secrets: inherit
 
   resolve:
-    needs: [runner]
     name: Resolve source and images
     permissions:
       contents: read
       packages: read
+    needs: [runner]
     runs-on: ${{ fromJSON(needs.runner.outputs.labels) }}
     timeout-minutes: 15
     outputs:

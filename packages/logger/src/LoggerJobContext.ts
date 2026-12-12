@@ -1,6 +1,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 import type pino from 'pino'
 
+/** Fields collected over one job run and logged once as a wide event. */
 export interface JobWideEvent {
 	job_id: string
 	job_name: string
@@ -14,6 +15,10 @@ export interface JobWideEvent {
 	[key: string]: unknown
 }
 
+/**
+ * Per-job context kept in AsyncLocalStorage, so any code running inside `run` can `add` fields to the job's
+ * wide event without passing a logger around.
+ */
 export function createJobContext(parentLogger: pino.Logger): {
 	run(fn: () => Promise<void>, initialContext: Partial<JobWideEvent>): Promise<void>
 	add(context: Partial<JobWideEvent>): void

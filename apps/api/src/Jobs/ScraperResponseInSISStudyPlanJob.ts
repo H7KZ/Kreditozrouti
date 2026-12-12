@@ -92,13 +92,13 @@ export default async function ScraperResponseInSISStudyPlanJob(data: ScraperInSI
 			.insertInto(StudyPlanCourseIdentTable._table)
 			.values(rowsToInsert)
 			.onDuplicateKeyUpdate({
-				group: sql`VALUES(\`group\`)`, // group is a MySQL reserved word — must be escaped in VALUES()
+				group: sql`VALUES(\`group\`)`, // group is a MySQL reserved word - must be escaped in VALUES()
 				category: sql`VALUES(category)`
 			})
 			.execute()
 	}
 
-	// DELETE only the specific IDs no longer in the plan — point locks, not a range lock
+	// DELETE only the specific IDs no longer in the plan - point locks, not a range lock
 	const newIdents = new Set(rowsToInsert.map(r => r.course_ident))
 	const staleIdents = existingRows.filter(e => !newIdents.has(e.course_ident))
 	const toDeleteIds = staleIdents.map(e => e.id)

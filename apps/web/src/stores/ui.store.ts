@@ -43,7 +43,7 @@ export const useUIStore = defineStore('ui', () => {
 		persist()
 	}
 
-	// Singleton store — listener lives for the app's lifetime, no cleanup needed
+	// Singleton store - listener lives for the app's lifetime, no cleanup needed
 	window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
 		if (colorScheme.value === 'system') applyColorScheme()
 	})

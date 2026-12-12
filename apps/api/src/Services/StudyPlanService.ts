@@ -9,7 +9,7 @@ export default class StudyPlanService {
 	 *
 	 * @param {Partial<StudyPlansFilter>} filters - Partial filter criteria to apply.
 	 * @param {number} [limit=20] - Maximum number of plans to return.
-	 * @param {number} [offset=0] - Pagination offset — number of plans to skip.
+	 * @param {number} [offset=0] - Pagination offset - number of plans to skip.
 	 * @returns {Promise<{ plans: StudyPlan<Faculty, StudyPlanCourse>[]; total: number }>}
 	 *   Paginated plans with faculty and course relations, and the total match count.
 	 */
