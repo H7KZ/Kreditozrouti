@@ -15,7 +15,7 @@ journalctl -u 'toolkit-kreditozrouti-*' -n 100 --no-pager   # as root: boot reco
 ```
 
 Compose services are found by label (`com.docker.compose.project`, `com.docker.compose.service`); container names are not
-fixed. Project names: `kreditozrouti`, `kreditozrouti-dev`, `global` (ingress). Monitoring is
+fixed. Project names: `kreditozrouti`, `global` (ingress). Monitoring is
 `kreditozrouti-monitoring`.
 
 ## Deploy and workflows
@@ -33,8 +33,7 @@ fixed. Project names: `kreditozrouti`, `kreditozrouti-dev`, `global` (ingress). 
 | `Selected source has no deployment/toolkit; it predates toolkit 0.11`  | `ref` points at an old revision                                                                                                                     | Deploy a newer `ref`                                                                                                         |
 | `missing <NAME>` from `render-env.sh`                                  | A required secret or variable is empty in that GitHub Environment                                                                                   | [Secrets and config](secrets-and-config.md)                                                                                  |
 | `unsafe dotenv value for <NAME>`                                       | A secret contains `'`, a control character or a trailing backslash                                                                                  | Regenerate the value without those characters                                                                                |
-| `release ID already exists; use activate or a new attempt`             | Re-run of an already staged snapshot, or a second promotion of the same build (its version is its ID)                                               | Activate that ID with **Rollback**                                                                                           |
-| `promote` finds no qualification                                       | No successful development deploy published one in the last 90 days, or `ref` was never deployed to development                                      | Deploy that source to development first, or use `mode=reuse`/`existing`                                                      |
+| `release ID already exists; use activate or a new attempt`             | Re-run of an already staged snapshot (its version is its ID)                                                                                        | Activate that ID with **Rollback**                                                                                           |
 | Health fails while the app is up                                       | Health is probed through the host's Traefik (`127.0.0.1:443`, real hostname, valid certificate required); no certificate yet, or the route is wrong | Verify on the host with `curl --resolve kreditozrouti.cz:443:127.0.0.1 https://kreditozrouti.cz/api/health`                  |
 | Leftover `~/kreditozrouti/incoming/<env>/<run>-<attempt>/`             | A job was cancelled mid-transfer                                                                                                                    | Inspect, then delete the directory; it can contain registry credentials                                                      |
 | Two ingress stacks / ports 80 and 443 in use                           | Both Infrastructure's and this repository's Traefik were deployed                                                                                   | Remove one: [Move back onto a shared host](split-to-own-server.md#move-back-onto-a-shared-host-standalone-to-shared)         |

@@ -9,7 +9,7 @@ clean server starts at [Fresh server](fresh-server.md). Undoing a release: [Roll
 | Workflow          | File                                       | Trigger                                      | Does                                                                                                    |
 | ----------------- | ------------------------------------------ | -------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | Verify Code       | `verify.yml`                               | pull request, manual, call                   | Lint, boundaries, tests, type-check, builds, migration lint, monitoring config, plus toolkit pin        |
-| Deploy            | `deploy.yml`                               | push to `main`, manual                       | Resolve source and images, verify, build, Host Sync, deploy a complete app environment                  |
+| Deploy            | `deploy.yml`                               | manual                                       | Resolve source and images, verify, build, Host Sync, deploy a complete production release               |
 | Host Sync         | `host-sync.yml`                            | push to `main` (toolkit files), manual, call | Install the pinned toolkit, units and `/etc/toolkit/kreditozrouti.env` on the VPS ([below](#host-sync)) |
 | Deploy Monitoring | `deploy-monitoring.yml`                    | manual                                       | Host Sync, then deploy this repository's own monitoring stack (Prometheus, Loki, Alloy, Grafana, Umami) |
 | Deploy Ingress    | `deploy-ingress.yml`                       | manual                                       | Deploy this repository's own Traefik. **Standalone servers only**                                       |
@@ -22,50 +22,37 @@ Each deploying workflow runs `bash deployment/toolkit verify` before it opens an
 environment queue behind each other (`deploy-<environment>` concurrency group, never cancelled). Deploy, Host Sync and
 Rollback post to `ALERT_DISCORD_WEBHOOK_URL` when they fail.
 
-Environments (GitHub Environments and toolkit release targets): `production`, `development`, `monitoring`, `ingress`.
-Compose projects: `kreditozrouti`, `kreditozrouti-dev`, `kreditozrouti-monitoring`, and `global` for ingress. Monitoring is
+Environments (GitHub Environments and toolkit release targets): `production`, `monitoring`, `ingress`. There is no
+deployed development environment; test changes locally ([Local development](../engineering/SETUP.md)).
+Compose projects: `kreditozrouti`, `kreditozrouti-monitoring`, and `global` for ingress. Monitoring is
 this repository's own stack, independent of the other repositories on the host: [Monitoring](../architecture/MONITORING.md).
 
 ## Deploy the app
 
-Pushing to `main` verifies, builds and deploys a complete **development** release automatically, then runs three
-consecutive public HTTPS health observations from the VPS and publishes a development qualification manifest.
-Production is never automatic.
+Production is never automatic: merging to `main` deploys nothing. Dispatch **Deploy** (`deploy.yml`):
 
-Dispatch **Deploy** (`deploy.yml`) for anything else:
-
-| Input         | Values (default first)                  | Meaning                                                                                                                |
-| ------------- | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `environment` | `development`, `production`             | What to deploy                                                                                                         |
-| `ref`         | empty                                   | Branch, tag or SHA. Empty = the workflow ref (promote mode: the latest qualified release). Resolved once to a full SHA |
-| `operation`   | `deploy`, `stage`                       | `deploy` activates after health; `stage` saves an immutable snapshot without applying it                               |
-| `mode`        | `reuse`, `build`, `existing`, `promote` | Where images come from (below)                                                                                         |
-| `image_tag`   | empty                                   | `reuse` and `existing` only: tag to look up (default `<environment>-<sourceSHA>`)                                      |
-| `run_id`      | empty                                   | `promote` only: exact successful development run (empty = latest qualifying run)                                       |
-| `digests`     | empty                                   | `existing` only: complete JSON map of `api`, `web`, `scraper`, `mcp` to `sha256:` digests, instead of a tag            |
-| `verify`      | `true`                                  | Run the full verification on the selected source first. Pushes always verify                                           |
-| `no_cache`    | `false`                                 | Disable the Docker build cache                                                                                         |
+| Input       | Values (default first)       | Meaning                                                                                                     |
+| ----------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `ref`       | empty                        | Branch, tag or SHA. Empty = the workflow ref. Resolved once to a full SHA                                   |
+| `operation` | `deploy`, `stage`            | `deploy` activates after health; `stage` saves an immutable snapshot without applying it                    |
+| `mode`      | `reuse`, `build`, `existing` | Where images come from (below)                                                                              |
+| `image_tag` | empty                        | `reuse` and `existing` only: tag to look up (default `production-<sourceSHA>`)                              |
+| `digests`   | empty                        | `existing` only: complete JSON map of `api`, `web`, `scraper`, `mcp` to `sha256:` digests, instead of a tag |
+| `verify`    | `true`                       | Run the full verification on the selected source first                                                      |
+| `no_cache`  | `false`                      | Disable the Docker build cache                                                                              |
 
 ### Modes
 
 - `reuse` - use existing images tagged for that source, build only the missing ones.
 - `build` - rebuild all four images.
-- `existing` - every image must already exist (by tag or by `digests`); nothing is built.
-- `promote` - redeploy the exact digests of a qualified development release. A qualification is the artifact published by
-  a successful development deploy; it names the source commit and all four digests, which must be used together.
-  With an empty `ref` it takes the latest qualified source across all branches; with a `ref` it needs a qualification for
-  that source. Artifacts expire after 90 days; staging never publishes one.
-
-Production build, reuse and existing runs need no qualification: manual dispatch accepts any source ref for either
-environment. `promote` is the way to ship exactly what was tested.
+- `existing` - every image must already exist (by tag or by `digests`); nothing is built. Use it to redeploy exactly
+  the digests of an earlier release.
 
 Typical flows:
 
 ```text
-Merge to main                       -> development deploys itself
-Production = what development ran  -> Deploy: environment=production, mode=promote
-Production from a hotfix branch    -> Deploy: environment=production, ref=<branch>, mode=reuse
-Test a branch on development       -> Deploy: environment=development, ref=<branch>
+Release main                       -> Deploy: ref=main
+Production from a hotfix branch    -> Deploy: ref=<branch>, mode=reuse
 Prepare, switch later              -> Deploy: operation=stage, then Rollback: operation=activate, release_id=<id>
 ```
 
@@ -73,8 +60,7 @@ Prepare, switch later              -> Deploy: operation=stage, then Rollback: op
 
 `operation=stage` verifies the source, pins every image to a digest and saves the snapshot under its release version
 without touching running containers. Activate it later with **Rollback**
-(`operation=activate`, that `release_id`). The release ID is printed in the run summary. Staging never counts as a
-qualification.
+(`operation=activate`, that `release_id`). The release ID is printed in the run summary.
 
 ## Host Sync
 
@@ -93,7 +79,7 @@ Dispatch **Deploy Monitoring** with `ref` (empty = workflow ref) and `operation=
 failed run posts to `ALERT_DISCORD_WEBHOOK_URL`. The values come from [Secrets and config](secrets-and-config.md#monitoring)
 (repository scope today; the Environment `monitoring` exists and is empty). Toolkit writes the webhook files into private
 runtime storage, starts the stack, checks readiness inside the Docker network and grants Grafana read access to the Umami
-database before moving `current`. Deploy it before the first `production`/`development` deploy on a host: they attach to the
+database before moving `current`. Deploy it before the first `production` deploy on a host: it attaches to the
 `kreditozrouti-monitoring-network` it creates. The Umami retention purge is the `umami-retention` job (daily 03:17
 Europe/Prague); Host Sync enables its timer. The stack's memory limits total about 1.6 GiB. What the stack collects:
 [Monitoring](../architecture/MONITORING.md).
@@ -129,7 +115,7 @@ Facts specific to this repository:
   ([Troubleshooting](troubleshooting.md#a-deploy-fails-on-a-data-image-mismatch)).
 - Dotenv values are literal single-quoted: `$`, `#` and backticks stay literal. A single quote, control character or
   trailing backslash in any secret fails the deploy without printing it.
-- Health: production and development need three consecutive `2xx` from `/`, `/api/health` and `/mcp/health`, probed
+- Health: production needs three consecutive `2xx` from `/`, `/api/health` and `/mcp/health`, probed
   through the host's own Traefik (`127.0.0.1:443` with the real hostname), so a release qualifies before DNS points at the
   host. The api container's healthcheck is `/ready` (MySQL and Redis). When the gate fails the toolkit re-applies `current`
   and the run fails with `rolled back automatically`. Ingress is checked on the host by its post-deploy hook.
@@ -142,10 +128,8 @@ Facts specific to this repository:
 
 `_build.yml` pushes each service to `ghcr.io/<owner>/<repo>/<service>` tagged with the **release version** (CalVer
 `YYYY.MM.DD-<run number>`, also `APP_VERSION` and the OCI version label), the full SHA, an `<environment>-<fullSHA>` tag and a
-floating `latest` (production) or `dev-latest`. Deploys reference `name:version@sha256:digest`: `docker ps` shows the version,
-Docker resolves the digest. The version is also the release ID (a rerun attempt appends `.<attempt>`); a promotion keeps the
-version of the development build, so promoting the same build twice is refused (`release ID already exists`): activate it
-with Rollback instead. Builds run on GitHub-hosted runners (the VPS is too small to build) and use the GitHub token only.
+floating `latest`. Deploys reference `name:version@sha256:digest`: `docker ps` shows the version,
+Docker resolves the digest. The version is also the release ID (a rerun attempt appends `.<attempt>`). Builds run on GitHub-hosted runners (the VPS is too small to build) and use the GitHub token only.
 
 After a successful production `deploy`, job `release` tags the source commit `v<version>` and publishes a GitHub Release whose
 notes `deployment/release-notes.py` groups from the Conventional Commits since the previous `v*` tag (only that job has
@@ -167,5 +151,4 @@ docker ps --filter label=com.docker.compose.project=kreditozrouti   # VPS as dep
 ls -l ~/kreditozrouti/versions/production/current                    # points at the new release, e.g. 2026.10.25-87
 ```
 
-The run summary of **Deploy** names the snapshot. For development the publish job must also be green; that is the
-qualification a later `promote` needs.
+The run summary of **Deploy** names the snapshot.
