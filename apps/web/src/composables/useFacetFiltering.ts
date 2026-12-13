@@ -111,9 +111,6 @@ export function useFacetFiltering(facets: Ref<FacetItem[]>, selected: Ref<string
 		return computed(() => !listExpanded.value && filteredFacets.value.length > visibleFacets.value.length)
 	}
 
-	/**
-	 * Get count of hidden items.
-	 */
 	function getHiddenCount(filteredFacets: Ref<FacetItem[]>, visibleFacets: Ref<FacetItem[]>) {
 		return computed(() => filteredFacets.value.length - visibleFacets.value.length)
 	}
@@ -132,9 +129,6 @@ export function useFacetFiltering(facets: Ref<FacetItem[]>, selected: Ref<string
 		return selected.value.includes(String(value))
 	}
 
-	/**
-	 * Toggle selection of a value.
-	 */
 	function toggleSelection(value: unknown): string[] {
 		const strValue = String(value)
 		return isSelected(value) ? selected.value.filter(v => v !== strValue) : [...selected.value, strValue]

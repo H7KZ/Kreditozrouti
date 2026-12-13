@@ -45,8 +45,8 @@ jobs:
     secrets: inherit
 
   sync:
-    needs: [runner]
     name: Sync host
+    needs: [runner]
     runs-on: ${{ fromJSON(needs.runner.outputs.labels) }}
     timeout-minutes: 30
     concurrency:

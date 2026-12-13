@@ -36,9 +36,6 @@ export function useCourseLabels() {
 		return te(key) ? t(key) : value
 	}
 
-	/**
-	 * Get semester label.
-	 */
 	function getSemesterLabel(value: string): string {
 		return getLabel('semesters', value)
 	}
@@ -57,9 +54,6 @@ export function useCourseLabels() {
 		return getLabel('faculties', value)
 	}
 
-	/**
-	 * Get language label.
-	 */
 	function getLanguageLabel(value: string): string {
 		return getLabel('courseLanguages', value)
 	}
@@ -96,9 +90,6 @@ export function useCourseLabels() {
 		return getLabel('studyLevels', value)
 	}
 
-	/**
-	 * Get course level label.
-	 */
 	function getCourseLevelLabel(value: string): string {
 		return getLabel('courseLevels', value)
 	}

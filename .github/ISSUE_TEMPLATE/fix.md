@@ -6,7 +6,7 @@ labels: Fix
 
 ## What needs fixing
 
-<!-- Specific and concrete — no investigation required. -->
+<!-- Specific and concrete - no investigation required. -->
 
 ## Location
 

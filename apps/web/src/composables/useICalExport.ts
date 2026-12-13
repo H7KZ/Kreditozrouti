@@ -13,9 +13,9 @@ import { generateIcal } from '@web/utils/ical'
  * The user can still adjust the dates manually in the export dialog.
  *
  * Each semester picks its own calendar year so the whole year is covered with no gaps:
- * ZS (autumn, late September → mid-December): only January still belongs to the prior
+ * ZS (autumn, late September -> mid-December): only January still belongs to the prior
  *   autumn's ZS; February onward already points at this year's upcoming/current autumn.
- * LS (spring, mid-February → late May): from June onward the upcoming LS is next year;
+ * LS (spring, mid-February -> late May): from June onward the upcoming LS is next year;
  *   January through May is this year's current/imminent LS.
  */
 export function getDefaultSemesterDates(semester: InSISSemester, now: Date = new Date()): { start: string; end: string } {

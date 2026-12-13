@@ -1,4 +1,3 @@
-// apps/mcp/src/tools.ts
 import type { Database } from '@kreditozrouti/types'
 import type { McpServer, ResourceTemplate } from '@modelcontextprotocol/sdk/server/mcp.js'
 import type { CallToolResult, GetPromptResult, ListResourcesResult, ReadResourceResult } from '@modelcontextprotocol/sdk/types.js'

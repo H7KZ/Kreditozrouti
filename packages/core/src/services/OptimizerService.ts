@@ -19,6 +19,11 @@ import CourseService from './CourseService.js'
 const SOLVER_BUDGET_MS = 4500
 const MAX_CANDIDATES = 5
 
+/**
+ * Runs the timetable optimizer: builds slot domains from the requested courses, solves for conflict-free schedules
+ * (full candidates and removal candidates, or explore results), and maps them to response DTOs. Used by the
+ * apps/api optimize controller and the apps/mcp optimizer tools.
+ */
 export default class OptimizerService {
 	static async optimize(db: Kysely<Database>, request: OptimizeRequest): Promise<OptimizeResponseDTO> {
 		const courseIds = request.course_ids.slice(0, MAX_POOL_SIZE)

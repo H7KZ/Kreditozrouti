@@ -1,18 +1,19 @@
-// Section 1: imports
-// Section 1: imports
 import type { CourseUnitType, Day, ScheduledUnit, ScoreBreakdownDTO, SolverConstraints } from '@kreditozrouti/types'
 import { getDayFromDate } from './day.js'
-import { checkCourseCompleteness, unitsCampusConflict, unitsConflict } from './timetable.js' // Section 2: Constants
+import { checkCourseCompleteness, unitsCampusConflict, unitsConflict } from './timetable.js'
 
-// Section 2: Constants
-
-// Server-side cap on the number of course_ids considered per /optimize request.
+/**
+ * Caps the course_ids the solver uses per optimize request. Larger baskets are cut to this size and flagged
+ * as pool_truncated. The solver's search cost grows quickly with the number of courses, so this bounds it
+ * within the time budget; the API also derives its request size limit from it, and the web truncation notice reads it.
+ */
 export const MAX_POOL_SIZE = 30
 
-// Cap on explore_course_ids in explore mode — more than this makes per-course budgets too tight.
+/**
+ * Caps explore_course_ids in explore mode. The solver splits its time budget across these courses, so a larger
+ * pool leaves each candidate too little time to search.
+ */
 export const MAX_EXPLORE_POOL_SIZE = 20
-
-// Section 3: Copied from shared/domain/optimizer.ts
 
 // Variable/domain modeling
 
@@ -79,7 +80,7 @@ export const DEFAULT_WEIGHTS = {
 /**
  * Returns true when placing `candidate` alongside every already-placed unit
  * (both the partial assignment and any locked/fixed units) produces no hard
- * time overlap. Only unitsConflict is checked here — unitsCampusConflict is a
+ * time overlap. Only unitsConflict is checked here - unitsCampusConflict is a
  * SOFT constraint (scored, never pruned) per CONTEXT.md, so it must never be
  * called inside this gate.
  */
@@ -94,7 +95,7 @@ function isConsistent(candidate: SolverSlotCandidate, assignment: SolverAssignme
  * Downstream callers only ever need the top 5 diverse candidates (see
  * diversityFilter), and enumerating literally every complete conflict-free
  * assignment is a combinatorially harder problem than "find enough good
- * candidates to rank" — without this cap, realistic-scale pools (e.g. 20
+ * candidates to rank" - without this cap, realistic-scale pools (e.g. 20
  * courses x 3 slots) can have far more complete assignments than fit in the
  * <5s budget, even though a suitable subset is found almost immediately.
  * Reaching this cap is NOT a deadline trip: it does not set `partial`.
@@ -106,7 +107,7 @@ const MAX_SOLUTIONS = 200
  * most-constrained-variable (fail-first) ordering heuristic and hard-overlap
  * pruning. The deadline is polled INSIDE the recursion (`Date.now() >
  * deadline`) at the start of every invocation so a synchronous CPU-bound
- * search returns best-so-far partial results — this is the only viable
+ * search returns best-so-far partial results - this is the only viable
  * cancellation mechanism for blocking recursion on Node's single-threaded
  * event loop; do NOT use setTimeout/Promise.race/AbortController here.
  */
@@ -172,7 +173,7 @@ function groupByDay<T extends DayGroupable>(units: T[]): Map<Day, T[]> {
 /**
  * Computes the itemized weighted-sum soft-constraint score for a complete
  * assignment. Campus conflicts, schedule gaps, off-preferred-day placements,
- * and over-long consecutive study blocks are all SOFT constraints — none of
+ * and over-long consecutive study blocks are all SOFT constraints - none of
  * them prune the search (see isConsistent); they only affect ranking here.
  */
 export function scoreCandidate(
@@ -341,7 +342,7 @@ function slotPickDistance(a: SolverAssignment, b: SolverAssignment): number {
  * ceil(variableCount / 6), floored at 2. This prevents the fixed threshold of
  * 2 from collapsing results to a single candidate when there is only one
  * variable (max possible distance = 1). Callers MUST pre-sort `candidates` by
- * ascending score before calling this — scanning in that order naturally
+ * ascending score before calling this - scanning in that order naturally
  * prefers better-scored candidates when near-duplicates are discarded.
  */
 export function diversityFilter(candidates: SolverAssignment[], maxResults = 5): SolverAssignment[] {

@@ -45,7 +45,7 @@ function fold(line: string): string {
 }
 
 /**
- * Find the first occurrence of `targetJsDay` (0=Sun…6=Sat) on or after `from`.
+ * Find the first occurrence of `targetJsDay` (0=Sun...6=Sat) on or after `from`.
  * Returns a new Date (time set to 00:00:00 local).
  */
 function firstOccurrence(from: Date, targetJsDay: number): Date {

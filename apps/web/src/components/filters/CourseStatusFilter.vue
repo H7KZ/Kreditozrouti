@@ -51,7 +51,6 @@ const activeFilterCount = computed(() => selectedStatuses.value.length + selecte
 /** Whether we have any courses to filter */
 const hasCourses = computed(() => totalSelectedCount.value > 0)
 
-/** Get icon component for status type */
 function getStatusIcon(status: CourseStatusType) {
 	switch (status) {
 		case 'conflict':
@@ -114,7 +113,6 @@ function getCourseTooltip(course: CourseStatus): string {
 
 const showCampusConflictDetails = ref(false)
 
-/** Toggle collapsed state */
 function toggleCollapsed() {
 	isCollapsed.value = !isCollapsed.value
 }

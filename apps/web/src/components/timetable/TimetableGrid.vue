@@ -58,7 +58,7 @@ const alertsStore = useAlertsStore()
 // Composables
 const { getShortDayLabel } = useCourseLabels()
 
-// Slot merging composable — use external units when in readOnly mode, otherwise fall back to store
+// Slot merging composable - use external units when in readOnly mode, otherwise fall back to store
 const { mergedUnitsByDay } = useSlotMerging(
 	computed(() => {
 		if (props.units) {

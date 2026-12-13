@@ -162,7 +162,7 @@ function handleToggleCompleted() {
 			</a>
 		</div>
 
-		<!-- Mark as completed — promoted above the fold -->
+		<!-- Mark as completed - promoted above the fold -->
 		<div class="mb-4">
 			<button
 				type="button"
@@ -199,7 +199,7 @@ function handleToggleCompleted() {
 			</template>
 		</dl>
 
-		<!-- Assessments — grading breakdown -->
+		<!-- Assessments - grading breakdown -->
 		<template v-if="course.assessments?.length">
 			<p class="mb-1.5 text-xs font-medium text-(--insis-gray-500)">
 				{{ $t('components.courses.CourseRowExpanded.assessments') }}

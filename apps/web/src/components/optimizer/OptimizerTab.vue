@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { OptimizerCandidateDTO } from '@kreditozrouti/types'
+import { MAX_POOL_SIZE } from '@kreditozrouti/core/domain/optimizer'
 import type { OptimizerResults, OptimizerState, SelectedCourseUnit } from '@web/types'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -38,7 +39,7 @@ onMounted(() => {
 	constraints.value = loadConstraints()
 })
 
-// Sync timetable course selection → basket
+// Sync timetable course selection -> basket
 let prevTimetableIds = new Set(timetableStore.selectedCourseIds)
 watch(
 	() => timetableStore.selectedCourseIds,
@@ -130,7 +131,7 @@ function handleExploreApply(result: import('@kreditozrouti/types').ExploreResult
 			</span>
 		</div>
 
-		<!-- Setup panel — two-column layout -->
+		<!-- Setup panel - two-column layout -->
 		<template v-if="optimizerState === 'setup' || optimizerState === 'generating'">
 			<div class="overflow-y-auto">
 				<div class="grid grid-cols-1 gap-0 sm:grid-cols-[1fr_1fr]">
@@ -157,7 +158,7 @@ function handleExploreApply(result: import('@kreditozrouti/types').ExploreResult
 					</div>
 				</div>
 
-				<!-- Course explorer — full width below the two-column grid -->
+				<!-- Course explorer - full width below the two-column grid -->
 				<CourseExplorer :basket-ids="basketIds" :constraints="constraints" @apply="handleExploreApply" />
 			</div>
 		</template>
@@ -169,6 +170,7 @@ function handleExploreApply(result: import('@kreditozrouti/types').ExploreResult
 				:removal-candidates="results.removalCandidates"
 				:partial="results.partial"
 				:pool-truncated="results.poolTruncated"
+				:pool-truncated-count="MAX_POOL_SIZE"
 				@preview="handleGridPreview"
 			/>
 		</div>

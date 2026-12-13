@@ -121,7 +121,7 @@ groups:
                 service: api
             annotations:
                 summary: Kreditozrouti partner API quota is not being enforced
-                description: Partner API requests were let through unmetered for 5 minutes because the quota store (Redis) failed. The limiter fails open on purpose, see ADR 0003.
+                description: Partner API requests were let through unmetered for 5 minutes because the quota store (Redis) failed. The limiter fails open on purpose so a Redis blip does not take the partner's UI down.
                 dashboard: https://grafana.kreditozrouti.cz/d/kreditozrouti-service-api
           - alert: ScheduledJobStale
             expr: (time() - max by (project, env, job_name) (worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", job_name="Partner usage flush (hourly at :05)"}) > 10800) or (absent_over_time(worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", job_name="Partner usage flush (hourly at :05)"}[10800s]))

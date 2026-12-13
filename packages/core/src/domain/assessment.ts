@@ -1,3 +1,8 @@
+/**
+ * Groups the free-text InSIS assessment method labels into buckets (final test, oral exam, ongoing tests,
+ * paper or project, presentation, activity) for the assessment_methods facet and filter. Only labels listed here
+ * are counted; the lists are matched verbatim, so a new InSIS wording needs a new entry.
+ */
 export const ASSESSMENT_BUCKETS = [
 	{
 		key: 'final_test',

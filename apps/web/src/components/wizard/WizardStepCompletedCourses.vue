@@ -17,7 +17,7 @@ import IconX from '~icons/lucide/x'
  * Step 4: Mark courses as already completed.
  * Shows courses from selected study plans grouped by category.
  * Category grouping is derived by the store via cross-referencing study plan pivot data.
- * This is optional — students can skip this step.
+ * This is optional - students can skip this step.
  */
 
 const { getCourseTitle, getCategoryLabel, getCategoryBadgeClass, getCompletionLabel } = useCourseLabels()
@@ -85,20 +85,17 @@ function toggleCategoryFilter(category: string) {
 	emit('setCategoryFilter', current)
 }
 
-/** Whether a category filter is active */
 function isCategoryFilterActive(category: string): boolean {
 	return props.categoryFilter.includes(category)
 }
 
-/** Completed count in a category */
 function completedInCategory(courses: CourseDTO[]): number {
 	return courses.filter(c => isCompleted(c.ident)).length
 }
 
-/** Total completed count */
 const totalCompleted = computed(() => props.completedCourseIdents.length)
 
-/** Sorted categories — ordered by priority */
+/** Sorted categories - ordered by priority */
 const sortedEntries = computed(() => {
 	const priority = ['compulsory', 'elective_faculty', 'elective_university', 'elective', 'language', 'state_exam', 'physical_education', 'beyond_scope']
 	return [...props.coursesByCategory.entries()].sort(([a], [b]) => {

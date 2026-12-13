@@ -5,7 +5,7 @@ import { CourseTable, StudyPlanCourseIdentTable } from '@api/Database/types'
  * DB-only gap detection. Returns distinct course_idents that exist in
  * insis_study_plans_course_idents but have no corresponding insis_courses row.
  *
- * Safe to import from bullmq.ts — does NOT import from @api/bullmq.
+ * Safe to import from bullmq.ts - does NOT import from @api/bullmq.
  */
 export default class ScraperGapSweeperService {
 	static async getMissingIdents(): Promise<string[]> {

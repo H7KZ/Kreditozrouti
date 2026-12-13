@@ -39,15 +39,12 @@ apps/scraper/src/
 
 **Worker concurrency: 1** (serial per worker process). InSIS rate limits are the real constraint, not CPU.
 
-**Global InSIS rate limit:** every outbound InSIS request passes through the axios request interceptor in
-`InSISHTTPClientService`, which awaits `acquireInSISRequestSlot()` from `Services/InSISRateLimitService.ts`. That is a
-Redis token bucket driven by a single atomic Lua script, so the ceiling holds across replicas, across worker
-concurrency and across every job type - axios-retry attempts included. Tuned by `INSIS_RATE_LIMIT_RPS` (default 4),
-`INSIS_RATE_LIMIT_BURST` (default 8) and `INSIS_RATE_LIMIT_MAX_WAIT_MS` (default 30000). It fails closed: if Redis
-cannot be consulted, the request is refused with `InSISRateLimitWaitError` rather than sent unpaced. Never add a
-`SCRAPER_CONCURRENCY` env var - see
-[ADR 0002](../../docs/adr/0002-global-insis-rate-limit-not-a-concurrency-knob.md). The `FACULTY_CONCURRENCY` /
-`CATALOG_CONCURRENCY` / `BFS_CONCURRENCY` constants in `Jobs/` are throughput tuning only, not safety limits.
+**Global InSIS rate limit** ([details](../../docs/scraper/QUEUE.md#insis-rate-limit)): every outbound InSIS request,
+retries included, awaits `acquireInSISRequestSlot()` (`Services/InSISRateLimitService.ts`), one Redis token bucket
+shared by all replicas. It fails closed. Never add a `SCRAPER_CONCURRENCY` env var or any other concurrency knob: the
+fan-out layers multiply, so only this global limit bounds the total
+([ADR 0002](../../docs/adr/0002-global-insis-rate-limit-not-a-concurrency-knob.md)). The `*_CONCURRENCY` constants in
+`Jobs/` are throughput tuning, not safety limits.
 
 **Schedulers are in the API**, not the scraper. The scraper is a pure consumer - it never schedules its own jobs.
 

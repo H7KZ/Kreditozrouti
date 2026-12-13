@@ -52,11 +52,11 @@ jobs:
     secrets: inherit
 
   resolve:
-    needs: [runner]
     name: Resolve source and images
     permissions:
       contents: read
       packages: read
+    needs: [runner]
     runs-on: ${{ fromJSON(needs.runner.outputs.labels) }}
     timeout-minutes: 15
     outputs:
@@ -208,6 +208,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+      - name: Ensure the GitHub CLI
+        run: bash scripts/ensure-gh.sh
       - name: Create tag and release
         env:
           GH_TOKEN: ${{ github.token }}

@@ -34,12 +34,13 @@ To run one service, use `pnpm --filter=@kreditozrouti/api run dev`, replacing `a
 
 ## Common commands
 
-| Command                       | Purpose                                                       |
-| ----------------------------- | ------------------------------------------------------------- |
-| `make format`                 | Format workspaces                                             |
-| `make build`                  | Build workspaces                                              |
-| `pnpm verify` / `make verify` | Run lint, boundaries, tests, type-check, and builds           |
-| `make clear`                  | Flush the local Redis database, including queues and sessions |
+| Command                       | Purpose                                                                         |
+| ----------------------------- | ------------------------------------------------------------------------------- |
+| `make format`                 | Format workspaces                                                               |
+| `make build`                  | Build workspaces                                                                |
+| `pnpm verify` / `make verify` | Run lint, conventions, boundaries, tests, type-check, and builds                |
+| `pnpm conventions`            | Check typography, record ids and Markdown links ([conventions](CONVENTIONS.md)) |
+| `make clear`                  | Flush the local Redis database, including queues and sessions                   |
 
 `VITE_*` values are bundled into the web build. Restart Vite after changing local values; rebuild for a production change. A new build-time variable must also be declared in `turbo.json`.
 

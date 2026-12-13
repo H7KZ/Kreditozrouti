@@ -14,6 +14,10 @@ import {
 } from '../domain/constants.js'
 import { CourseFilterBuilder } from './CourseFilterBuilder.js'
 
+/**
+ * Computes the course search sidebar facets (value counts per filter dimension). Each facet applies every active
+ * filter except its own, so the options shown keep reflecting what could still be picked.
+ */
 export class CourseFacetService {
 	/**
 	 * Forward-normalizes facet values using a norm map.
@@ -152,7 +156,7 @@ export class CourseFacetService {
 				.execute() as unknown as Promise<FacetItem[]>
 		}
 
-		// SLOW PATH: Filters require joins — use the full filter query
+		// SLOW PATH: Filters require joins - use the full filter query
 		return CourseFilterBuilder.buildFilterQuery(db, filters, column as string)
 			.select(`c1.${column} as value`)
 			.select(eb => eb.fn.count<number>('c1.id').distinct().as('count'))
