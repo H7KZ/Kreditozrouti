@@ -15,12 +15,12 @@ const named = process.argv.slice(2).filter(arg => arg !== '--built-only')
 const apps = named.length ? named : ['api', 'scraper', 'mcp']
 const builtins = new Set(builtinModules)
 
-function walk(directory, files = []) {
+function walk(directory, files = [], pattern = /\.(c|m)?js$/) {
 	for (const name of readdirSync(directory)) {
 		if (name === 'node_modules') continue
 		const path = join(directory, name)
-		if (statSync(path).isDirectory()) walk(path, files)
-		else if (/\.(c|m)?js$/.test(name)) files.push(path)
+		if (statSync(path).isDirectory()) walk(path, files, pattern)
+		else if (pattern.test(name)) files.push(path)
 	}
 	return files
 }
@@ -72,6 +72,29 @@ for (const app of apps) {
 			}
 		}
 	}
+}
+
+// MySQL 9 needs allowPublicKeyRetrieval on every mysql2 connection (cold auth cache, no TLS), or the app crash-loops after a
+// MySQL restart. Every file that creates a pool or connection must take its options from mysqlConnectionOptions.
+const POOL_CALL = /\bcreate(?:Pool|Connection|PoolCluster)\s*\(/
+for (const area of ['apps', 'packages']) {
+	for (const name of readdirSync(join(root, area))) {
+		const src = join(root, area, name, 'src')
+		if (!existsSync(src)) continue
+		for (const file of walk(src, [], /\.(c|m)?ts$/)) {
+			const source = readFileSync(file, 'utf8')
+			if (/from ['"]mysql2/.test(source) && POOL_CALL.test(source) && !source.includes('mysqlConnectionOptions(')) {
+				failures.push(`${file.slice(root.length + 1)}: creates a mysql2 pool or connection without mysqlConnectionOptions (allowPublicKeyRetrieval)`)
+			}
+		}
+	}
+}
+const helper = join(root, 'packages/core/dist/db/index.js')
+if (existsSync(helper)) {
+	const { mysqlConnectionOptions } = await import(pathToFileURL(helper).href)
+	const options = mysqlConnectionOptions('mysql://u:p@h:3306/d?sslmode=disable&schema=public&connectTimeout=5')
+	if (options.allowPublicKeyRetrieval !== true) failures.push('mysqlConnectionOptions: allowPublicKeyRetrieval is not true')
+	if (/sslmode|schema/.test(options.uri) || !options.uri.includes('connectTimeout=5')) failures.push(`mysqlConnectionOptions: unexpected uri ${options.uri}`)
 }
 
 if (failures.length) {

@@ -1,3 +1,4 @@
+import { mysqlConnectionOptions } from '@kreditozrouti/core/db'
 import { Kysely, MysqlDialect, ParseJSONResultsPlugin } from 'kysely'
 import { createPool } from 'mysql2'
 import Config from '@api/Config/Config'
@@ -8,7 +9,7 @@ import { logger } from '@api/logger'
  * Kysely instance for type-safe MySQL interactions.
  */
 const pool = createPool({
-	uri: Config.mysql.uri,
+	...mysqlConnectionOptions(Config.mysql.uri),
 	timezone: 'Z',
 	connectionLimit: 100, // Max 100 connections in pool
 	connectTimeout: 10_000, // 10 seconds to establish connection
