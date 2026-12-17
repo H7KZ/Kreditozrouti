@@ -15,15 +15,13 @@ journalctl -u 'toolkit-kreditozrouti-*' -n 100 --no-pager   # as root: boot reco
 ```
 
 Compose services are found by label (`com.docker.compose.project`, `com.docker.compose.service`); container names are not
-fixed. Project names: `kreditozrouti`, `global` (ingress). Monitoring is
-`kreditozrouti-monitoring`.
+fixed. The project name is `kreditozrouti`; Traefik is `global` and the observability stack `observability` (both Infrastructure's).
 
 ## Deploy and workflows
 
 | Symptom (run log or message)                                           | Cause                                                                                                                                               | Fix                                                                                                                          |
 | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `shared external network missing; provision its owner first`           | `public-network` does not exist: no ingress has run on this host                                                                                    | Deploy the ingress first: **Deploy Ingress** (standalone) or Infrastructure's `traefik` (shared)                             |
-| Ingress stage: `already publishes port 80/443 ... shared mode`         | Another ingress (Infrastructure's Traefik) runs on this host                                                                                        | Do not deploy this ingress here. Use shared mode, or [move to a dedicated server](split-to-own-server.md)                    |
+| `shared external network missing; provision its owner first`           | `public-network` does not exist: no ingress has run on this host                                                                                    | Deploy Infrastructure's `traefik` first: **Deploy Ingress** (standalone) or Infrastructure's `traefik` (shared)              |
 | `trusted SSH fingerprint required`                                     | `SSH_HOST_FINGERPRINT` empty or malformed                                                                                                           | Set it to `SHA256:...` from `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub -E sha256`                                     |
 | `Install the toolkit runner with: sudo deployment/toolkit install ...` | `/usr/local/libexec/toolkit-run-bundle` missing on the host                                                                                         | Bootstrap once: [Fresh server step 3](fresh-server.md#3-bootstrap-the-toolkit-once-per-server-vps-as-deploy-then-root)       |
 | `host is not synced ... run the Host Sync workflow`                    | The control copy pins another toolkit, or a declared timer / the boot reconcile is disabled                                                         | Run **Host Sync**; Deploy runs it first, so read why it failed                                                               |
@@ -36,7 +34,6 @@ fixed. Project names: `kreditozrouti`, `global` (ingress). Monitoring is
 | `release ID already exists; use activate or a new attempt`             | Re-run of an already staged snapshot (its version is its ID)                                                                                        | Activate that ID with **Rollback**                                                                                           |
 | Health fails while the app is up                                       | Health is probed through the host's Traefik (`127.0.0.1:443`, real hostname, valid certificate required); no certificate yet, or the route is wrong | Verify on the host with `curl --resolve kreditozrouti.cz:443:127.0.0.1 https://kreditozrouti.cz/api/health`                  |
 | Leftover `~/kreditozrouti/incoming/<env>/<run>-<attempt>/`             | A job was cancelled mid-transfer                                                                                                                    | Inspect, then delete the directory; it can contain registry credentials                                                      |
-| Two ingress stacks / ports 80 and 443 in use                           | Both Infrastructure's and this repository's Traefik were deployed                                                                                   | Remove one: [Move back onto a shared host](split-to-own-server.md#move-back-onto-a-shared-host-standalone-to-shared)         |
 
 ### A deploy fails on a data image mismatch
 
@@ -47,25 +44,22 @@ images are pinned to exact versions for this reason.
 
 ## Routes and TLS
 
-| Symptom                                        | Cause                                                                     | Fix                                                                                                                                                                   |
-| ---------------------------------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 404 on one path, others work                   | The service's Traefik labels or network are wrong                         | Check labels and that the container is on `public-network` (`docker inspect`); router names must match `kreditozrouti-<svc>-<PROJECT>`                                |
-| 526 from Cloudflare                            | No valid origin certificate yet                                           | `docker logs traefik` (ingress host) for ACME errors; check the Cloudflare token (`CF_DNS_API_TOKEN`) and Full (strict) mode                                          |
-| Dashboard returns 404                          | `TRAEFIK_DASHBOARD_ALLOWED_IPS` does not include your IP; it fails closed | Set the variable to your client IP or VPN CIDR and redeploy ingress                                                                                                   |
-| CrowdSec bouncer not registered                | Registration step failed or LAPI was not ready                            | `docker exec crowdsec cscli bouncers list`; redeploy ingress (the post-deploy hook registers the snapshot's key)                                                      |
-| Everything blocked after enabling the firewall | Origin firewall only admits Cloudflare ranges                             | `sudo nft list table inet cloudflare_origin`; add extra sources to `EXTRA_ALLOWED_V4/V6`; remove with `sudo nft delete table inet cloudflare_origin` as a last resort |
+| Symptom                                      | Cause                                                                                           | Fix                                                                                                                                    |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| 404 on one path, others work                 | The service's Traefik labels or network are wrong                                               | Check labels and that the container is on `public-network` (`docker inspect`); router names must match `kreditozrouti-<svc>-<PROJECT>` |
+| 526 from Cloudflare                          | No valid origin certificate yet                                                                 | `docker logs traefik` for ACME errors; check the Cloudflare token (`CF_DNS_API_TOKEN`) and Full (strict) mode                          |
+| `/ops/db` or `/ops/redis` returns 401 or 404 | `OPS_BASIC_AUTH` unset or malformed (htpasswd line), or Cloudflare Access does not cover `/ops` | Check the secret ([Secrets and config](secrets-and-config.md)); the container must be healthy and on `public-network`                  |
 
-Ingress details are in [`deployment/ingress/`](../../deployment/ingress/). Public routes and DNS: [DNS and HTTPS](../setup/DNS.md).
+Ingress belongs to the Infrastructure repository. Public routes and DNS: [DNS and HTTPS](../setup/DNS.md).
 
 ## Monitoring
 
-If dashboards are empty, inspect `docker ps --filter label=com.docker.compose.project=kreditozrouti-monitoring` and Alloy's logs,
-then check the Docker socket group, the scrape labels, the monitoring network and the Compose project name. If Faro or Umami
-data is missing, verify the browser's `VITE_*` settings and the `/faro/collect` or `/stats/stats.js` route on the relevant app
-domain ([Secrets and config](secrets-and-config.md#web-runtime-settings)). A crash-looping Umami database after an image upgrade
-is a volume-layout problem: diagnose before changing anything
-([Rollback and recovery](rollback-and-recovery.md#database-image-or-volume-problems)). What the stack collects:
-[Monitoring](../architecture/MONITORING.md).
+If dashboards or alerts are missing, run **Deploy Observability** again and read its log (`install-bundle` names the file it refused),
+then check on the host that `/srv/observability/projects/kreditozrouti/` holds the bundle, that the API and scraper are on
+`observability-network` and carry the scrape labels, and that Grafana (`grafana.jankominek.com`) shows the folder `Kreditozrouti`. If
+Faro or Umami data is missing, verify the browser's `VITE_*` settings and that `/faro/collect` and `/stats/stats.js` answer on the
+app domain ([Secrets and config](secrets-and-config.md#web-runtime-settings)); both routers point at the shared stack's `faro` and
+`umami` services, so a 404 there means Infrastructure's service names changed. What the stack collects: [Monitoring](../architecture/MONITORING.md).
 
 ## Backups and timers
 

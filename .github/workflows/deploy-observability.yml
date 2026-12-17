@@ -1,0 +1,139 @@
+# ==============================================================================
+# Workflow: Deploy Observability
+# Description: Installs this repository's observability bundle (deployment/observability: Prometheus and Loki rules,
+#              Grafana dashboards) into the shared observability stack on the VPS. The stack itself belongs to the
+#              Infrastructure repository; this repository only ships what it observes. The bundle is validated here,
+#              copied to the host and handed to the stack's installer, which validates it again and reloads Prometheus,
+#              Loki and Grafana (a refused bundle leaves the previous one in place).
+#              Contract: docs/architecture/MONITORING.md.
+# Trigger: push to main (bundle files), manual
+# ==============================================================================
+
+name: Deploy Observability
+run-name: 'Deploy Observability · ${{ inputs.ref || github.ref_name }}'
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - deployment/observability/**
+      - .github/workflows/deploy-observability.yml
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch, tag or SHA whose bundle to install (empty = the workflow ref)
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-observability
+  cancel-in-progress: false
+
+jobs:
+  runner:
+    name: Pick runner
+    uses: ./.github/workflows/_runner.yml
+    secrets: inherit
+
+  install:
+    name: Install bundle
+    needs: [runner]
+    runs-on: ${{ fromJSON(needs.runner.outputs.labels) }}
+    timeout-minutes: 15
+    env:
+      INCOMING_ID: ${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - name: Validate trusted SSH fingerprint
+        env:
+          SSH_HOST_FINGERPRINT: ${{ secrets.SSH_HOST_FINGERPRINT }}
+        run: |
+          set -euo pipefail
+          [[ "$SSH_HOST_FINGERPRINT" =~ ^SHA256:[A-Za-z0-9+/]+={0,2}$ ]] || { echo 'ERROR: trusted SSH fingerprint required'; exit 1; }
+      - name: Checkout source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          persist-credentials: false
+      - name: Verify toolkit pin
+        run: bash deployment/toolkit verify
+      - name: Validate bundle
+        run: bash deployment/observability/validate.sh
+      - name: Build tarball
+        run: |
+          set -euo pipefail
+          mkdir -p bundle
+          tar -C deployment/observability -czf bundle/kreditozrouti.tar.gz prometheus/rules prometheus/tests loki/rules grafana/dashboards
+          tar -tzf bundle/kreditozrouti.tar.gz | head -50
+      - name: Reserve incoming directory
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ vars.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: ${{ secrets.SSH_PORT }}
+          fingerprint: ${{ secrets.SSH_HOST_FINGERPRINT }}
+          envs: INCOMING_ID
+          command_timeout: 2m
+          script: |
+            set -euo pipefail
+            umask 077
+            [[ "$INCOMING_ID" =~ ^[1-9][0-9]*-[1-9][0-9]*$ ]] || exit 1
+            mkdir -p -m 700 "$HOME/kreditozrouti/incoming/observability"
+            mkdir -m 700 "$HOME/kreditozrouti/incoming/observability/$INCOMING_ID"
+      - name: Upload tarball
+        uses: appleboy/scp-action@ff85246acaad7bdce478db94a363cd2bf7c90345 # v1.0.0
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ vars.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: ${{ secrets.SSH_PORT }}
+          fingerprint: ${{ secrets.SSH_HOST_FINGERPRINT }}
+          source: bundle/kreditozrouti.tar.gz
+          target: ~/kreditozrouti/incoming/observability/${{ github.run_id }}-${{ github.run_attempt }}
+          strip_components: 1
+      # The stack's installer lives in Infrastructure (/opt/observability/bin/install-bundle); it validates the bundle,
+      # swaps /srv/observability/projects/kreditozrouti/ and reloads the stack. The deploy user needs sudo for it.
+      - name: Install into the shared stack
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ vars.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: ${{ secrets.SSH_PORT }}
+          fingerprint: ${{ secrets.SSH_HOST_FINGERPRINT }}
+          envs: INCOMING_ID
+          command_timeout: 5m
+          script: |
+            set -euo pipefail
+            [[ "$INCOMING_ID" =~ ^[1-9][0-9]*-[1-9][0-9]*$ ]] || exit 1
+            sudo /opt/observability/bin/install-bundle kreditozrouti "$HOME/kreditozrouti/incoming/observability/$INCOMING_ID/kreditozrouti.tar.gz"
+      - name: Remove own incoming directory
+        if: always()
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ vars.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: ${{ secrets.SSH_PORT }}
+          fingerprint: ${{ secrets.SSH_HOST_FINGERPRINT }}
+          envs: INCOMING_ID
+          command_timeout: 2m
+          script: |
+            set -euo pipefail
+            [[ "$INCOMING_ID" =~ ^[1-9][0-9]*-[1-9][0-9]*$ ]] || exit 1
+            incoming="$HOME/kreditozrouti/incoming/observability/$INCOMING_ID"
+            [[ ! -L "$incoming" ]] || exit 1
+            rm -rf -- "$incoming"
+      - name: Alert on failure
+        if: failure()
+        env:
+          WEBHOOK: ${{ secrets.ALERT_DISCORD_WEBHOOK_URL }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          [[ -n "$WEBHOOK" ]] || exit 0
+          curl -fsS -m 10 -H 'Content-Type: application/json' \
+            --data "{\"content\":\":rotating_light: **${GITHUB_REPOSITORY}** Deploy Observability failed: ${RUN_URL}\"}" "$WEBHOOK" >/dev/null || true

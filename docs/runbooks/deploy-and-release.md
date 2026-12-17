@@ -6,26 +6,24 @@ clean server starts at [Fresh server](fresh-server.md). Undoing a release: [Roll
 
 ## Workflows
 
-| Workflow          | File                                       | Trigger                                      | Does                                                                                                    |
-| ----------------- | ------------------------------------------ | -------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| Verify Code       | `verify.yml`                               | pull request, manual, call                   | Lint, boundaries, tests, type-check, builds, migration lint, monitoring config, plus toolkit pin        |
-| Deploy            | `deploy.yml`                               | manual                                       | Resolve source and images, verify, build, Host Sync, deploy a complete production release               |
-| Host Sync         | `host-sync.yml`                            | push to `main` (toolkit files), manual, call | Install the pinned toolkit, units and `/etc/toolkit/kreditozrouti.env` on the VPS ([below](#host-sync)) |
-| Deploy Monitoring | `deploy-monitoring.yml`                    | manual                                       | Host Sync, then deploy this repository's own monitoring stack (Prometheus, Loki, Alloy, Grafana, Umami) |
-| Deploy Ingress    | `deploy-ingress.yml`                       | manual                                       | Deploy this repository's own Traefik. **Standalone servers only**                                       |
-| Rollback          | `rollback.yml`                             | manual                                       | Restore, activate or reconcile a saved snapshot of any environment                                      |
-| Backup Verify     | `backup-verify.yml`                        | daily and weekly, manual                     | Off-VPS proof that backups are fresh and restore                                                        |
-| Cleanup Registry  | `registry-cleanup.yml`                     | weekly, manual (dry run)                     | Prune old GHCR image versions; digests retained on the VPS are protected                                |
-| (reusable)        | `_build.yml`, `_deploy.yml`, `_verify.yml` | `workflow_call`                              | One image build; one complete environment deploy; the verification steps                                |
+| Workflow             | File                                       | Trigger                                      | Does                                                                                                    |
+| -------------------- | ------------------------------------------ | -------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Verify Code          | `verify.yml`                               | pull request, manual, call                   | Lint, boundaries, tests, type-check, builds, migration lint, observability bundle, plus toolkit pin     |
+| Deploy               | `deploy.yml`                               | manual                                       | Resolve source and images, verify, build, Host Sync, deploy a complete production release               |
+| Host Sync            | `host-sync.yml`                            | push to `main` (toolkit files), manual, call | Install the pinned toolkit, units and `/etc/toolkit/kreditozrouti.env` on the VPS ([below](#host-sync)) |
+| Deploy Observability | `deploy-observability.yml`                 | push to `main` (bundle files), manual        | Validate and install `deployment/observability` into the shared stack (Infrastructure)                  |
+| Rollback             | `rollback.yml`                             | manual                                       | Restore, activate or reconcile a saved snapshot of any environment                                      |
+| Backup Verify        | `backup-verify.yml`                        | daily and weekly, manual                     | Off-VPS proof that backups are fresh and restore                                                        |
+| Cleanup Registry     | `registry-cleanup.yml`                     | weekly, manual (dry run)                     | Prune old GHCR image versions; digests retained on the VPS are protected                                |
+| (reusable)           | `_build.yml`, `_deploy.yml`, `_verify.yml` | `workflow_call`                              | One image build; one complete environment deploy; the verification steps                                |
 
 Each deploying workflow runs `bash deployment/toolkit verify` before it opens an SSH connection, and deploys of one
 environment queue behind each other (`deploy-<environment>` concurrency group, never cancelled). Deploy, Host Sync and
 Rollback post to `ALERT_DISCORD_WEBHOOK_URL` when they fail.
 
-Environments (GitHub Environments and toolkit release targets): `production`, `monitoring`, `ingress`. There is no
+Environments (GitHub Environments and toolkit release targets): `production` only. There is no
 deployed development environment; test changes locally ([Local development](../engineering/SETUP.md)).
-Compose projects: `kreditozrouti`, `kreditozrouti-monitoring`, and `global` for ingress. Monitoring is
-this repository's own stack, independent of the other repositories on the host: [Monitoring](../architecture/MONITORING.md).
+Compose project: `kreditozrouti`. Ingress and observability are the Infrastructure repository's: [Monitoring](../architecture/MONITORING.md).
 
 ## Deploy the app
 
@@ -73,27 +71,16 @@ first job of every Deploy, on every push to `main` that touches the pin, `toolki
 (`gh workflow run host-sync.yml`). The toolkit refuses a deploy on an unsynced host (`host is not synced`); rollback never
 needs it.
 
-## Deploy monitoring
+## Deploy observability
 
-Dispatch **Deploy Monitoring** with `ref` (empty = workflow ref) and `operation=deploy` or `stage`; Host Sync runs first and a
-failed run posts to `ALERT_DISCORD_WEBHOOK_URL`. The values come from [Secrets and config](secrets-and-config.md#monitoring)
-(repository scope today; the Environment `monitoring` exists and is empty). Toolkit writes the webhook files into private
-runtime storage, starts the stack, checks readiness inside the Docker network and grants Grafana read access to the Umami
-database before moving `current`. Deploy it before the first `production` deploy on a host: it attaches to the
-`kreditozrouti-monitoring-network` it creates. The Umami retention purge is the `umami-retention` job (daily 03:17
-Europe/Prague); Host Sync enables its timer. The stack's memory limits total about 1.6 GiB. What the stack collects:
-[Monitoring](../architecture/MONITORING.md).
-
-Validate config changes first: `bash deployment/monitoring/validate.sh` (needs Docker; Verify Code runs it when
-`deployment/monitoring/` changes).
-
-## Deploy ingress (standalone servers only)
-
-Dispatch **Deploy Ingress** with `ref` and `operation`. It deploys [`deployment/ingress/`](../../deployment/ingress/):
-Traefik, a read-only Docker socket proxy and CrowdSec under compose project `global`, owning `public-network` and
-ports 80/443. **Never run it on a host where Infrastructure's Traefik runs.** Choosing the mode: [Fresh server](fresh-server.md#0-choose-the-ingress-mode).
-Dashboard credentials and the CrowdSec bouncer key are rendered at staging into private runtime files, never into the
-source archive.
+**Deploy Observability** ships this repository's bundle (`deployment/observability`: Prometheus and Loki rules, promtool tests,
+Grafana dashboards) into the shared stack. It runs on every push to `main` that changes the bundle, and by hand
+(`gh workflow run deploy-observability.yml -f ref=<ref>`). It validates the bundle (`validate.sh`, needs Docker), copies one
+tarball to `~/kreditozrouti/incoming/observability/<run>/` and runs
+`sudo /opt/observability/bin/install-bundle kreditozrouti <tarball>` over SSH. The installer belongs to the Infrastructure
+repository: it replaces `/srv/observability/projects/kreditozrouti/`, validates and reloads Prometheus, Loki and Grafana, and
+refuses a bad bundle (the previous one stays). The deploy user must be allowed to run exactly that command with sudo.
+Validate changes first with `bash deployment/observability/validate.sh`. What the stack collects: [Monitoring](../architecture/MONITORING.md).
 
 ## Transport and snapshots
 
@@ -118,7 +105,7 @@ Facts specific to this repository:
 - Health: production needs three consecutive `2xx` from `/`, `/api/health` and `/mcp/health`, probed
   through the host's own Traefik (`127.0.0.1:443` with the real hostname), so a release qualifies before DNS points at the
   host. The api container's healthcheck is `/ready` (MySQL and Redis). When the gate fails the toolkit re-applies `current`
-  and the run fails with `rolled back automatically`. Ingress is checked on the host by its post-deploy hook.
+  and the run fails with `rolled back automatically`. Ingress is Infrastructure's.
 - `web` runs two replicas, replaced start-first; the other services are single.
 - Images of the newest three snapshots plus `current` and `previous` stay on the host; a rollback pulls nothing.
 - Migrations are expand-only: `scripts/migration-lint.mjs` (CI) rejects a new migration that drops, renames or modifies.

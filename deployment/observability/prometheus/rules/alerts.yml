@@ -1,0 +1,174 @@
+groups:
+    - name: kreditozrouti-alerts
+      interval: 30s
+      rules:
+          - alert: ServiceDown
+            expr: (max by (project, service, env) (up{project="kreditozrouti", service="api", env="production"}) == 0) or absent(up{project="kreditozrouti", service="api", env="production"})
+            for: 5m
+            labels:
+                severity: critical
+            annotations:
+                summary: Kreditozrouti api is down
+                description: No production api container has been scrapeable for 5 minutes (stopped, crash-looping, or its /metrics endpoint is failing).
+                dashboard: https://grafana.jankominek.com/d/kreditozrouti-overview
+          - alert: ServiceDown
+            expr: (max by (project, service, env) (up{project="kreditozrouti", service="scraper", env="production"}) == 0) or absent(up{project="kreditozrouti", service="scraper", env="production"})
+            for: 5m
+            labels:
+                severity: critical
+            annotations:
+                summary: Kreditozrouti scraper is down
+                description: No production scraper container has been scrapeable for 5 minutes (stopped, crash-looping, or its /metrics endpoint is failing).
+                dashboard: https://grafana.jankominek.com/d/kreditozrouti-overview
+          - alert: OriginProbeFailing
+            expr: max by (project, service, env) (probe_success{project="kreditozrouti", service="api", env="production"}) == 0
+            for: 3m
+            labels:
+                severity: critical
+            annotations:
+                summary: Kreditozrouti api is not serving through Traefik
+                description: The internal probe of https://kreditozrouti.cz/api/health via Traefik has failed for 3 minutes. Cloudflare edge outages are not visible here.
+                dashboard: https://grafana.jankominek.com/d/kreditozrouti-overview
+          - alert: OriginProbeFailing
+            expr: max by (project, service, env) (probe_success{project="kreditozrouti", service="web", env="production"}) == 0
+            for: 3m
+            labels:
+                severity: critical
+            annotations:
+                summary: Kreditozrouti web is not serving through Traefik
+                description: The internal probe of https://kreditozrouti.cz/ via Traefik has failed for 3 minutes. Cloudflare edge outages are not visible here.
+                dashboard: https://grafana.jankominek.com/d/kreditozrouti-overview
+          - alert: OriginProbeFailing
+            expr: max by (project, service, env) (probe_success{project="kreditozrouti", service="mcp", env="production"}) == 0
+            for: 3m
+            labels:
+                severity: critical
+            annotations:
+                summary: Kreditozrouti mcp is not serving through Traefik
+                description: The internal probe of https://kreditozrouti.cz/mcp/health via Traefik has failed for 3 minutes. Cloudflare edge outages are not visible here.
+                dashboard: https://grafana.jankominek.com/d/kreditozrouti-service-mcp
+          - alert: EdgeErrorBudgetBurnFast
+            expr: project_service:edge_errors:ratio_rate1h{project="kreditozrouti", env="production"} > 0.144 and project_service:edge_errors:ratio_rate5m{project="kreditozrouti", env="production"} > 0.144 and project_service:edge_requests:rate1h{project="kreditozrouti", env="production"} * 3600 > 30
+            for: 2m
+            labels:
+                severity: critical
+            annotations:
+                summary: Kreditozrouti {{ $labels.service }} is burning its error budget fast
+                description: More than 14.4% of requests through Traefik failed with 5xx over both the last hour and the last 5 minutes. At this rate the monthly 99% budget is gone in about two days.
+                dashboard: https://grafana.jankominek.com/d/kreditozrouti-overview
+          - alert: EdgeErrorBudgetBurnSlow
+            expr: project_service:edge_errors:ratio_rate6h{project="kreditozrouti", env="production"} > 0.06 and project_service:edge_errors:ratio_rate30m{project="kreditozrouti", env="production"} > 0.06 and project_service:edge_requests:rate6h{project="kreditozrouti", env="production"} * 21600 > 180
+            for: 15m
+            labels:
+                severity: warning
+            annotations:
+                summary: Kreditozrouti {{ $labels.service }} is steadily burning its error budget
+                description: More than 6% of requests through Traefik failed with 5xx over the last 6 hours and 30 minutes.
+                dashboard: https://grafana.jankominek.com/d/kreditozrouti-overview
+          - alert: ApiSlowRequests
+            expr: project_service:http_slow_requests:rate5m{project="kreditozrouti", service="api", env="production"} / project_service:http_slo_requests:rate5m{project="kreditozrouti", service="api", env="production"} > 0.05 and project_service:http_slo_requests:rate5m{project="kreditozrouti", service="api", env="production"} * 300 > 20
+            for: 10m
+            labels:
+                severity: warning
+            annotations:
+                summary: Kreditozrouti api is slow
+                description: More than 5% of api requests took longer than 1 s over 10 minutes.
+                dashboard: https://grafana.jankominek.com/d/kreditozrouti-service-api
+          - alert: WorkerJobsFailing
+            expr: project_queue:worker_failures:increase15m{project="kreditozrouti", env="production", queue="ScraperResponseQueue"} > 3
+            for: 1m
+            labels:
+                severity: warning
+                service: api
+            annotations:
+                summary: Kreditozrouti ScraperResponseQueue jobs are failing
+                description: More than 3 ScraperResponseQueue jobs failed in the last 15 minutes.
+                dashboard: https://grafana.jankominek.com/d/kreditozrouti-service-api
+          - alert: QueueBacklog
+            expr: max by (project, env, queue) (bullmq_job_count{project="kreditozrouti", env="production", queue="ScraperResponseQueue", state="waiting"}) > 50
+            for: 15m
+            labels:
+                severity: warning
+                service: api
+            annotations:
+                summary: Kreditozrouti ScraperResponseQueue queue is backing up
+                description: More than 50 jobs have been waiting in ScraperResponseQueue for 15 minutes.
+                dashboard: https://grafana.jankominek.com/d/kreditozrouti-service-api
+          - alert: ScheduledJobStale
+            expr: (time() - max by (project, env, job_name) (worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", job_name="InSIS Gap Sweep (at 0:00, 4:00, 8:00, 12:00, 16:00, 20:00)"}) > 28800) or (absent_over_time(worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", job_name="InSIS Gap Sweep (at 0:00, 4:00, 8:00, 12:00, 16:00, 20:00)"}[28800s]))
+            for: 10m
+            labels:
+                severity: warning
+                service: api
+            annotations:
+                summary: Kreditozrouti scheduled job InSIS Gap Sweep (at 0:00, 4:00, 8:00, 12:00, 16:00, 20:00) has not succeeded
+                description: InSIS Gap Sweep (at 0:00, 4:00, 8:00, 12:00, 16:00, 20:00) runs every 4 h but has not completed successfully in 8 h.
+                dashboard: https://grafana.jankominek.com/d/kreditozrouti-service-api
+          - alert: PartnerQuotaStoreUnavailable
+            expr: sum by (project, env) (increase(api_quota_store_errors_total{project="kreditozrouti", env="production"}[5m])) > 0
+            for: 5m
+            labels:
+                severity: warning
+                service: api
+            annotations:
+                summary: Kreditozrouti partner API quota is not being enforced
+                description: Partner API requests were let through unmetered for 5 minutes because the quota store (Redis) failed. The limiter fails open on purpose so a Redis blip does not take the partner's UI down.
+                dashboard: https://grafana.jankominek.com/d/kreditozrouti-service-api
+          - alert: ScheduledJobStale
+            expr: (time() - max by (project, env, job_name) (worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", job_name="Partner usage flush (hourly at :05)"}) > 10800) or (absent_over_time(worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", job_name="Partner usage flush (hourly at :05)"}[10800s]))
+            for: 10m
+            labels:
+                severity: warning
+                service: api
+            annotations:
+                summary: Kreditozrouti partner usage flush is stale
+                description: The hourly partner usage flush has not succeeded for 3 hours; per-consumer usage is not reaching api_usage_hourly.
+                dashboard: https://grafana.jankominek.com/d/kreditozrouti-service-api
+          - alert: WorkerJobsFailing
+            expr: project_queue:worker_failures:increase15m{project="kreditozrouti", env="production", queue="ScraperRequestQueue"} > 3
+            for: 1m
+            labels:
+                severity: warning
+                service: scraper
+            annotations:
+                summary: Kreditozrouti ScraperRequestQueue jobs are failing
+                description: More than 3 ScraperRequestQueue jobs failed in the last 15 minutes.
+                dashboard: https://grafana.jankominek.com/d/kreditozrouti-service-scraper
+          - alert: QueueBacklog
+            expr: max by (project, env, queue) (bullmq_job_count{project="kreditozrouti", env="production", queue="ScraperRequestQueue", state="waiting"}) > 50
+            for: 50m
+            labels:
+                severity: warning
+                service: scraper
+            annotations:
+                summary: Kreditozrouti ScraperRequestQueue queue is backing up
+                description: More than 50 jobs have been waiting in ScraperRequestQueue for 50 minutes.
+                dashboard: https://grafana.jankominek.com/d/kreditozrouti-service-scraper
+          - alert: ScheduledJobStale
+            expr: (time() - max by (project, env, job_name) (worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", job_name="InSIS Academic Schedules Request (daily at 1 AM)"}) > 172800) or (absent_over_time(worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", job_name="InSIS Academic Schedules Request (daily at 1 AM)"}[172800s]))
+            for: 10m
+            labels:
+                severity: warning
+                service: scraper
+            annotations:
+                summary: Kreditozrouti scheduled job InSIS Academic Schedules Request (daily at 1 AM) has not succeeded
+                description: InSIS Academic Schedules Request (daily at 1 AM) runs every 1 d but has not completed successfully in 2 d.
+                dashboard: https://grafana.jankominek.com/d/kreditozrouti-service-scraper
+          - alert: ContainerOOMKilled
+            expr: increase(container_oom_events_total{project="kreditozrouti"}[10m]) > 0
+            for: 0m
+            labels:
+                severity: warning
+            annotations:
+                summary: Kreditozrouti {{ $labels.service }} ({{ $labels.env }}) was OOM-killed
+                description: The container hit its memory limit and was killed by the kernel in the last 10 minutes.
+                dashboard: https://grafana.jankominek.com/d/kreditozrouti-overview
+          - alert: ContainerRestartLoop
+            expr: changes(container_start_time_seconds{project="kreditozrouti"}[15m]) >= 3
+            for: 0m
+            labels:
+                severity: warning
+            annotations:
+                summary: Kreditozrouti {{ $labels.service }} ({{ $labels.env }}) keeps restarting
+                description: The container restarted at least 3 times in 15 minutes.
+                dashboard: https://grafana.jankominek.com/d/kreditozrouti-overview

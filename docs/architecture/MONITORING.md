@@ -1,36 +1,38 @@
 # Monitoring
 
-The [monitoring stack](../../deployment/monitoring/docker-compose.monitoring.yml) runs alongside the app on the same VPS. [Alloy](../../deployment/monitoring/alloy/config.alloy) collects container and Traefik logs, API and scraper metrics, host and container metrics, browser Faro events, and route probes. It sends metrics to Prometheus and logs to Loki. Grafana serves dashboards at `https://grafana.kreditozrouti.cz/`; Alertmanager sends alerts to Discord and a Watchdog ping to healthchecks.io. Umami provides product analytics through `/stats` on app domains.
+Observability is one stack shared by every project on the VPS (Prometheus, Alertmanager, Loki, Alloy, the Faro receiver, Grafana,
+Umami). It lives in the Infrastructure repository (target `observability`, Compose project `observability`). This repository
+no longer runs a stack of its own: it ships what it observes (rules, dashboards) as a bundle and joins the shared network.
+The decision is [ADR 0007](../adr/0007-shared-observability-stack.md).
 
-Tracing is off unless `OTEL_EXPORTER_OTLP_ENDPOINT` is set. The current monitoring stack has no OTLP receiver or Tempo.
+| Where                           | What                                                                                   |
+| ------------------------------- | -------------------------------------------------------------------------------------- |
+| `grafana.jankominek.com`        | Grafana, behind Cloudflare Access. Our dashboards sit in the folder `Kreditozrouti`    |
+| `umami.jankominek.com`          | Umami UI, behind Cloudflare Access. The team `kreditozrouti` holds our website         |
+| `kreditozrouti.cz/stats/...`    | Same-origin tracker only: the script and `/api/send`, `/api/batch`; never the Umami UI |
+| `kreditozrouti.cz/faro/collect` | Same-origin Faro collector for browser errors and web vitals                           |
 
-## Components and retention
-
-| Component    | Current image                        | Role                                                |
-| ------------ | ------------------------------------ | --------------------------------------------------- |
-| Alloy        | `grafana/alloy:v1.20.1`              | Collection, probes, Faro receiver                   |
-| Prometheus   | `prom/prometheus:v3.15.0`            | Metrics, 15-day and 2 GB retention cap, alert rules |
-| Alertmanager | `prom/alertmanager:v0.34.1`          | Notification routing                                |
-| Loki         | `grafana/loki:3.7.8`                 | Logs, seven-day retention; Traefik logs three days  |
-| Grafana      | `grafana/grafana:13.2.4`             | Dashboards                                          |
-| Umami        | `ghcr.io/umami-software/umami:3.4.0` | Analytics                                           |
-| Umami DB     | `postgres:18.6-alpine`               | Analytics storage                                   |
-
-Umami retention is the `umami-retention` toolkit job (`deployment/monitoring/umami/retain.sh`, declared in `deployment/toolkit.conf`). Host Sync installs and enables its timer (daily 03:17 Europe/Prague); run `sudo deployment/toolkit job umami-retention` once by hand to validate it.
+Tracing is off unless `OTEL_EXPORTER_OTLP_ENDPOINT` is set; the shared stack has no OTLP receiver or Tempo.
 
 ## Collection contract
 
-Alloy keeps only the `kreditozrouti` and `kreditozrouti-monitoring` Compose projects. It derives `project`, `env`, `service`, `instance`, and `job` from Compose metadata. To expose metrics, a container joins `kreditozrouti-monitoring-network` and sets `prometheus.io/scrape=true` and `prometheus.io/port=<port>`. API serves `/metrics` on port 80; each scraper replica serves it on port 9101. Web and MCP do not expose metrics endpoints; Traefik metrics and probes cover their routes.
-
-Traefik routers for the app use names matching `kreditozrouti-(api|web|mcp)-<suffix>` so Alloy can select their metrics and access logs. Changing those names requires a matching [Alloy configuration](../../deployment/monitoring/alloy/config.alloy) change.
-
-Alloy removes client IPs, query strings, and private share or calendar path segments before storing logs. The web app strips sensitive URL parts before Faro and Umami send them. Container health and metrics request logs are dropped. Faro Web Vitals become `faro_web_vitals_*` metrics.
+- A container that exposes metrics joins the external network `observability-network` and sets `prometheus.io/scrape=true` and
+  `prometheus.io/port=<port>`. The API serves `/metrics` on port 80; each scraper replica on 9101. Web and MCP expose none.
+  `/metrics` on the API rejects requests with proxy headers so it is not exposed through the public `/api` route.
+- Every series and log stream carries `project` (`kreditozrouti`) and `env` (`production`), derived by the shared Alloy from the
+  Compose project name. Loki has one tenant per project (`loki-kreditozrouti` datasource). Splitting this project out later is
+  moving its tenant and bundle.
+- Traefik routers for the app keep names matching `kreditozrouti-(api|web|mcp)-<suffix>` so the shared Alloy can select their
+  access logs and metrics.
+- The shared Alloy removes client IPs, query strings and private share or calendar path segments before storage, and drops
+  container health and metrics request logs. The web app also strips sensitive URL parts before Faro and Umami send them.
+- The Traefik routers for `/stats` and `/faro` are defined on the web service ([production Compose](../../deployment/production/docker-compose.production.yml))
+  and point at the shared stack's Traefik services `umami` and `faro`. Only the tracker paths are routed.
 
 ## Logs and metrics
 
-API and scraper log structured JSON. Keep fields such as `request_id`, `trace_id`, and `job_name` in log events for correlation. Loki indexes `project`, `env`, `service`, `source`, and `level`; request identifiers remain structured metadata rather than high-cardinality labels.
-
-Useful LogQL queries:
+API and scraper log structured JSON. Keep fields such as `request_id`, `trace_id` and `job_name` in log events for correlation.
+Useful LogQL queries (datasource `loki-kreditozrouti`):
 
 ```logql
 {project="kreditozrouti", service="api", env="production", level="ERROR"}
@@ -38,18 +40,29 @@ Useful LogQL queries:
 {project="kreditozrouti", source="faro", kind="exception"}
 ```
 
-Application metrics include HTTP request duration, BullMQ job counts and outcomes, worker success timestamps, scraper silent failures, and `app_build_info`. Alloy also collects Traefik, node, cAdvisor, and blackbox probe metrics. API `/metrics` rejects requests with proxy headers so it is not exposed through the public `/api` route.
+Application metrics include HTTP request duration, BullMQ job counts and outcomes, worker success timestamps, scraper silent
+failures and `app_build_info`.
 
-## Alerts and dashboards
+## The bundle
 
-Prometheus rules are in [`prometheus/rules`](../../deployment/monitoring/prometheus/rules); Loki rules are in [`loki/rules`](../../deployment/monitoring/loki/rules). Alertmanager [routes](../../deployment/monitoring/alertmanager/alertmanager.yml) incidents to Discord. `Watchdog` pings healthchecks.io so a stopped alert pipeline becomes visible. Grafana-managed alerts are no longer used.
+[`deployment/observability/`](../../deployment/observability/validate.sh) holds:
 
-Provisioned [dashboards](../../deployment/monitoring/grafana/dashboards/Kreditozrouti) cover the overview, API, scraper, web, MCP, host, and monitoring stack. The web dashboard includes Faro and Umami data.
+- `prometheus/rules/*.yml` and `prometheus/tests/*.yml` (promtool unit tests); every rule selects `project="kreditozrouti"`;
+- `loki/rules/*.yml` (log alerts);
+- `grafana/dashboards/*.json` with datasource uids `prometheus`, `loki-kreditozrouti` and `umami`.
 
-Run `bash deployment/monitoring/validate.sh` from a checkout after changing Alloy, Loki, Alertmanager, or Prometheus rules. The repository's reusable verification workflow runs it as well.
+Alerts reach Discord through the shared Alertmanager, routed by `project`. The stack's own health (Prometheus, Loki, Alloy, Grafana,
+Alertmanager down, delivery failures, the Watchdog heartbeat) and host-level alerts (disk, memory, swap) are Infrastructure's.
+The overview dashboard still draws four host panels from the series labelled `project="infrastructure"`. The origin probes
+(`OriginProbeFailing`) rely on the shared Alloy probing `kreditozrouti.cz`; if it does not, the rule stays silent.
 
-## Deployment, secrets and troubleshooting
+Run `bash deployment/observability/validate.sh` (needs Docker) after changing the bundle. The reusable verification workflow runs it
+when `deployment/observability/` changes.
 
-Deploying the stack, its secrets and recovery are operational procedures: [Deploy and release](../runbooks/deploy-and-release.md#deploy-monitoring),
-[Secrets and config](../runbooks/secrets-and-config.md#monitoring-monitoring) and [Troubleshooting](../runbooks/troubleshooting.md#monitoring).
-Moving monitoring to another host is a [draft](../runbooks/split-to-own-server.md#monitoring-on-a-separate-host-not-implemented).
+## Deployment
+
+The **Deploy Observability** workflow ([workflow](../../.github/workflows/deploy-observability.yml)) validates the bundle, copies it to the host and runs
+`sudo /opt/observability/bin/install-bundle kreditozrouti <tarball>`. The installer places it in
+`/srv/observability/projects/kreditozrouti/`, validates again and reloads Prometheus, Loki and Grafana; a refused bundle leaves the
+previous one in place. It runs on every push to `main` that changes the bundle, and by hand.
+Procedures: [Deploy and release](../runbooks/deploy-and-release.md#deploy-observability) and [Troubleshooting](../runbooks/troubleshooting.md#monitoring).

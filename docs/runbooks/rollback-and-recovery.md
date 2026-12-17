@@ -10,12 +10,11 @@ Dispatch **Rollback** (`rollback.yml`), from any branch:
 
 | Input         | Values (default first)              | Meaning                                                                                      |
 | ------------- | ----------------------------------- | -------------------------------------------------------------------------------------------- |
-| `environment` | `production`, `monitoring`          | What to act on                                                                               |
+| `environment` | `production`                        | What to act on                                                                               |
 | `ref`         | empty                               | Controller branch, tag or SHA whose pinned toolkit runs the operation                        |
 | `operation`   | `rollback`, `activate`, `reconcile` | Restore a saved snapshot, activate a staged one, or reconcile the current one                |
 | `release_id`  | `previous`                          | `previous`, `current` or a release version such as `2026.10.25-87` (ignored for `reconcile`) |
 
-- The standalone `ingress` target is rolled back from **Deploy Ingress** with `operation=rollback` (restores `previous`). To activate a specific snapshot, run on the VPS: `bash deployment/toolkit release activate ingress --release-id <id> --registry-config <dir>`.
 - `rollback` with `previous` returns to the snapshot that was current before the last successful deploy.
 - `activate` with an explicit ID applies a snapshot saved by `operation=stage` or an older deploy.
 - Rollback restores the **complete** saved model: images by digest, configuration and the private runtime files it was
@@ -68,12 +67,12 @@ Reference: [Toolkit commands](https://github.com/H7KZ/Toolkit/tree/main/docs/com
 
 ## Restore data from backup
 
-Backups are encrypted dumps of MySQL, the Umami database and the whole Redis RDB every four hours, kept in an Object-Locked B2 bucket.
+Backups are encrypted dumps of MySQL and the whole Redis RDB every four hours, kept in an Object-Locked B2 bucket.
 Restore steps for every component: [Backups: restore](backups.md#restore). Order for a total loss:
 
 1. Rebuild the host: [Fresh server](fresh-server.md).
-2. Host Sync, then deploy monitoring and production (and ingress when standalone).
-3. Restore MySQL, then the Umami database, then the durable Redis keys.
+2. Host Sync, then Deploy Observability and production.
+3. Restore MySQL, then the durable Redis keys.
 4. Restart `api`, `mcp` and `scraper`; check `/api/health`, run one scraper job.
 
 Losing the MySQL volume removes the scraped course and study-plan catalog until the next InSIS crawl rebuilds it; user
@@ -94,12 +93,11 @@ resolved image differs from the running one. A major-version change needs an exp
       --action maintenance --timeout 1800 --host-window -- /absolute/path/to/reviewed-procedure
     ```
 
-4. Stage a complete new release, activate it by ID, verify the old data and Grafana access, and keep the old volume and
+4. Stage a complete new release, activate it by ID, verify the old data, and keep the old volume and
    images until the owner accepts the result.
 
-PostgreSQL 18 mounts `/var/lib/postgresql` and stores the cluster in `/var/lib/postgresql/<major>/docker`. A flat cluster
-from an older image needs a dump and restore, not a data-directory workaround. No migration, volume deletion or timer
-activation happens as a side effect of any workflow.
+MySQL moved from the 26.x line to 9.7 LTS with a dump into a new volume, never in place: [MySQL LTS move](mysql-lts-move.md), including its
+rollback. No migration, volume deletion or timer activation happens as a side effect of any workflow.
 
 ## Drills
 
