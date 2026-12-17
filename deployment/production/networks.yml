@@ -24,3 +24,8 @@ networks:
     observability-network:
         name: observability-network
         external: true
+
+    # Reaches only Traefik, Adminer and RedisInsight, so the /ops UIs are not on public-network. Owned by Infrastructure.
+    kreditozrouti-ops-network:
+        name: kreditozrouti-ops-network
+        external: true

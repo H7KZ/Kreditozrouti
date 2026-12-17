@@ -16,7 +16,7 @@ exported values. Registry and release cleanup remain deferred until recovery ref
   **Deploy Observability** workflow through `/opt/observability/bin/install-bundle`.
 - Toolkit creates only `kreditozrouti-*` networks and volumes. Anything else external (`public-network`, `traefik-*`, `crowdsec-*`) is created by the owning stack's `prepare.sh`, never by hand. State stays in named external volumes.
 - Workflows follow the repository standard (2-space YAML, SHA-pinned actions with `# vX.Y.Z`, fixed dispatch inputs, `timeout-minutes`); Dependabot keeps pins current. `npm run check:consumers` in the Toolkit repository verifies them.
-- Adminer (`/ops/db`) and RedisInsight (`/ops/redis`) run in the production project behind Cloudflare Access plus Traefik basicAuth (`OPS_BASIC_AUTH`). Adminer offers only this project's `mysql`. Never publish root credentials; never route an `/ops` path without the basicAuth middleware.
+- Adminer (`/ops/db`) and RedisInsight (`/ops/redis`) run in the production project behind Cloudflare Access plus Traefik basicAuth (`OPS_BASIC_AUTH`). Adminer offers only this project's `mysql`. Both sit on `kreditozrouti-ops-network`, never `public-network`. Never publish root credentials; never route an `/ops` path without the basicAuth middleware.
 - Prebuilt application images require complete digest mappings; all dependency/profile images
   are pinned by toolkit at staging. Data image changes require explicit migration.
 - Redaction before storage is the shared Alloy's job (Infrastructure); Prometheus/Loki files in `deployment/observability` own this project's alerts, every rule selecting `project="kreditozrouti"`. Keep the

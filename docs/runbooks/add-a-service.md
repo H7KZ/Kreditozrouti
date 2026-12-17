@@ -21,7 +21,8 @@ Networks and volumes (all external to Compose, declared in `deployment/productio
 
 | Resource                                                                 | Used by                                              | Created by                                                      |
 | ------------------------------------------------------------------------ | ---------------------------------------------------- | --------------------------------------------------------------- |
-| `public-network`                                                         | Traefik, web, API, MCP, Adminer, RedisInsight        | Infrastructure's Traefik                                        |
+| `public-network`                                                         | Traefik, web, API, MCP                               | Infrastructure's Traefik                                        |
+| `kreditozrouti-ops-network`                                              | Traefik, Adminer, RedisInsight                       | Infrastructure                                                  |
 | `kreditozrouti-mysql-network-prod`                                       | MySQL, API, MCP, Adminer                             | Toolkit, on first deploy                                        |
 | `kreditozrouti-redis-network-prod`                                       | Redis, API, scraper, RedisInsight                    | Toolkit, on first deploy                                        |
 | `observability-network`                                                  | API, scraper, and the shared Prometheus, Loki, Alloy | The shared observability stack                                  |
@@ -94,7 +95,7 @@ Each route passes three gates: Cloudflare Access on `<domain>/ops`, a Traefik ba
 secret ([Secrets and config](secrets-and-config.md)), then the data store's own login (Adminer: MySQL user and password;
 RedisInsight has no login of its own, so add `redis:6379` and the Redis password after each restart).
 Adminer offers exactly one server, this project's `mysql` (the `login-servers` plugin in the Compose `configs`), and both
-containers sit only on `public-network` plus their own data network, so they cannot reach anything else. Never publish the
+containers sit only on `kreditozrouti-ops-network` (Traefik and these two UIs) plus their own data network, never `public-network`, so they cannot reach anything else. Never publish the
 MySQL root credentials. Never add an `/ops` router without the basicAuth middleware.
 
 ## Local Compose

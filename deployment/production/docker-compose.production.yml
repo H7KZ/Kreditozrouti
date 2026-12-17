@@ -417,7 +417,8 @@ services:
     #
     # Three layers: Cloudflare Access on <domain>/ops (configured in Cloudflare), Traefik basicAuth (OPS_BASIC_AUTH), then the
     # database login. The login-servers plugin offers exactly one server, this environment's own `mysql`, so the container cannot
-    # be pointed at another host. It is attached to public-network (for Traefik) and the MySQL network only.
+    # be pointed at another host. It is attached to kreditozrouti-ops-network (only Traefik and these UIs; Infrastructure owns it) and the MySQL
+    # network only, never public-network, so a compromised public container cannot reach it around Traefik's auth.
     # ============================================================================
     adminer:
         image: adminer:6.3.2@sha256:7e01ddfd77ca57837ec81acc49baa9fb5df40450c6c911bd6e7679585958f4a1
@@ -440,12 +441,12 @@ services:
             - no-new-privileges:true
 
         networks:
-            - public-network
+            - kreditozrouti-ops-network
             - kreditozrouti-mysql-network-prod
 
         labels:
             - 'traefik.enable=true'
-            - 'traefik.docker.network=public-network'
+            - 'traefik.docker.network=kreditozrouti-ops-network'
             - 'traefik.http.routers.kreditozrouti-adminer-${PROJECT}.priority=300'
             - 'traefik.http.routers.kreditozrouti-adminer-${PROJECT}.rule=Host(`${DOMAIN}`) && PathPrefix(`/ops/db`)'
             - 'traefik.http.routers.kreditozrouti-adminer-${PROJECT}.entrypoints=websecure'
@@ -482,8 +483,8 @@ services:
     # Redis UI (RedisInsight) at https://${DOMAIN}/ops/redis
     #
     # RedisInsight has no login of its own, so Cloudflare Access and the Traefik basicAuth (OPS_BASIC_AUTH) are its only gate.
-    # RI_PROXY_PATH makes it serve under the prefix itself, so Traefik does not strip it. Attached to public-network (for
-    # Traefik) and the Redis network only. Its connection list lives in a tmpfs: add `redis:6379` with the Redis password after
+    # RI_PROXY_PATH makes it serve under the prefix itself, so Traefik does not strip it. Attached to kreditozrouti-ops-network
+    # (only Traefik and these UIs) and the Redis network only, never public-network. Its connection list lives in a tmpfs: add `redis:6379` with the Redis password after
     # a restart.
     # ============================================================================
     redisinsight:
@@ -505,12 +506,12 @@ services:
             - no-new-privileges:true
 
         networks:
-            - public-network
+            - kreditozrouti-ops-network
             - kreditozrouti-redis-network-prod
 
         labels:
             - 'traefik.enable=true'
-            - 'traefik.docker.network=public-network'
+            - 'traefik.docker.network=kreditozrouti-ops-network'
             - 'traefik.http.routers.kreditozrouti-redisinsight-${PROJECT}.priority=300'
             - 'traefik.http.routers.kreditozrouti-redisinsight-${PROJECT}.rule=Host(`${DOMAIN}`) && PathPrefix(`/ops/redis`)'
             - 'traefik.http.routers.kreditozrouti-redisinsight-${PROJECT}.entrypoints=websecure'
