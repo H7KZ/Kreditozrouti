@@ -1,2 +1,2 @@
 // DB types are in @kreditozrouti/types
-export {}
+export { mysqlConnectionOptions } from './mysql-options.js'

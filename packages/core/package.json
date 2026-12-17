@@ -36,6 +36,10 @@
 			"import": "./dist/queue/index.js",
 			"types": "./dist/queue/index.d.ts"
 		},
+		"./db": {
+			"import": "./dist/db/index.js",
+			"types": "./dist/db/index.d.ts"
+		},
 		"./utils": {
 			"import": "./dist/utils/index.js",
 			"types": "./dist/utils/index.d.ts"
