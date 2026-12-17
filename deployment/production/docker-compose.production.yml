@@ -432,7 +432,8 @@ services:
             - source: adminer-login-servers
               target: /var/www/html/plugins-enabled/001-login-servers.php
 
-        read_only: true
+        # Not read_only: Compose refuses an inline `content` config on a read-only service ("`file` is the sole
+        # supported option"). cap_drop ALL and no-new-privileges still apply.
         tmpfs:
             - /tmp
         cap_drop:
