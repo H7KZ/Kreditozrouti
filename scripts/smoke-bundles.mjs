@@ -9,7 +9,10 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const apps = process.argv.slice(2).length ? process.argv.slice(2) : ['api', 'scraper', 'mcp']
+// --built-only skips an app with no dist: `verify:affected` builds only the apps a change touches.
+const builtOnly = process.argv.includes('--built-only')
+const named = process.argv.slice(2).filter(arg => arg !== '--built-only')
+const apps = named.length ? named : ['api', 'scraper', 'mcp']
 const builtins = new Set(builtinModules)
 
 function walk(directory, files = []) {
@@ -50,6 +53,7 @@ for (const app of apps) {
 	const appDir = join(root, 'apps', app)
 	const dist = join(appDir, 'dist')
 	if (!existsSync(dist)) {
+		if (builtOnly) continue
 		failures.push(`${app}: no dist directory (run the build first)`)
 		continue
 	}
