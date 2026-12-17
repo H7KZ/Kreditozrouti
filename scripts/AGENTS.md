@@ -9,11 +9,12 @@ Host setup and upkeep (Docker install, bootstrap, maintenance, swap) belong to t
 
 ## Scripts
 
-| Script                  | Purpose                                                                                                                              | Requires Root |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------- |
-| `migration-lint.mjs`    | CI: fails when a new migration's `up()` drops, renames or modifies (migrations only add; rollback-safe)                              | No            |
-| `check-conventions.mjs` | Typography, record ids, mojibake, TSDoc on package exports and Markdown links; see [conventions](../docs/engineering/CONVENTIONS.md) | No            |
-| `ensure-gh.sh`          | CI: puts a pinned, checksum-verified GitHub CLI on PATH when the runner has none (the self-hosted runner)                            | No            |
+| Script                  | Purpose                                                                                                                                                         | Requires Root |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| `migration-lint.mjs`    | CI: fails when a new migration's `up()` drops, renames or modifies (migrations only add; rollback-safe)                                                         | No            |
+| `check-conventions.mjs` | Typography, record ids, mojibake, TSDoc on package exports and Markdown links; see [conventions](../docs/engineering/CONVENTIONS.md)                            | No            |
+| `smoke-bundles.mjs`     | After the build (`pnpm smoke`, part of `pnpm verify`): every bare import in the api, scraper and mcp output must resolve and load as Node does in the container | No            |
+| `ensure-gh.sh`          | CI: puts a pinned, checksum-verified GitHub CLI on PATH when the runner has none (the self-hosted runner)                                                       | No            |
 
 ---
 

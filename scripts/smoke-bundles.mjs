@@ -1,0 +1,77 @@
+#!/usr/bin/env node
+// Smoke test for the built deployables (run after `pnpm build`): every bare import in each app's compiled output must resolve
+// the way Node resolves it in the container, and CommonJS output must be able to load it. A dependency major that drops its
+// CommonJS entry (ERR_PACKAGE_PATH_NOT_EXPORTED) or its main file crashes the image at startup; type-check and unit tests
+// never see that. Usage: node --experimental-import-meta-resolve scripts/smoke-bundles.mjs [api|scraper|mcp ...]
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { builtinModules, createRequire } from 'node:module'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const apps = process.argv.slice(2).length ? process.argv.slice(2) : ['api', 'scraper', 'mcp']
+const builtins = new Set(builtinModules)
+
+function walk(directory, files = []) {
+	for (const name of readdirSync(directory)) {
+		if (name === 'node_modules') continue
+		const path = join(directory, name)
+		if (statSync(path).isDirectory()) walk(path, files)
+		else if (/\.(c|m)?js$/.test(name)) files.push(path)
+	}
+	return files
+}
+
+function packageName(specifier) {
+	const parts = specifier.split('/')
+	return specifier.startsWith('@') ? parts.slice(0, 2).join('/') : parts[0]
+}
+
+function specifiersOf(source) {
+	const found = new Set()
+	for (const match of source.matchAll(/(?:require\(|import\(|\bfrom\s+|\bimport\s+)(['"])([^'"]+)\1/g)) found.add(match[2])
+	return [...found]
+		.filter(spec => /^(@[a-z0-9~-][a-z0-9._~-]*\/)?[a-z0-9~-][a-z0-9._~-]*(\/\S*)?$/.test(spec))
+		.filter(
+			spec =>
+				!spec.startsWith('.') &&
+				!spec.startsWith('/') &&
+				!spec.startsWith('node:') &&
+				!builtins.has(packageName(spec)) &&
+				!spec.startsWith('@kreditozrouti/') &&
+				!spec.startsWith('@api/') &&
+				!spec.startsWith('@scraper/')
+		)
+}
+
+const failures = []
+let checked = 0
+for (const app of apps) {
+	const appDir = join(root, 'apps', app)
+	const dist = join(appDir, 'dist')
+	if (!existsSync(dist)) {
+		failures.push(`${app}: no dist directory (run the build first)`)
+		continue
+	}
+	const esm = JSON.parse(readFileSync(join(appDir, 'package.json'), 'utf8')).type === 'module'
+	const seen = new Set()
+	for (const file of walk(dist)) {
+		for (const spec of specifiersOf(readFileSync(file, 'utf8'))) {
+			if (seen.has(spec)) continue
+			seen.add(spec)
+			checked++
+			try {
+				if (esm) import.meta.resolve(spec, pathToFileURL(file).href)
+				else createRequire(file)(spec)
+			} catch (error) {
+				failures.push(`${app}: ${spec} (from ${file.slice(root.length + 1)}): ${error.code ?? 'ERROR'} ${String(error.message).split('\n')[0]}`)
+			}
+		}
+	}
+}
+
+if (failures.length) {
+	console.error(`smoke-bundles: ${failures.length} failure(s)\n${failures.join('\n')}`)
+	process.exit(1)
+}
+console.log(`smoke-bundles: ${checked} imports of ${apps.join(', ')} resolve`)
