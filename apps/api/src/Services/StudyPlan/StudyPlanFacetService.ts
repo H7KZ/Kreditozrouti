@@ -92,7 +92,7 @@ export class StudyPlanFacetService {
 		}
 
 		// SLOW PATH: Need full filter query with joins (already handles ignoreFacet correctly)
-		return StudyPlanFilterBuilder.buildFilterQuery(filters, column as string)
+		return StudyPlanFilterBuilder.buildFilterQuery(filters, column)
 			.select(`sp.${column} as value`)
 			.select(eb => eb.fn.count<number>('sp.id').distinct().as('count'))
 			.where(`sp.${column}`, 'is not', null)

@@ -2,7 +2,7 @@
 	"name": "kreditozrouti",
 	"private": true,
 	"version": "1.0.0",
-	"packageManager": "pnpm@12.6.0",
+	"packageManager": "pnpm@12.29.0",
 	"engines": {
 		"node": ">=24"
 	},
@@ -22,14 +22,14 @@
 	"devDependencies": {
 		"@eslint/js": "catalog:",
 		"@ianvs/prettier-plugin-sort-imports": "catalog:",
-		"dependency-cruiser": "^18.9.0",
+		"dependency-cruiser": "^18.9.1",
 		"dotenv-cli": "catalog:",
 		"eslint": "catalog:",
 		"eslint-config-prettier": "catalog:",
 		"globals": "catalog:",
 		"prettier": "catalog:",
 		"prettier-plugin-tailwindcss": "catalog:",
-		"turbo": "^2.11.13",
+		"turbo": "^2.11.16",
 		"typescript": "catalog:",
 		"typescript-eslint": "catalog:"
 	}

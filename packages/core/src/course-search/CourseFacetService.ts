@@ -157,7 +157,7 @@ export class CourseFacetService {
 		}
 
 		// SLOW PATH: Filters require joins - use the full filter query
-		return CourseFilterBuilder.buildFilterQuery(db, filters, column as string)
+		return CourseFilterBuilder.buildFilterQuery(db, filters, column)
 			.select(`c1.${column} as value`)
 			.select(eb => eb.fn.count<number>('c1.id').distinct().as('count'))
 			.where(`c1.${column}`, 'is not', null)
