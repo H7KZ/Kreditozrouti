@@ -1,4 +1,4 @@
-FROM node:24-alpine AS base
+FROM node:24.24.0-alpine3.25@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS base
 RUN apk add --no-cache curl
 RUN npm install -g pnpm@12.6.0 turbo@2.10.13
 
@@ -26,7 +26,7 @@ RUN pnpm install --frozen-lockfile
 RUN pnpm turbo run build --filter=@kreditozrouti/api
 RUN pnpm --filter=@kreditozrouti/api --prod deploy --legacy /app/deploy
 
-FROM node:24-alpine AS runner
+FROM node:24.24.0-alpine3.25@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS runner
 RUN apk add --no-cache curl && \
     addgroup -S api && \
     adduser -S api -G api

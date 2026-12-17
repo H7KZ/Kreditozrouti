@@ -214,7 +214,7 @@ services:
             - 'traefik.http.middlewares.kreditozrouti-web-${PROJECT}-redirect-www.redirectregex.replacement=https://$${1}'
 
         healthcheck:
-            # busybox wget, not curl. The web image's runner stage is nginx:stable-alpine, which
+            # busybox wget, not curl. The web image's runner stage is nginx:1.30.9-alpine (the stable line), which
             # never installs curl (only apps/api/Dockerfile and apps/mcp/Dockerfile do), so the previous curl
             # check could not execute at all and the container stayed permanently unhealthy - which
             # in turn kept the container-health alert firing. busybox wget ships in the nginx alpine

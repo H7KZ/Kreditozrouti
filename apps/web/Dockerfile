@@ -1,4 +1,4 @@
-FROM node:24-alpine AS base
+FROM node:24.24.0-alpine3.25@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS base
 RUN npm install -g pnpm@12.6.0 turbo@2.10.13
 
 FROM base AS pruner
@@ -34,7 +34,7 @@ ENV VITE_UMAMI_WEBSITE_ID="__VITE_UMAMI_WEBSITE_ID_PLACEHOLDER__"
 ENV VITE_UMAMI_SRC="__VITE_UMAMI_SRC_PLACEHOLDER__"
 RUN pnpm turbo run build --filter=@kreditozrouti/web
 
-FROM nginx:stable-alpine AS runner
+FROM nginx:1.30.9-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce AS runner
 ENV PORT=80
 ENV VITE_API_URL="/api"
 ENV VITE_FARO_COLLECTOR_URL=""
