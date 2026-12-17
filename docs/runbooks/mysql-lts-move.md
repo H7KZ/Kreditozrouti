@@ -41,7 +41,9 @@ c() { docker ps -q --filter "label=com.docker.compose.project=$proj" --filter "l
 3. [ ] Merge the pull request that pins 9.7. The merge to `main` starts **Deploy**, which refuses to replace the running MySQL
        ("stable data image differs") and stops before changing the host; nothing changes. If you deploy by `ref`, wait to run Deploy until step 5.
 4. [ ] Stop the writers (`docker stop -t 60 $(c web)`, then `api`, `mcp`, `scraper`) and run
-       `bash deployment/production/mysql-lts-move.sh cutover`. Check: exit 0 and `N tables identical`.
+       `bash deployment/production/mysql-lts-move.sh cutover`. Check: exit 0 and `N tables identical`. The script ends by stopping and removing the old `mysql` container
+       (the toolkit refuses a Deploy while a data container runs another image) and writes the old image and volume to
+       `~/kreditozrouti/mysql-lts-move/cutover-rollback.txt`; the old volume stays.
 5. [ ] **Deploy** with `mode=promote` (or the matching mode for your release). The toolkit starts MySQL 9.7 on the prepared volume; the API
        applies no migration. Check: `docker exec "$(c mysql)" sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot -N -e "select version()"'`
        prints `9.7.4`; `curl -fsS https://kreditozrouti.cz/api/ready`; one scraper job runs.
@@ -53,14 +55,15 @@ c() { docker ps -q --filter "label=com.docker.compose.project=$proj" --filter "l
 
 - **Before step 5:** nothing changed on the host but the stopped writers. Start them again (`docker start`), optionally `discard`.
 - **After step 5, writes made on 9.7 are lost:** use **Rollback** `operation=rollback`, `release_id=previous`. The previous snapshot names the old volume and the 26.x
-  image, both intact, so the old data comes back as of step 4. A toolkit image rollback alone is never enough if the volumes are mixed up, so check
+  image (also in `cutover-rollback.txt`), both intact; remove the 9.7 `mysql` container first (`docker stop` and `docker rm`), so the old data comes back as of step 4. A toolkit image rollback alone is never enough if the volumes are mixed up, so check
   `docker inspect` shows `kreditozrouti-mysql-volume-prod` after it.
 - **After step 5, keeping 9.7 writes:** stop the writers, dump 9.7 (`mysqldump --single-transaction --routines --events --triggers --hex-blob`),
   roll back, load the dump into the old server. A 9.7 dump into a 26.x server is the upgrade direction and supported.
 
-## Redis (deferred)
+## Redis 8.10.1 to 8.10.5 (separate, after the MySQL move)
 
-Production Redis stays on `8.10.1`. The pinned toolkit refuses to replace a running stable data container whose image differs
-("stable data image differs; perform an explicit data upgrade first"), so a plain pin change would stop the deploy. Moving to 8.10.5
-(digest `sha256:2a58d422...`, same AOF format within the 8.10 line) needs the same explicit data-upgrade path as MySQL, planned separately
-with a fresh backup. Local Compose already runs 8.10.5.
+Production Redis stays on `8.10.1` in this release. The toolkit refuses to replace a running data container whose image differs, so the
+patch upgrade is its own change: take a fresh pinned backup, change the pin to `redis:8.10.5-alpine@sha256:2a58d42216369bf49c5054fd0c6dd01586c1805f84af3ec93a3bcb88f8d119cd`
+(same AOF format within 8.10), merge, then on the VPS `docker stop -t 60 "$(c redis)" && docker rm "$(c redis)"` (the volume stays) and run **Deploy**,
+which creates the new container on the existing AOF volume. Check `redis-cli info server`, `/api/ready`, and the share and calendar keys. Rollback: the same steps with the old pin.
+Local Compose already runs 8.10.5.

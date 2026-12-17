@@ -12,7 +12,8 @@ set -Eeuo pipefail
 #              cutover    The real move. Requires the writers stopped (only mysql, redis, adminer, redisinsight of the
 #                         project may run). Dumps, loads into the new volume, compares per-table row counts and
 #                         CHECKSUM TABLE EXTENDED between the old server and the 9.7 server, then shuts the 9.7 server
-#                         down cleanly. The deploy of the 9.7 pin then starts it on that volume.
+#                         down cleanly and stops and removes the OLD mysql container (volume kept), because the toolkit
+#                         refuses to replace a data container whose image differs. The deploy of the 9.7 pin then starts it on that volume.
 #              discard    Removes the new volume (after a failed cutover, or after a rollback). The old volume stays.
 #
 # Run as: the deploy user on the VPS (needs `docker`). Reads the root password from the running source container, never
@@ -145,7 +146,18 @@ move() {
     if [[ "$mode" == rehearse ]]; then
         log_ok 'rehearsal passed; scratch volume removed on exit'
     else
-        log_ok "cutover data ready in $volume (the old volume is untouched)"
+        # The toolkit refuses to replace a running stable data container with a different image, so the old container must be gone
+        # before Deploy. Record what rollback needs first; the old volume is only detached, never removed.
+        {
+            printf 'container_image=%s\n' "$(docker inspect --format '{{.Config.Image}}' "$SRC")"
+            printf 'container_image_id=%s\n' "$(docker inspect --format '{{.Image}}' "$SRC")"
+            printf 'old_volumes=%s\n' "$(docker inspect --format '{{range .Mounts}}{{if eq .Type "volume"}}{{.Name}} {{end}}{{end}}' "$SRC")"
+            printf 'new_volume=%s\n' "$volume"
+        } >"$DUMP_DIR/cutover-rollback.txt"
+        log_info "recorded old image and volume in $DUMP_DIR/cutover-rollback.txt"
+        docker stop -t 120 "$SRC" >/dev/null
+        docker rm "$SRC" >/dev/null
+        log_ok "old mysql container removed (its volume is kept); cutover data ready in $volume"
         log_info 'next: merge the pull request that pins mysql 9.7 and run Deploy (mode promote), then follow docs/runbooks/mysql-lts-move.md'
     fi
 }
