@@ -58,7 +58,9 @@ c() { docker ps -q --filter "label=com.docker.compose.project=$proj" --filter "l
 - **After step 5, keeping 9.7 writes:** stop the writers, dump 9.7 (`mysqldump --single-transaction --routines --events --triggers --hex-blob`),
   roll back, load the dump into the old server. A 9.7 dump into a 26.x server is the upgrade direction and supported.
 
-## Redis
+## Redis (deferred)
 
-Redis moved from 8.10.1 to 8.10.5 in the same release. AOF files are compatible within the 8.10 line; the data-image guard makes the deploy
-refuse the change until the reviewed pin is in place, which this pull request is. The Redis volume is kept.
+Production Redis stays on `8.10.1`. The pinned toolkit refuses to replace a running stable data container whose image differs
+("stable data image differs; perform an explicit data upgrade first"), so a plain pin change would stop the deploy. Moving to 8.10.5
+(digest `sha256:2a58d422...`, same AOF format within the 8.10 line) needs the same explicit data-upgrade path as MySQL, planned separately
+with a fresh backup. Local Compose already runs 8.10.5.
