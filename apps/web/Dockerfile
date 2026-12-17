@@ -1,5 +1,5 @@
 FROM node:24.24.0-alpine3.25@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS base
-RUN npm install -g pnpm@12.6.0 turbo@2.10.13
+RUN npm install -g pnpm@12.29.0 turbo@2.11.16
 
 FROM base AS pruner
 WORKDIR /app

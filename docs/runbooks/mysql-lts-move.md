@@ -62,8 +62,8 @@ c() { docker ps -q --filter "label=com.docker.compose.project=$proj" --filter "l
 
 ## Redis 8.10.1 to 8.10.5 (separate, after the MySQL move)
 
-Production Redis stays on `8.10.1` in this release. The toolkit refuses to replace a running data container whose image differs, so the
-patch upgrade is its own change: take a fresh pinned backup, change the pin to `redis:8.10.5-alpine@sha256:2a58d42216369bf49c5054fd0c6dd01586c1805f84af3ec93a3bcb88f8d119cd`
-(same AOF format within 8.10), merge, then on the VPS `docker stop -t 60 "$(c redis)" && docker rm "$(c redis)"` (the volume stays) and run **Deploy**,
+The production pin moved from `8.10.1` to `8.10.5` in the dependency upgrade release. The toolkit refuses to replace a running data container whose image differs, so the
+patch upgrade needs an operator step: take a fresh pinned backup, deploy the pin `redis:8.10.5-alpine@sha256:2a58d42216369bf49c5054fd0c6dd01586c1805f84af3ec93a3bcb88f8d119cd`
+(same AOF format within 8.10), then on the VPS `docker stop -t 60 "$(c redis)" && docker rm "$(c redis)"` (the volume stays) and run **Deploy**,
 which creates the new container on the existing AOF volume. Check `redis-cli info server`, `/api/ready`, and the share and calendar keys. Rollback: the same steps with the old pin.
 Local Compose already runs 8.10.5.
