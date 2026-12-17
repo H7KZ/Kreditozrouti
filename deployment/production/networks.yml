@@ -1,10 +1,10 @@
 # ==============================================================================
 # Networks Configuration: Production
-# Description: External network definitions for production environment.
+# Description: External network definitions for the production environment.
 #              public-network is the shared reverse-proxy network Infrastructure's
-#              Traefik owns on the VPS. Private per-datastore nets and the per-repo
-#              monitoring net follow the cross-repo convention (see NAMING.md in
-#              the Infrastructure repo).
+#              Traefik owns on the VPS; observability-network is owned by the shared
+#              observability stack (Infrastructure). Private per-datastore nets follow the
+#              cross-repo convention (see NAMING.md in the Infrastructure repo).
 # ==============================================================================
 
 networks:
@@ -20,8 +20,12 @@ networks:
         name: kreditozrouti-redis-network-prod
         external: true
 
-    # Per-repo scrape network (spans prod + dev app containers and this repo's
-    # own monitoring stack). Not shared with other repos.
-    kreditozrouti-monitoring-network:
-        name: kreditozrouti-monitoring-network
+    # Joined only by containers that expose metrics (api, scraper); the shared Prometheus and Alloy scrape them here.
+    observability-network:
+        name: observability-network
+        external: true
+
+    # Reaches only Traefik, Adminer and RedisInsight, so the /ops UIs are not on public-network. Owned by Infrastructure.
+    kreditozrouti-ops-network:
+        name: kreditozrouti-ops-network
         external: true

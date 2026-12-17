@@ -16,7 +16,7 @@ interface UmamiPayload {
 
 /**
  * Share links (`/s/<id>`) are capabilities: whoever holds the id sees the shared timetable. Every URL
- * sent to Umami or Faro passes through here first, and the monitoring stack's Alloy pipeline redacts
+ * sent to Umami or Faro passes through here first, and the shared stack's Alloy pipeline redacts
  * the same pattern again on the way in.
  */
 const PRIVATE_PATHS: readonly { pattern: RegExp; replacement: string }[] = [{ pattern: /\/s\/[^/]+/, replacement: '/s/[id]' }]
@@ -34,8 +34,8 @@ function isPrivate(url: string): boolean {
 }
 
 /**
- * Loads the Umami tracker first-party: Traefik routes `/stats` on this origin to the monitoring
- * stack's Umami, so no third-party host sees the visitor and ad blockers that list Umami hosts do
+ * Loads the Umami tracker first-party: Traefik routes `/stats` (tracker paths only) on this origin to the shared
+ * observability stack's Umami, so no third-party host sees the visitor and ad blockers that list Umami hosts do
  * not break analytics. Off when no website id is configured.
  */
 function init(): void {

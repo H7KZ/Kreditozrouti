@@ -12,21 +12,12 @@ Immutable releases are the only deployment mode, so there is no "manual first de
 through GitHub Actions. Secret and variable **names** are in [Secrets and config](secrets-and-config.md); never paste
 values into a shell history, a ticket or a commit.
 
-## 0. Choose the ingress mode
+## 0. Prerequisites from Infrastructure
 
-Ingress (Traefik, CrowdSec, the Cloudflare origin firewall) is a role. Exactly one stack may own ports 80/443 on a host.
-
-| Mode           | When                                                                                                 | What you deploy                                                                           |
-| -------------- | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| **Shared**     | The host also runs the [Infrastructure](https://github.com/H7KZ/Infrastructure) repository's Traefik | Nothing for ingress. Deploy Infrastructure's `traefik` stack first, then this repository. |
-| **Standalone** | This repository is the only (or the first) thing on the host                                         | **Deploy Ingress** from this repository, first.                                           |
-
-**Never deploy this repository's ingress on a host where Infrastructure's Traefik runs.** Both bind 80/443 and own
-`public-network`. The ingress hook aborts when it finds another publisher of those ports, but do not rely on it. Moving
-a host from one mode to the other: [Split to own server](split-to-own-server.md).
-
-Apps attach to the external network `public-network` and use the same Traefik labels in both modes, so nothing below the
-ingress step differs.
+Ingress (Traefik, CrowdSec, the Cloudflare origin firewall) and the shared observability stack belong to the
+[Infrastructure](https://github.com/H7KZ/Infrastructure) repository. Deploy its `traefik` stack (creates `public-network`) and its
+`observability` stack (creates `observability-network`, provides `/opt/observability/bin/install-bundle`) before this repository.
+This repository has no ingress of its own.
 
 ## 1. Accounts and DNS (before touching the server)
 
@@ -116,7 +107,7 @@ Mechanics: [Toolkit host guide](https://github.com/H7KZ/Toolkit/tree/main/docs/h
 
 ## 4. GitHub secrets, variables and environments (GitHub)
 
-1. Create the GitHub Environments `production`, `monitoring` and, for standalone mode, `ingress`. The backup and alert
+1. Create the GitHub Environment `production`. The backup and alert
    secrets are repository-scope, set by the Toolkit's `setup-secrets.py`.
 2. Update the connection secrets (`SSH_HOST`, `SSH_PORT`, `SSH_PRIVATE_KEY`, `SSH_HOST_FINGERPRINT`, variable
    `SSH_USER`) to the **new** server.
@@ -130,19 +121,15 @@ A deploy dispatched while the secrets still name the old host deploys to the old
 
 Run each from **Actions**, from the branch you want to ship. Wait for green before the next one.
 
-1. **Ingress**
-    - Standalone: **Deploy Ingress**, `operation=deploy`. It stages the stack as compose project `global`, renders the
-      Traefik config, creates `public-network` and the Traefik/CrowdSec volumes, registers the CrowdSec bouncer and waits
-      for health.
-    - Shared: confirm Infrastructure's Traefik is healthy on the host
-      (`docker ps --filter label=com.docker.compose.project=global`), and skip.
+1. **Infrastructure**: confirm Traefik and the observability stack are healthy on the host
+   (`docker ps --filter label=com.docker.compose.project=global`, `... =observability`).
 2. **Host Sync** (`gh workflow run host-sync.yml`). Deploy runs it too; alone first, it surfaces missing secrets early.
-3. **Deploy Monitoring**, `operation=deploy` (this repository's own stack; it creates `kreditozrouti-monitoring-network`).
+3. **Deploy Observability** (installs this repository's rules and dashboards into the shared stack).
 4. **Deploy** with `operation=deploy`, `mode=reuse` and the `ref` to ship (`mode=existing` with `digests` redeploys an
    earlier release exactly). Modes: [Deploy and release](deploy-and-release.md#modes).
 
 Toolkit creates the missing `kreditozrouti-*` networks and volumes itself during the first deploy of each environment.
-`public-network` comes from the ingress step.
+`public-network` and `observability-network` come from Infrastructure.
 
 Verify on the host (**VPS as deploy**). The toolkit's health gate already probed this host's own Traefik; check it
 directly as well while DNS still points elsewhere:
@@ -151,34 +138,19 @@ directly as well while DNS still points elsewhere:
 docker ps --filter label=com.docker.compose.project=kreditozrouti --format '{{.Names}} {{.Status}}'
 curl -fsS --resolve kreditozrouti.cz:443:127.0.0.1 https://kreditozrouti.cz/api/health
 curl -fsS --resolve kreditozrouti.cz:443:127.0.0.1 https://kreditozrouti.cz/mcp/health
-ls -l ~/kreditozrouti/versions/production/current ~/kreditozrouti/versions/monitoring/current
+ls -l ~/kreditozrouti/versions/production/current
 ```
 
 An empty database is created on first start: the API runs migrations at startup. Continue with the restore in step 7
 before sending users here.
 
-## 6. Harden the host (standalone only)
+## 6. Harden the host
 
-In shared mode Infrastructure owns the Cloudflare origin firewall, log rotation and host maintenance; skip this step.
-In standalone mode this repository does, and the lines are commented out in `deployment/toolkit.conf`:
-
-1. **Local:** in `deployment/toolkit.conf` uncomment `MAINTENANCE_AT`, `RECONCILE_BEFORE` and the
-   `cloudflare-firewall` job lines, set `JOBS=umami-retention cloudflare-firewall`, commit and push; Host Sync installs and enables the
-   units. See [Split to own server](split-to-own-server.md#enable-the-host-wide-singletons).
-2. **VPS as root**, from the checkout (`git pull` first): preview the rules, apply once, install the log rotation:
-
-    ```bash
-    cd /home/deploy/kreditozrouti-checkout && git pull
-    sudo bash deployment/ingress/cloudflare-firewall.sh --dry-run
-    sudo deployment/toolkit job cloudflare-firewall
-    sudo install -m 0644 -o root -g root /home/deploy/kreditozrouti/versions/ingress/current/ingress/logrotate/traefik /etc/logrotate.d/traefik
-    ```
-
-The firewall is re-applied at every boot before containers are reconciled. SSH is not covered by it (only 80/443 are).
+Infrastructure owns the Cloudflare origin firewall, log rotation and host maintenance; nothing to do here.
 
 ## 7. Restore data from B2 (restoring a previous deployment)
 
-Skip this on a first-ever installation. Otherwise restore MySQL, the Umami database and the durable Redis keys using
+Skip this on a first-ever installation. Otherwise restore MySQL and the durable Redis keys using
 [Backups: restore](backups.md#restore). Do it before DNS cutover, with production running but unannounced.
 
 ## 8. Check recovery and schedules (VPS as deploy)
@@ -205,9 +177,8 @@ When moving servers, in this order:
     ```
 
 2. Restore that copy on the new server (step 7, `--tier pinned`).
-3. **Cloudflare:** point the `A` (and `AAAA` if used) records of `kreditozrouti.cz`,
-   `umami.kreditozrouti.cz` and `grafana.kreditozrouti.cz` at the new server. Lower the TTL a day earlier.
-4. Check `https://kreditozrouti.cz/api/health`, `/mcp/health`, a scraper run, Grafana, and that **Backup Verify** is
+3. **Cloudflare:** point the `A` (and `AAAA` if used) record of `kreditozrouti.cz` at the new server. Lower the TTL a day earlier.
+4. Check `https://kreditozrouti.cz/api/health`, `/mcp/health`, a scraper run, Grafana (`grafana.jankominek.com`), and that **Backup Verify** is
    green from GitHub (run it manually, `check=both`).
 
 5. Keep the old server stopped, not deleted, for a week. Then delete it and revoke the old deploy key and any old B2
