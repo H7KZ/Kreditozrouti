@@ -15,8 +15,9 @@
 		"format:check": "prettier --check .",
 		"conventions": "node scripts/check-conventions.mjs --strict --list",
 		"boundaries": "depcruise packages/core apps/web apps/mcp --config .dependency-cruiser.cjs",
-		"verify": "pnpm lint && pnpm conventions && pnpm boundaries && pnpm test && pnpm type-check && pnpm build",
-		"verify:affected": "turbo run lint --affected && pnpm conventions && pnpm boundaries && turbo run test --affected --concurrency=1 && turbo run type-check --affected && turbo run build --affected"
+		"smoke": "node --experimental-import-meta-resolve scripts/smoke-bundles.mjs",
+		"verify": "pnpm lint && pnpm conventions && pnpm boundaries && pnpm test && pnpm type-check && pnpm build && pnpm smoke",
+		"verify:affected": "turbo run lint --affected && pnpm conventions && pnpm boundaries && turbo run test --affected --concurrency=1 && turbo run type-check --affected && turbo run build --affected && pnpm smoke"
 	},
 	"devDependencies": {
 		"@eslint/js": "catalog:",
