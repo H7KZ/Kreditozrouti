@@ -140,9 +140,9 @@ This repository follows the shared [repository standard](https://github.com/H7KZ
 deploys through its pinned toolkit; read [deployment/AGENTS.md](deployment/AGENTS.md) before touching `deployment/` or
 `.github/workflows/`.
 
-Runbooks for each task (deploy, rollback, fresh server, secrets, dependency updates, troubleshooting, ingress) are
+Runbooks for each task (deploy, rollback, fresh server, secrets, dependency updates, troubleshooting, the MySQL LTS move) are
 indexed in [docs/runbooks](docs/runbooks/README.md).
 
 Invariants: release complete environments through toolkit snapshots; manual targets accept any source ref; there is no
-deployed development environment (production, monitoring and ingress only); preserve retained recovery images; toolkit owns repository-wide locks. This repository's own
-ingress (`deployment/ingress`) is for standalone servers only: never deploy it on a host where Infrastructure's Traefik runs.
+deployed development environment (the toolkit target is `production` only); preserve retained recovery images; toolkit owns repository-wide locks. Ingress (Traefik) and the
+observability stack (Prometheus, Loki, Alloy, Grafana, Umami) belong to the Infrastructure repository; this repository ships its rules and dashboards from `deployment/observability`.

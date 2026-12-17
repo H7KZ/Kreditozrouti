@@ -74,7 +74,7 @@ delete+recreate units+slots -> link study plans -> `redis.publish('course:update
 
 **Studolog ratings** go through `GET /courses/:ident/studolog` so `API_STUDOLOG_KEY` never reaches the browser. On upstream failure answer an uncached 429, not a 5xx, so a Studolog outage never breaks a course row or our availability alerts. Read on demand; never sync ratings into MySQL (their terms forbid bulk downloading).
 
-**Metrics are a contract with deployment/monitoring.** `http_server_request_duration_seconds`, `bullmq_job_count`,
+**Metrics are a contract with deployment/observability.** `http_server_request_duration_seconds`, `bullmq_job_count`,
 `worker_*` and `app_build_info` are queried by promtool-tested rules and dashboards, and the Ohlidame stack uses the same
 names. Per-consumer partner traffic uses the separate `api_consumer_requests_total` counter, never extra labels on the contract metrics. Everything is in-process (nothing mirrored through Redis); `bullmq_job_count` is reported by the api only, so
 scraper replicas never double it. Labels stay bounded: never a course, plan or share id.

@@ -1,7 +1,10 @@
 ---
-status: accepted
+status: accepted, ingress modes superseded by ADR 0007
 date: 2026-10-22
 ---
+
+> The standalone ingress described below was never needed and has been deleted; Infrastructure's Traefik is the only ingress.
+> See [ADR 0007](0007-shared-observability-stack.md).
 
 # This repository follows the shared repository standard and can run its own ingress
 
@@ -15,7 +18,7 @@ current by Dependabot, least-privilege permissions, and the runbook set in [docs
 
 Until now this repository only worked on a host where Infrastructure had already deployed Traefik and created
 `public-network`. A repository must deploy to a clean server from its own checkout, so it now ships
-[`deployment/ingress/`](../../deployment/ingress/): the same Traefik, docker-socket-proxy and CrowdSec stack
+`deployment/ingress/` (since deleted): the same Traefik, docker-socket-proxy and CrowdSec stack
 (compose project `global`, network `public-network`, same Traefik label contract), released through a fourth toolkit
 target `ingress` by the **Deploy Ingress** workflow. Two modes:
 
@@ -35,7 +38,7 @@ Apps never change between modes, because both name the network `public-network` 
   if no ingress has run yet. No runbook step creates a network or volume by hand.
 - Host-wide singletons (`MAINTENANCE_AT`, the Cloudflare origin firewall as `RECONCILE_BEFORE`) belong to exactly one
   repository per host. They stay commented out in `deployment/toolkit.conf` here and are enabled only on a
-  standalone server ([split to own server](../runbooks/split-to-own-server.md)).
+  standalone server (no longer applicable, see ADR 0007).
 - The ingress copy can drift from Infrastructure's. Infrastructure's `traefik/` stays the canonical source; port
   changes deliberately in both places.
 - Toolkit 0.11 has no `ingress` lock environment, so the `ingress` target (and its firewall job) uses the lock environment

@@ -64,13 +64,10 @@ updates:
         update-types: ['version-update:semver-major']
 
   # Third-party images in the compose files. Images whose tag is a ${VAR} (the app images built here) are not
-  # resolvable and are skipped. Check Traefik, CrowdSec, the socket proxy and Umami (migrates its database on
-  # start) before keeping their bumps.
+  # resolvable and are skipped. Adminer and RedisInsight sit behind /ops basicAuth; check both open before keeping a bump.
   - package-ecosystem: docker-compose
     directories:
       - '/'
-      - '/deployment/ingress'
-      - '/deployment/monitoring'
       - '/deployment/production'
     multi-ecosystem-group: all-dependencies
     patterns: ['*']
@@ -83,5 +80,3 @@ updates:
       # docs/runbooks/dependency-updates.md and rollback-and-recovery.md.
       - dependency-name: mysql
       - dependency-name: redis
-      # postgres backs Umami (deployment/monitoring); a major cannot read the old data directory.
-      - dependency-name: postgres

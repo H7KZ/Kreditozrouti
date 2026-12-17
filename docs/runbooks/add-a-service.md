@@ -14,23 +14,22 @@ Traefik discovering services by Docker labels on the external `public-network`. 
 | MCP     | Node, non-root            | 3000          | `GET /health`                    | `apps/mcp/Dockerfile`     |
 
 Dockerfiles are multi-stage: prune the Turbo workspace, install with the frozen pnpm lockfile, build, copy the output into
-a runner image. The API runs database migrations at startup. The scraper serves `/metrics` only inside the monitoring
+a runner image. The API runs database migrations at startup. The scraper serves `/metrics` only inside the observability
 network and has no public route.
 
 Networks and volumes (all external to Compose, declared in `deployment/production/networks.yml` / `volumes.yml`):
 
-| Resource                                     | Used by                                                  | Created by                                |
-| -------------------------------------------- | -------------------------------------------------------- | ----------------------------------------- |
-| `public-network`                             | Traefik, web, API, MCP, public monitoring routes         | The ingress stack (see below)             |
-| `kreditozrouti-mysql-network-prod`           | MySQL, API, MCP, phpMyAdmin                              | Toolkit, on first deploy                  |
-| `kreditozrouti-redis-network-prod`           | Redis, API, scraper                                      | Toolkit, on first deploy                  |
-| `kreditozrouti-monitoring-network`           | API, scraper, Alloy                                      | Toolkit, on first deploy                  |
-| `kreditozrouti-mysql-volume-prod`, `-redis-` | Persistent data                                          | Toolkit, on first deploy                  |
-| `kreditozrouti-*-volume` (monitoring)        | Prometheus, Loki, Grafana, Alloy, Alertmanager, Umami DB | Toolkit, on first deploy                  |
-| `traefik-logs-volume`                        | Access log read by Alloy                                 | The ingress stack, or the monitoring hook |
+| Resource                                                                 | Used by                                              | Created by                                                      |
+| ------------------------------------------------------------------------ | ---------------------------------------------------- | --------------------------------------------------------------- |
+| `public-network`                                                         | Traefik, web, API, MCP                               | Infrastructure's Traefik                                        |
+| `kreditozrouti-ops-network`                                              | Traefik, Adminer, RedisInsight                       | Infrastructure                                                  |
+| `kreditozrouti-mysql-network-prod`                                       | MySQL, API, MCP, Adminer                             | Toolkit, on first deploy                                        |
+| `kreditozrouti-redis-network-prod`                                       | Redis, API, scraper, RedisInsight                    | Toolkit, on first deploy                                        |
+| `observability-network`                                                  | API, scraper, and the shared Prometheus, Loki, Alloy | The shared observability stack                                  |
+| `kreditozrouti-mysql-lts-volume-prod`, `kreditozrouti-redis-volume-prod` | Persistent data                                      | Toolkit, on first deploy (MySQL: [LTS move](mysql-lts-move.md)) |
 
-Toolkit creates missing `kreditozrouti-*` networks and volumes itself, so none are created by hand. `public-network` is
-owned by whichever ingress runs on the host: [Fresh server](fresh-server.md#0-choose-the-ingress-mode). Redis uses
+Toolkit creates missing `kreditozrouti-*` networks and volumes itself, so none are created by hand. `public-network` and
+`observability-network` are owned by the Infrastructure repository. Redis uses
 append-only persistence and `noeviction`; retain its volume when redeploying.
 
 ## Add a service
@@ -58,17 +57,16 @@ append-only persistence and `noeviction`; retain its volume when redeploying.
         - 'traefik.http.services.kreditozrouti-<name>-${PROJECT}.loadbalancer.server.port=<port>'
     ```
 
-    Router names must match `kreditozrouti-(api|web|mcp)-<suffix>` for Alloy to select the service's metrics and access
-    logs; changing the pattern needs a matching change in `deployment/monitoring/alloy/config.alloy`. Add the route to the
+    Router names must match `kreditozrouti-(api|web|mcp)-<suffix>` for the shared Alloy to select the service's metrics and access
+    logs; changing the pattern needs a matching change in Infrastructure's Alloy configuration. Add the route to the
     health URLs in `package-release.py` if it is user-facing, and to [DNS and HTTPS](../setup/DNS.md).
 
 5. **Data.** Give a stateful service its own `kreditozrouti-<engine>-network-prod` network and
    `kreditozrouti-<engine>-volume-prod` volume in `networks.yml`/`volumes.yml`, and add a component
    to `deployment/backup/components.sh` ([Backups](backups.md)). A major-version change of a data image needs a reviewed
    migration ([Rollback and recovery](rollback-and-recovery.md#database-image-or-volume-problems)).
-6. **Monitoring.** To expose metrics join `kreditozrouti-monitoring-network` and set `prometheus.io/scrape=true` and
-   `prometheus.io/port=<port>` labels. Alloy keeps only the `kreditozrouti` and
-   `kreditozrouti-monitoring` Compose projects; see [Monitoring](../architecture/MONITORING.md).
+6. **Monitoring.** To expose metrics join `observability-network` and set `prometheus.io/scrape=true` and
+   `prometheus.io/port=<port>` labels; rules and dashboards go in `deployment/observability`. See [Monitoring](../architecture/MONITORING.md).
 7. **Verify.** `docker compose config` on every changed Compose file with dummy variables, `bash deployment/toolkit verify`,
    then run it locally (`make up`), **Deploy** and check the route.
 
@@ -86,36 +84,26 @@ Copy `deployment/production/` to `deployment/<environment>/` (files `networks.ym
 `docker-compose.<environment>.yml`), give it its own `PROJECT`, network and volume suffixes and Compose project name, then
 register it: `RELEASE_TARGETS` in `deployment/toolkit.conf`; the allowed environments in `deployment/resolve-release.py`,
 `deployment/package-release.py` (plus its Compose project name) and `deployment/render-env.sh`; the `Validate` and SSH
-regular expressions in `_deploy.yml` and `rollback.yml`; the `environment` choice of `rollback.yml`; and an `environment`
+regular expressions (today `^production$`) in `_deploy.yml` and `rollback.yml`; the `environment` choice of `rollback.yml`; and an `environment`
 input in `deploy.yml`, which today deploys only `production`. Create the GitHub Environment and run
 `sudo deployment/toolkit install --deploy-user deploy` on the VPS to refresh the control copy.
 
-## phpMyAdmin
+## Database and Redis UIs
 
-**Production** never exposes it: no route, loopback `127.0.0.1:48080` only, stopped under Compose profile `admin`. Start it
-from the current snapshot with the Compose files listed in its `.toolkit-release.json`:
-
-```bash
-# VPS as deploy
-cd ~/kreditozrouti/versions/production/current
-docker compose -p kreditozrouti --env-file .env \
-  -f production/networks.yml -f production/volumes.yml \
-  -f production/docker-compose.production.yml --profile admin up -d phpmyadmin
-# local
-ssh -L 48080:127.0.0.1:48080 deploy@<host>        # then open http://localhost:48080
-# VPS as deploy, when finished
-docker compose -p kreditozrouti --env-file .env -f production/networks.yml -f production/volumes.yml \
-  -f production/docker-compose.production.yml --profile admin stop phpmyadmin
-```
-
-Never publish the MySQL root credentials.
+Adminer is `https://<domain>/ops/db` and RedisInsight `https://<domain>/ops/redis`, both in the production Compose project.
+Each route passes three gates: Cloudflare Access on `<domain>/ops`, a Traefik basicAuth built from the `OPS_BASIC_AUTH`
+secret ([Secrets and config](secrets-and-config.md)), then the data store's own login (Adminer: MySQL user and password;
+RedisInsight has no login of its own, so add `redis:6379` and the Redis password after each restart).
+Adminer offers exactly one server, this project's `mysql` (the `login-servers` plugin in the Compose `configs`), and both
+containers sit only on `kreditozrouti-ops-network` (Traefik and these two UIs) plus their own data network, never `public-network`, so they cannot reach anything else. Never publish the
+MySQL root credentials. Never add an `/ops` router without the basicAuth middleware.
 
 ## Local Compose
 
 The root [`docker-compose.local.yml`](../../docker-compose.local.yml) is developer-only and has its own pinned Traefik.
 `make dev` starts only MySQL and Redis and runs the watchers on the host; `make up` builds and starts the four services
 behind local Traefik (`/` web, `/api` API, `/mcp` MCP; dashboard at `http://localhost:8080/dashboard/`); `make admin` adds
-phpMyAdmin. It has no monitoring services and nothing here changes it.
+Adminer on `127.0.0.1:48080`. It has no observability services and nothing here changes it.
 
 ## Verify
 

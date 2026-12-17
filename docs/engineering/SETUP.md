@@ -16,7 +16,7 @@ make dev
 
 Set local values in `.env` before starting the services. The template lists all available variables. `make dev` starts only MySQL and Redis in Docker, then runs the API, web app, scraper, MCP server, and shared-package watchers on the host through Turbo. The API runs database migrations and seeds on startup.
 
-For a full containerized stack behind local Traefik, use `make up` instead of `make dev`. It builds and starts the API, web, scraper, MCP, MySQL, Redis, and Traefik. `make admin` starts phpMyAdmin when needed; it is stopped by default.
+For a full containerized stack behind local Traefik, use `make up` instead of `make dev`. It builds and starts the API, web, scraper, MCP, MySQL, Redis, and Traefik. `make admin` starts Adminer when needed; it is stopped by default.
 
 | Service           | Host-based `make dev`                     | Full Compose `make up`                    |
 | ----------------- | ----------------------------------------- | ----------------------------------------- |
@@ -24,7 +24,7 @@ For a full containerized stack behind local Traefik, use `make up` instead of `m
 | API               | http://localhost:40080                    | http://localhost/api                      |
 | MCP               | http://localhost:3000/mcp                 | http://localhost/mcp                      |
 | Traefik dashboard | -                                         | http://localhost:8080/dashboard/          |
-| phpMyAdmin        | http://localhost:48080 after `make admin` | http://localhost:48080 after `make admin` |
+| Adminer           | http://localhost:48080 after `make admin` | http://localhost:48080 after `make admin` |
 | MySQL             | `localhost:43306` (`MYSQL_HOST_PORT`)     | `localhost:43306` (`MYSQL_HOST_PORT`)     |
 | Redis             | `localhost:46379` (`REDIS_HOST_PORT`)     | `localhost:46379` (`REDIS_HOST_PORT`)     |
 

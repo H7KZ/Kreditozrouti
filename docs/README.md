@@ -22,5 +22,6 @@ This folder holds developer references and setup guides. Published student help 
 - [ADR 0004](adr/0004-public-api-is-partner-only-behind-hard-gates.md) - partner-only API and launch gates
 - [ADR 0005](adr/0005-browser-origins-are-bound-per-api-key.md) - browser origins bound per API key
 - [ADR 0006](adr/0006-repository-standard-and-ingress-modes.md) - repository standard and the two ingress modes
+- [ADR 0007](adr/0007-shared-observability-stack.md) - one shared observability stack; this repository ships a bundle
 - [Agent-instruction research](dev/research/agent-instructions.md) - why `AGENTS.md` is the shared source
 - [Umami research](dev/research/umami-custom-events.md) and [marketing plan](archive/MARKETING.md) - dated background material; check current code and vendor docs before acting on it

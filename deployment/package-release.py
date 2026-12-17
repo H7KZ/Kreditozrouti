@@ -23,7 +23,7 @@ def main():
     slug = repository.split("/")[-1].lower()
     require(repository.lower() in ("h7kz/ohlidame", "h7kz/kreditozrouti"), "unexpected repository")
     target = os.environ["TARGET_ENVIRONMENT"]
-    require(target in ("production", "monitoring", "ingress"), "invalid environment")
+    require(target == "production", "invalid environment")
     commit = os.environ["SOURCE_COMMIT"]
     require(re.fullmatch(r"[a-f0-9]{40}", commit), "source_commit must be a full SHA")
     run, attempt = os.environ["GITHUB_RUN_ID"], os.environ["GITHUB_RUN_ATTEMPT"]
@@ -36,33 +36,29 @@ def main():
     require(len(versions) == 1, "invalid toolkit version pin")
     require(tuple(map(int, versions[0].split("."))) >= (0, 8, 1), "snapshot API requires toolkit >=0.8.1; await reviewed repin")
     app_services = ["api", "web", "scraper"] + (["mcp"] if slug == "kreditozrouti" else [])
-    services = [] if target in ("monitoring", "ingress") else app_services
+    services = app_services
     prefix = repository.lower()
     images, variables = {}, {}
-    if target not in ("monitoring", "ingress"):
-        variables.update(IMAGE_REGISTRY="ghcr.io", IMAGE_PREFIX=prefix)
-        for service in services:
-            key = service.upper().replace("-", "_")
-            digest = os.environ.get(key + "_DIGEST", "")
-            require(re.fullmatch(r"sha256:[a-f0-9]{64}", digest), f"complete release requires {service} digest")
-            # The tag is for people (`docker ps`); Docker resolves the digest.
-            images[service] = f"ghcr.io/{prefix}/{service}:{version}@{digest}"
-            # Existing Compose files concatenate the reference suffix to repository/service.
-            variables[key + "_IMAGE_REFERENCE"] = f":{version}@{digest}"
-            variables[key + "_IMAGE_TAG"] = version
-        domain = os.environ["APP_DOMAIN"]
-        require(re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?", domain), "DOMAIN must be a hostname")
-        health = [f"https://{domain}/", f"https://{domain}/api/health"]
-        if slug == "kreditozrouti":
-            health.append(f"https://{domain}/mcp/health")
-    else:
-        # Monitoring and ingress readiness is checked on the host by the post-deploy hook.
-        health = []
-    project = "global" if target == "ingress" else slug + ("-monitoring" if target == "monitoring" else "")
+    variables.update(IMAGE_REGISTRY="ghcr.io", IMAGE_PREFIX=prefix)
+    for service in services:
+        key = service.upper().replace("-", "_")
+        digest = os.environ.get(key + "_DIGEST", "")
+        require(re.fullmatch(r"sha256:[a-f0-9]{64}", digest), f"complete release requires {service} digest")
+        # The tag is for people (`docker ps`); Docker resolves the digest.
+        images[service] = f"ghcr.io/{prefix}/{service}:{version}@{digest}"
+        # Existing Compose files concatenate the reference suffix to repository/service.
+        variables[key + "_IMAGE_REFERENCE"] = f":{version}@{digest}"
+        variables[key + "_IMAGE_TAG"] = version
+    domain = os.environ["APP_DOMAIN"]
+    require(re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?", domain), "DOMAIN must be a hostname")
+    health = [f"https://{domain}/", f"https://{domain}/api/health"]
+    if slug == "kreditozrouti":
+        health.append(f"https://{domain}/mcp/health")
+    project = slug
     manifest = {
         "schema_version": 1,
         "repository": slug,
-        "environment": "infrastructure" if target == "ingress" else target,
+        "environment": target,
         # A rerun attempt of the same workflow run gets its own snapshot.
         "release_id": version if attempt == "1" else f"{version}.{attempt}",
         "source_commit": commit,
@@ -72,10 +68,6 @@ def main():
         "health_urls": health,
         "environment_variables": variables,
     }
-    if target == "monitoring":
-        manifest.update(runtime_directories=["monitoring/.secrets"], prepare_script="monitoring/prepare.sh", post_deploy_script="monitoring/post-deploy.sh")
-    if target == "ingress":
-        manifest.update(runtime_directories=["ingress/.rendered"], prepare_script="ingress/prepare.sh", post_deploy_script="ingress/post-deploy.sh")
     # Only the selected Compose model and its support files enter the archive.
     members = [source / "toolkit.lock"]
     members += [source / target] + sorted((source / target).rglob("*"))
