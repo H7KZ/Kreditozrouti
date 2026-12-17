@@ -99,7 +99,7 @@ the production Redis network and copy just the durable keys with `MIGRATE`, whic
 ```bash
 # VPS as deploy, in the directory holding dump.rdb
 docker run -d --name scratch-redis --network kreditozrouti-redis-network-prod -v "$PWD:/data" \
-  redis:8.10.1-alpine redis-server --appendonly no --dir /data --dbfilename dump.rdb
+  redis:8.10.5-alpine redis-server --appendonly no --dir /data --dbfilename dump.rdb
 read -rs REDIS_PASSWORD && export REDIS_PASSWORD
 for pattern in 'share:*' 'ical:*'; do
   docker exec scratch-redis redis-cli --scan --pattern "$pattern" |

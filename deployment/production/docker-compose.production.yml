@@ -421,7 +421,7 @@ services:
     # network only, never public-network, so a compromised public container cannot reach it around Traefik's auth.
     # ============================================================================
     adminer:
-        image: adminer:6.3.2@sha256:7e01ddfd77ca57837ec81acc49baa9fb5df40450c6c911bd6e7679585958f4a1
+        image: adminer:6.3.2@sha256:0880577b7461faa752da5b2387c208ff9fa4ce07e797c489d3ad87810ba0f2bd
         restart: unless-stopped
 
         depends_on:
@@ -552,7 +552,7 @@ services:
     redis:
         # Pinned to major 8. The AOF file in the named volume survives restarts, so an unnoticed
         # major bump from a floating tag would be a persistence format change nobody reviewed.
-        image: redis:8.10.1-alpine@sha256:ef216d85ec44f4fdf7c0e6df2d1757a4734ed32fbb278cabd3181b5a27353b79
+        image: redis:8.10.5-alpine@sha256:2a58d42216369bf49c5054fd0c6dd01586c1805f84af3ec93a3bcb88f8d119cd
         restart: unless-stopped
 
         command:
