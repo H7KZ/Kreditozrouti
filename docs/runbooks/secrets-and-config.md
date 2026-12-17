@@ -4,7 +4,7 @@ Use this to find where a setting lives, to set up a new GitHub Environment, or t
 commit or paste values. `.github/workflows/_deploy.yml` (the `Build private incoming packet` step) is the exact mapping from
 GitHub to the application; `deployment/render-env.sh` turns it into the dotenv a release carries.
 
-GitHub Environments: `production`, `monitoring`, `ingress`. A repository-level secret is visible to every
+GitHub Environment: `production`. A repository-level secret is visible to every
 environment; an environment-level one overrides it. Use repository level for the connection, backup and alert secrets and
 environment level for everything else.
 
@@ -20,16 +20,17 @@ environment level for everything else.
 
 ## Application (`production`)
 
-| Name                                                                                 | Kind             | What                                                                                          |
-| ------------------------------------------------------------------------------------ | ---------------- | --------------------------------------------------------------------------------------------- |
-| `PROJECT`                                                                            | variable         | Route suffix of the Traefik routers (`prod`). Must not collide with another stack on the host |
-| `DOMAIN`                                                                             | variable         | Public host (`kreditozrouti.cz`). Also used for the health checks                             |
-| `MYSQL_USER`, `MYSQL_DATABASE`, `MYSQL_PASSWORD`, `MYSQL_ROOT_PASSWORD`, `MYSQL_URI` | secrets          | MySQL setup and the application connection string. `MYSQL_URI` must match the others          |
-| `REDIS_PASSWORD`, `REDIS_URI`                                                        | secrets          | Redis password and connection string                                                          |
-| `API_SESSION_SECRET`, `API_COMMAND_TOKEN`, `MCP_JWT_SECRET`                          | secrets          | Application authentication. Rotating them logs users out / invalidates tokens                 |
-| `GOOGLE_USER`, `GOOGLE_APP_PASSWORD`                                                 | secrets          | Optional Gmail SMTP. [Setup](../setup/GMAIL.md)                                               |
-| `API_STUDOLOG_KEY`                                                                   | secret           | Optional Studolog partner key, server-side only. Empty hides the course ratings               |
-| `UMAMI_WEBSITE_ID`, `UMAMI_SRC`                                                      | secret, variable | Optional web analytics, baked into the web container's runtime config                         |
+| Name                                                                                 | Kind             | What                                                                                                                                                                                                                                                                    |
+| ------------------------------------------------------------------------------------ | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PROJECT`                                                                            | variable         | Route suffix of the Traefik routers (`prod`). Must not collide with another stack on the host                                                                                                                                                                           |
+| `DOMAIN`                                                                             | variable         | Public host (`kreditozrouti.cz`). Also used for the health checks                                                                                                                                                                                                       |
+| `MYSQL_USER`, `MYSQL_DATABASE`, `MYSQL_PASSWORD`, `MYSQL_ROOT_PASSWORD`, `MYSQL_URI` | secrets          | MySQL setup and the application connection string. `MYSQL_URI` must match the others                                                                                                                                                                                    |
+| `REDIS_PASSWORD`, `REDIS_URI`                                                        | secrets          | Redis password and connection string                                                                                                                                                                                                                                    |
+| `API_SESSION_SECRET`, `API_COMMAND_TOKEN`, `MCP_JWT_SECRET`                          | secrets          | Application authentication. Rotating them logs users out / invalidates tokens                                                                                                                                                                                           |
+| `GOOGLE_USER`, `GOOGLE_APP_PASSWORD`                                                 | secrets          | Optional Gmail SMTP. [Setup](../setup/GMAIL.md)                                                                                                                                                                                                                         |
+| `API_STUDOLOG_KEY`                                                                   | secret           | Optional Studolog partner key, server-side only. Empty hides the course ratings                                                                                                                                                                                         |
+| `UMAMI_WEBSITE_ID`, `UMAMI_SRC`                                                      | secret, variable | Optional web analytics, baked into the web container's runtime config. `UMAMI_SRC` is the same-origin tracker path (`/stats/stats.js`); the website lives in the shared Umami at `umami.jankominek.com`                                                                 |
+| `OPS_BASIC_AUTH`                                                                     | secret           | Required. htpasswd line(s) (`htpasswd -nbB user password`, comma separated for several users) for the Traefik basicAuth in front of `/ops/db` (Adminer) and `/ops/redis` (RedisInsight). Cloudflare Access on `kreditozrouti.cz/ops` is the first gate, this the second |
 
 Generate secrets with `openssl rand -base64 32`. Dotenv values are written literally (single-quoted): `$`, `#` and
 backticks are fine, but a single quote, a control character or a trailing backslash in a value fails the deploy without
@@ -38,30 +39,10 @@ printing it.
 Settings that must survive a restore unchanged: `MYSQL_*` only matter for the new empty database being created, and a
 restore loads the dump over it, so new values are fine as long as `MYSQL_URI` matches. `REDIS_PASSWORD` can change freely.
 
-## Monitoring (`monitoring`)
+## Observability
 
-Read by `_deploy.yml` when `environment=monitoring` (`deploy-monitoring.yml`). The values sit at repository scope today (the
-Environment `monitoring` exists and is empty); an Environment value would win. This repository's set is its own, so the
-repositories on a host stay independent.
-
-| Name                                                             | Kind    | What                                                                                          |
-| ---------------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------- |
-| `GRAFANA_ADMIN_USER` (default `admin`), `GRAFANA_ADMIN_PASSWORD` | secrets | Grafana administrator                                                                         |
-| `DISCORD_WEBHOOK_URL`                                            | secret  | Alertmanager notifications; written to a private file, not env                                |
-| `HEALTHCHECKS_PING_URL`                                          | secret  | Watchdog heartbeat (`kreditozrouti-monitoring` check) that proves the alert pipeline is alive |
-| `UMAMI_DB_NAME`, `UMAMI_DB_USER`, `UMAMI_DB_PASSWORD`            | secrets | Umami's PostgreSQL database. Changing them on an existing volume does not rename the database |
-| `UMAMI_APP_SECRET`                                               | secret  | Umami hashing salt; also seeds Grafana's read-only database role                              |
-
-## Ingress (`ingress`, standalone servers only)
-
-| Name                            | Kind     | What                                                                             |
-| ------------------------------- | -------- | -------------------------------------------------------------------------------- |
-| `TRAEFIK_DOMAIN`                | variable | Hostname of the Traefik dashboard, e.g. `traefik.kreditozrouti.cz`               |
-| `ACME_EMAIL`                    | variable | Let's Encrypt contact                                                            |
-| `TRAEFIK_DASHBOARD_ALLOWED_IPS` | variable | Your real client IP or VPN CIDR(s). Fails closed (nobody gets in) when wrong     |
-| `TRAEFIK_HTPASSWD`              | secret   | Full `user:$2y$...` bcrypt line (`htpasswd -nbB`) for the dashboard              |
-| `CF_DNS_API_TOKEN`              | secret   | Cloudflare token scoped to `Zone:DNS:Edit` on the zone, for the DNS-01 challenge |
-| `CROWDSEC_ENROLL_KEY`           | secret   | Optional enrolment key for app.crowdsec.net                                      |
+No secrets here: Grafana, Umami, Alertmanager and the Discord webhooks belong to the Infrastructure repository. **Deploy Observability**
+uses only the connection secrets above and, optionally, `ALERT_DISCORD_WEBHOOK_URL`.
 
 ## Backups and alerts (repository level)
 
@@ -83,14 +64,14 @@ Host Sync renders the writer key, the age recipient, `HC_PING_KEY` and `ALERT_DI
 ## Recovery kit (offline)
 
 Keep outside GitHub and the VPS: the age identity, B2 admin/writer/reader keys, Healthchecks keys, Cloudflare token, the
-current values of `MYSQL_ROOT_PASSWORD`, `API_SESSION_SECRET`, `API_COMMAND_TOKEN`, `MCP_JWT_SECRET`, and a copy of the
-`TRAEFIK_HTPASSWD` source password.
+current values of `MYSQL_ROOT_PASSWORD`, `API_SESSION_SECRET`, `API_COMMAND_TOKEN`, `MCP_JWT_SECRET`, and the
+`OPS_BASIC_AUTH` source password.
 
 ## Rotating a secret
 
 1. Change it in GitHub (environment level wins over repository level). Backup and alert values: edit the Toolkit's
    `scripts/.setup-secrets.env`, rerun `setup-secrets.py --apply`, then **Host Sync**.
-2. Dispatch **Deploy** (or **Deploy Monitoring** / **Deploy Ingress**) for that environment. Rollback restores the
+2. Dispatch **Deploy** for that environment. Rollback restores the
    _saved_ values, so it never picks up a rotation.
 3. SSH keys: add the new public key to the deploy user first, switch `SSH_PRIVATE_KEY`, then remove the old key.
 

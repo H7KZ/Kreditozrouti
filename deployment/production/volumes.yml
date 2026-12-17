@@ -5,8 +5,9 @@
 # ==============================================================================
 
 volumes:
-    kreditozrouti-mysql-volume-prod:
-        name: kreditozrouti-mysql-volume-prod
+    # MySQL 9.7 LTS data directory, created and filled by deployment/production/mysql-lts-move.sh before the pin deploys.
+    kreditozrouti-mysql-lts-volume-prod:
+        name: kreditozrouti-mysql-lts-volume-prod
         external: true
 
     kreditozrouti-redis-volume-prod:

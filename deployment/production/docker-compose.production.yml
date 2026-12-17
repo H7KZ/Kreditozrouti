@@ -8,7 +8,8 @@
 #   - scraper: Background scraper workers
 #   - mysql: Database server
 #   - redis: Cache and queue server
-#   - phpmyadmin: Database management UI
+#   - adminer: Database UI at /ops/db (Traefik basicAuth + Cloudflare Access)
+#   - redisinsight: Redis UI at /ops/redis (Traefik basicAuth + Cloudflare Access)
 #
 # Required Environment Variables:
 #   - IMAGE_REGISTRY, IMAGE_PREFIX: Container image registry config
@@ -18,6 +19,7 @@
 #   - MYSQL_*: Database credentials
 #   - REDIS_*: Cache credentials
 #   - API_*: API configuration
+#   - OPS_BASIC_AUTH: htpasswd line(s) for the /ops routers
 #
 # Image Pinning Policy:
 #   Third-party images are pinned to a major tag, never `latest`. Every deploy runs
@@ -61,7 +63,7 @@ services:
             - public-network
             - kreditozrouti-mysql-network-prod
             - kreditozrouti-redis-network-prod
-            - kreditozrouti-monitoring-network
+            - observability-network
 
         labels:
             # Traefik Configuration
@@ -77,7 +79,7 @@ services:
             - 'traefik.http.middlewares.kreditozrouti-api-${PROJECT}-stripprefix.stripprefix.prefixes=/api'
             - "traefik.http.middlewares.kreditozrouti-api-${PROJECT}-redirect-www.redirectregex.regex=^https://www\\.(.*)"
             - 'traefik.http.middlewares.kreditozrouti-api-${PROJECT}-redirect-www.redirectregex.replacement=https://$${1}'
-            # Scraped by the host's shared Alloy (Infrastructure monitoring/) over kreditozrouti-monitoring-network. Only scrape + port:
+            # Scraped by the shared observability stack (Infrastructure) over observability-network. Only scrape + port:
             # project/env/service/instance labels come from compose metadata.
             - 'prometheus.io/scrape=true'
             - 'prometheus.io/port=80'
@@ -143,7 +145,7 @@ services:
             - INSIS_RATE_LIMIT_MAX_WAIT_MS=${INSIS_RATE_LIMIT_MAX_WAIT_MS:-30000}
         networks:
             - kreditozrouti-redis-network-prod
-            - kreditozrouti-monitoring-network
+            - observability-network
 
         # Each replica serves its own /metrics (apps/scraper/src/metrics.ts) and is scraped per container.
         labels:
@@ -212,6 +214,26 @@ services:
             - 'traefik.http.routers.kreditozrouti-web-${PROJECT}.middlewares=kreditozrouti-web-${PROJECT}-redirect-www'
             - "traefik.http.middlewares.kreditozrouti-web-${PROJECT}-redirect-www.redirectregex.regex=^https://www\\.(.*)"
             - 'traefik.http.middlewares.kreditozrouti-web-${PROJECT}-redirect-www.redirectregex.replacement=https://$${1}'
+            # Same-origin analytics and browser telemetry, served by the shared stack (Infrastructure): ONLY the Umami tracker
+            # script and its collection endpoints and the Faro collector are routed. The Umami UI is never reachable from this
+            # host; it lives on umami.jankominek.com behind Cloudflare Access. `umami` and `faro` are the Traefik service names
+            # Infrastructure's observability stack publishes (docs/architecture/MONITORING.md).
+            - 'traefik.http.routers.kreditozrouti-stats-${PROJECT}.priority=210'
+            - 'traefik.http.routers.kreditozrouti-stats-${PROJECT}.rule=Host(`${DOMAIN}`) && (Path(`/stats/stats.js`) || Path(`/stats/script.js`) || Path(`/stats/api/send`) || Path(`/stats/api/batch`))'
+            - 'traefik.http.routers.kreditozrouti-stats-${PROJECT}.entrypoints=websecure'
+            - 'traefik.http.routers.kreditozrouti-stats-${PROJECT}.tls=true'
+            - 'traefik.http.routers.kreditozrouti-stats-${PROJECT}.tls.certresolver=letsencrypt'
+            - 'traefik.http.routers.kreditozrouti-stats-${PROJECT}.service=umami@docker'
+            - 'traefik.http.routers.kreditozrouti-stats-${PROJECT}.middlewares=kreditozrouti-stats-${PROJECT}-strip'
+            - 'traefik.http.middlewares.kreditozrouti-stats-${PROJECT}-strip.stripprefix.prefixes=/stats'
+            - 'traefik.http.routers.kreditozrouti-faro-${PROJECT}.priority=210'
+            - 'traefik.http.routers.kreditozrouti-faro-${PROJECT}.rule=Host(`${DOMAIN}`) && Path(`/faro/collect`)'
+            - 'traefik.http.routers.kreditozrouti-faro-${PROJECT}.entrypoints=websecure'
+            - 'traefik.http.routers.kreditozrouti-faro-${PROJECT}.tls=true'
+            - 'traefik.http.routers.kreditozrouti-faro-${PROJECT}.tls.certresolver=letsencrypt'
+            - 'traefik.http.routers.kreditozrouti-faro-${PROJECT}.service=faro@docker'
+            - 'traefik.http.routers.kreditozrouti-faro-${PROJECT}.middlewares=kreditozrouti-faro-${PROJECT}-strip'
+            - 'traefik.http.middlewares.kreditozrouti-faro-${PROJECT}-strip.stripprefix.prefixes=/faro'
 
         healthcheck:
             # busybox wget, not curl. The web image's runner stage is nginx:1.30.9-alpine (the stable line), which
@@ -324,11 +346,12 @@ services:
     # Database (MySQL)
     # ============================================================================
     mysql:
-        image: mysql:26.7.0@sha256:9d48c42f8341068f199116dfccb919b607c99765b5c61e549a548a43033471a4
+        # MySQL 9.7 LTS (docs/runbooks/mysql-lts-move.md). The volume is a NEW one: the 26.x data directory cannot be opened by 9.7.
+        image: mysql:9.7.4.1@sha256:2649e23cc0ddb47550b1d4159662390e43a2326a190ae40365479ef94bded9c0
         restart: unless-stopped
 
         volumes:
-            - kreditozrouti-mysql-volume-prod:/var/lib/mysql
+            - kreditozrouti-mysql-lts-volume-prod:/var/lib/mysql
 
         environment:
             - MYSQL_USER=${MYSQL_USER}
@@ -390,49 +413,57 @@ services:
                     memory: 256M
 
     # ============================================================================
-    # Database Interface (phpMyAdmin)
+    # Database UI (Adminer) at https://${DOMAIN}/ops/db
     #
-    # Loopback only. The container publishes on 127.0.0.1:48080, so nothing outside the host can
-    # reach it. Open it from a workstation over an SSH tunnel instead:
-    #
-    #   ssh -L 48080:127.0.0.1:48080 <user>@<host>     then browse http://localhost:48080
-    #
-    # It sits behind the `admin` profile, so a normal `docker compose up -d` (and therefore every
-    # deploy) leaves it stopped. Start it only for the duration of the work:
-    #
-    #   docker compose --profile admin up -d phpmyadmin
-    #   docker compose --profile admin stop phpmyadmin
-    #
-    # It deliberately carries NO Traefik labels and is NOT attached to public-network, so the
-    # shared Infrastructure Traefik has nothing to route here even if the container is left
-    # running. PMA_ARBITRARY is gone for the same reason: it turned this container into an open
-    # MySQL client that would dial any host a visitor typed into the login form. PMA_ABSOLUTE_URI
-    # is gone too - it only existed to make the stripped /phpmyadmin path prefix work.
+    # Three layers: Cloudflare Access on <domain>/ops (configured in Cloudflare), Traefik basicAuth (OPS_BASIC_AUTH), then the
+    # database login. The login-servers plugin offers exactly one server, this environment's own `mysql`, so the container cannot
+    # be pointed at another host. It is attached to public-network (for Traefik) and the MySQL network only.
     # ============================================================================
-    phpmyadmin:
-        image: phpmyadmin:5.2.3
-        # Never started by a plain `up`; see the comment above.
-        profiles: ['admin']
+    adminer:
+        image: adminer:6.3.2@sha256:7e01ddfd77ca57837ec81acc49baa9fb5df40450c6c911bd6e7679585958f4a1
         restart: unless-stopped
 
         depends_on:
             mysql:
                 condition: service_healthy
 
-        environment:
-            - PMA_HOST=mysql
-            - PMA_PORT=3306
-            - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
-            - UPLOAD_LIMIT=2G
+        configs:
+            - source: adminer-login-servers
+              target: /var/www/html/plugins-enabled/001-login-servers.php
 
-        ports:
-            # Bound to the loopback interface explicitly - a bare '48080:80' would publish on every
-            # interface and undo the whole point of this change.
-            - '127.0.0.1:48080:80'
+        read_only: true
+        tmpfs:
+            - /tmp
+        cap_drop:
+            - ALL
+        security_opt:
+            - no-new-privileges:true
 
         networks:
-            # Only the MySQL network. No public-network membership.
+            - public-network
             - kreditozrouti-mysql-network-prod
+
+        labels:
+            - 'traefik.enable=true'
+            - 'traefik.docker.network=public-network'
+            - 'traefik.http.routers.kreditozrouti-adminer-${PROJECT}.priority=300'
+            - 'traefik.http.routers.kreditozrouti-adminer-${PROJECT}.rule=Host(`${DOMAIN}`) && PathPrefix(`/ops/db`)'
+            - 'traefik.http.routers.kreditozrouti-adminer-${PROJECT}.entrypoints=websecure'
+            - 'traefik.http.routers.kreditozrouti-adminer-${PROJECT}.tls=true'
+            - 'traefik.http.routers.kreditozrouti-adminer-${PROJECT}.tls.certresolver=letsencrypt'
+            - 'traefik.http.services.kreditozrouti-adminer-${PROJECT}.loadbalancer.server.port=8080'
+            - 'traefik.http.routers.kreditozrouti-adminer-${PROJECT}.middlewares=kreditozrouti-adminer-${PROJECT}-auth,kreditozrouti-adminer-${PROJECT}-strip'
+            - 'traefik.http.middlewares.kreditozrouti-adminer-${PROJECT}-auth.basicauth.users=${OPS_BASIC_AUTH}'
+            - 'traefik.http.middlewares.kreditozrouti-adminer-${PROJECT}-auth.basicauth.removeheader=true'
+            - 'traefik.http.middlewares.kreditozrouti-adminer-${PROJECT}-strip.stripprefix.prefixes=/ops/db'
+
+        healthcheck:
+            test: ['CMD', 'php', '-r', 'exit(@fsockopen("127.0.0.1", 8080) ? 0 : 1);']
+            interval: 60s
+            timeout: 10s
+            retries: 3
+            start_period: 20s
+            start_interval: 3s
 
         logging:
             driver: 'json-file'
@@ -445,7 +476,73 @@ services:
             resources:
                 limits:
                     cpus: '0.5'
-                    memory: 256M
+                    memory: 128M
+
+    # ============================================================================
+    # Redis UI (RedisInsight) at https://${DOMAIN}/ops/redis
+    #
+    # RedisInsight has no login of its own, so Cloudflare Access and the Traefik basicAuth (OPS_BASIC_AUTH) are its only gate.
+    # RI_PROXY_PATH makes it serve under the prefix itself, so Traefik does not strip it. Attached to public-network (for
+    # Traefik) and the Redis network only. Its connection list lives in a tmpfs: add `redis:6379` with the Redis password after
+    # a restart.
+    # ============================================================================
+    redisinsight:
+        image: redis/redisinsight:3.12.0@sha256:5a3015f1e220c8e3ffe9c4cab0677e118880a885ca584244fcc8c90a74b0e13f
+        restart: unless-stopped
+
+        depends_on:
+            redis:
+                condition: service_healthy
+
+        environment:
+            - RI_PROXY_PATH=/ops/redis
+
+        tmpfs:
+            - /data:uid=1000,gid=1000,mode=0700
+        cap_drop:
+            - ALL
+        security_opt:
+            - no-new-privileges:true
+
+        networks:
+            - public-network
+            - kreditozrouti-redis-network-prod
+
+        labels:
+            - 'traefik.enable=true'
+            - 'traefik.docker.network=public-network'
+            - 'traefik.http.routers.kreditozrouti-redisinsight-${PROJECT}.priority=300'
+            - 'traefik.http.routers.kreditozrouti-redisinsight-${PROJECT}.rule=Host(`${DOMAIN}`) && PathPrefix(`/ops/redis`)'
+            - 'traefik.http.routers.kreditozrouti-redisinsight-${PROJECT}.entrypoints=websecure'
+            - 'traefik.http.routers.kreditozrouti-redisinsight-${PROJECT}.tls=true'
+            - 'traefik.http.routers.kreditozrouti-redisinsight-${PROJECT}.tls.certresolver=letsencrypt'
+            - 'traefik.http.services.kreditozrouti-redisinsight-${PROJECT}.loadbalancer.server.port=5540'
+            - 'traefik.http.routers.kreditozrouti-redisinsight-${PROJECT}.middlewares=kreditozrouti-redisinsight-${PROJECT}-auth'
+            - 'traefik.http.middlewares.kreditozrouti-redisinsight-${PROJECT}-auth.basicauth.users=${OPS_BASIC_AUTH}'
+            - 'traefik.http.middlewares.kreditozrouti-redisinsight-${PROJECT}-auth.basicauth.removeheader=true'
+
+        healthcheck:
+            test: ['CMD', 'wget', '-qO', '/dev/null', 'http://127.0.0.1:5540/ops/redis/api/health/']
+            interval: 60s
+            timeout: 10s
+            retries: 3
+            start_period: 30s
+            start_interval: 3s
+
+        logging:
+            driver: 'json-file'
+            options:
+                max-size: '5m'
+                max-file: '2'
+
+        deploy:
+            mode: global
+            resources:
+                limits:
+                    cpus: '0.5'
+                    memory: 512M
+                reservations:
+                    memory: 128M
 
     # ============================================================================
     # Cache (Redis)
@@ -453,7 +550,7 @@ services:
     redis:
         # Pinned to major 8. The AOF file in the named volume survives restarts, so an unnoticed
         # major bump from a floating tag would be a persistence format change nobody reviewed.
-        image: redis:8.10.1-alpine@sha256:ef216d85ec44f4fdf7c0e6df2d1757a4734ed32fbb278cabd3181b5a27353b79
+        image: redis:8.10.5-alpine@sha256:2a58d42216369bf49c5054fd0c6dd01586c1805f84af3ec93a3bcb88f8d119cd
         restart: unless-stopped
 
         command:
@@ -501,3 +598,11 @@ services:
                 reservations:
                     cpus: '0.1'
                     memory: 128M
+
+configs:
+    # Adminer only offers this environment's own MySQL server (see the adminer service).
+    adminer-login-servers:
+        content: |
+            <?php
+            require_once 'plugins/login-servers.php';
+            return new AdminerLoginServers(['mysql' => ['server' => 'mysql', 'driver' => 'server']]);
