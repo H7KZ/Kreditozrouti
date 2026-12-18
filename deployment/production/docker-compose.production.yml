@@ -486,7 +486,7 @@ services:
     # RedisInsight has no login of its own, so Cloudflare Access and the Traefik basicAuth (OPS_BASIC_AUTH) are its only gate.
     # RI_PROXY_PATH makes it serve under the prefix itself, so Traefik does not strip it. Attached to kreditozrouti-ops-network
     # (only Traefik and these UIs) and the Redis network only, never public-network. This project's Redis is preconfigured (RI_REDIS_*)
-    # and adding or editing connections is off, so the UI cannot be pointed at another host. /data is a tmpfs: after every restart
+    # and adding or editing connections in the UI is off. /data is a tmpfs: after every restart
     # accept the terms dialog once (untick analytics) and the connection appears.
     # ============================================================================
     redisinsight:
