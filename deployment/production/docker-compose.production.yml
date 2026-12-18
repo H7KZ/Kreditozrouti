@@ -454,7 +454,10 @@ services:
             - 'traefik.http.routers.kreditozrouti-adminer-${PROJECT}.tls=true'
             - 'traefik.http.routers.kreditozrouti-adminer-${PROJECT}.tls.certresolver=letsencrypt'
             - 'traefik.http.services.kreditozrouti-adminer-${PROJECT}.loadbalancer.server.port=8080'
-            - 'traefik.http.routers.kreditozrouti-adminer-${PROJECT}.middlewares=kreditozrouti-adminer-${PROJECT}-auth,kreditozrouti-adminer-${PROJECT}-strip'
+            # Adminer scopes its cookies to `/ops/db/`: without the slash the browser never returns them and every login fails.
+            - 'traefik.http.routers.kreditozrouti-adminer-${PROJECT}.middlewares=kreditozrouti-adminer-${PROJECT}-auth,kreditozrouti-adminer-${PROJECT}-slash,kreditozrouti-adminer-${PROJECT}-strip'
+            - 'traefik.http.middlewares.kreditozrouti-adminer-${PROJECT}-slash.redirectregex.regex=^(https?://[^/]+/ops/db)$$'
+            - 'traefik.http.middlewares.kreditozrouti-adminer-${PROJECT}-slash.redirectregex.replacement=$${1}/'
             - 'traefik.http.middlewares.kreditozrouti-adminer-${PROJECT}-auth.basicauth.users=${OPS_BASIC_AUTH}'
             - 'traefik.http.middlewares.kreditozrouti-adminer-${PROJECT}-auth.basicauth.removeheader=true'
             - 'traefik.http.middlewares.kreditozrouti-adminer-${PROJECT}-strip.stripprefix.prefixes=/ops/db'
