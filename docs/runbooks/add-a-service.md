@@ -91,9 +91,10 @@ input in `deploy.yml`, which today deploys only `production`. Create the GitHub 
 ## Database and Redis UIs
 
 Adminer is `https://<domain>/ops/db` and RedisInsight `https://<domain>/ops/redis`, both in the production Compose project.
-Each route passes three gates: Cloudflare Access on `<domain>/ops`, a Traefik basicAuth built from the `OPS_BASIC_AUTH`
-secret ([Secrets and config](secrets-and-config.md)), then the data store's own login (Adminer: MySQL user and password;
-RedisInsight has no login of its own, so add `redis:6379` and the Redis password after each restart).
+Each route passes two gates: Cloudflare Access on `<domain>/ops`, then a Traefik basicAuth built from the `OPS_BASIC_AUTH`
+secret ([Secrets and config](secrets-and-config.md)). Adminer then asks for the MySQL user and password. RedisInsight has no
+login of its own: whoever passes the two gates reaches this project's Redis, which is preconfigured (`RI_REDIS_*`). After each
+restart accept its terms once (untick analytics) and the connection appears.
 Adminer offers exactly one server, this project's `mysql` (the `login-servers` plugin in the Compose `configs`), and both
 containers sit only on `kreditozrouti-ops-network` (Traefik and these two UIs) plus their own data network, never `public-network`, so they cannot reach anything else. Never publish the
 MySQL root credentials. Never add an `/ops` router without the basicAuth middleware.

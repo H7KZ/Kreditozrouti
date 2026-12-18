@@ -485,8 +485,9 @@ services:
     #
     # RedisInsight has no login of its own, so Cloudflare Access and the Traefik basicAuth (OPS_BASIC_AUTH) are its only gate.
     # RI_PROXY_PATH makes it serve under the prefix itself, so Traefik does not strip it. Attached to kreditozrouti-ops-network
-    # (only Traefik and these UIs) and the Redis network only, never public-network. Its connection list lives in a tmpfs: add `redis:6379` with the Redis password after
-    # a restart.
+    # (only Traefik and these UIs) and the Redis network only, never public-network. This project's Redis is preconfigured (RI_REDIS_*)
+    # and adding or editing connections in the UI is off. /data is a tmpfs: after every restart
+    # accept the terms dialog once (untick analytics) and the connection appears.
     # ============================================================================
     redisinsight:
         image: redis/redisinsight:3.12.0@sha256:5a3015f1e220c8e3ffe9c4cab0677e118880a885ca584244fcc8c90a74b0e13f
@@ -498,6 +499,13 @@ services:
 
         environment:
             - RI_PROXY_PATH=/ops/redis
+            - RI_DATABASE_MANAGEMENT=false
+            - RI_REDIS_HOST=redis
+            - RI_REDIS_PORT=6379
+            - RI_REDIS_ALIAS=kreditozrouti
+            - RI_REDIS_PASSWORD=${REDIS_PASSWORD}
+            # Needed to store the preset's password (the image has no keyring); /data is a tmpfs, so any stable value will do.
+            - RI_ENCRYPTION_KEY=${REDIS_PASSWORD}
 
         tmpfs:
             - /data:uid=1000,gid=1000,mode=0700
