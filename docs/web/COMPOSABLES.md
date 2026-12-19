@@ -18,7 +18,7 @@ Composable source lives in `apps/web/src/composables/`. Import from the barrel a
 - `CourseStatusFilter.vue` and `CourseStatusSummary.vue` use the module-level `useSharedCourseStatusFilter()` instance. `courses.vue` calls `resetCourseStatusFilter()` on unmount so state does not leak into a later visit.
 - A composable using `onMounted` or `onUnmounted` belongs in component setup. Pure helpers such as `computeFitScores` can also run in computed state.
 - Store code uses `i18n.global`; `useI18n()` is for component setup.
-- `useStudologStats` shares one loader (`utils/studologLoader.ts`) across rows: a rating loads only after its row has been on screen for a moment, two at a time, and a failed request pauses the queue (the client repeats only a broken connection, never a refusal). Keep it that way; Studolog's quota is small and its terms forbid bulk reading, sorting and filtering.
+- `useStudologStats` shares one loader (`utils/studologLoader.ts`) across rows. Ratings arrive with the course list and `keepStudologStats` hands them to the loader; only a course the server has not looked up yet is asked for, after its row has been on screen for a moment, two at a time. A failed request pauses the queue (the client repeats only a broken connection, never a refusal). Keep it that way; Studolog's quota is small.
 - `useTimetableDrag` keeps pointer behavior out of `TimetableGrid.vue`. Time selections snap to 15-minute intervals.
 
 See [Timetable](TIMETABLE.md) for status precedence and [Stores](STORES.md) for state ownership.

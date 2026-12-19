@@ -8,6 +8,7 @@ import {
 	CourseUnitSlotTable,
 	CourseUnitTable,
 	FacultyTable,
+	StudologRatingTable,
 	StudyPlanCourseTable,
 	StudyPlanTable
 } from '@kreditozrouti/types'
@@ -141,6 +142,13 @@ export class CourseQueryService {
 
 		if (priorityFacultyId) {
 			query = query.orderBy(sql`CASE WHEN c1.faculty_id = ${priorityFacultyId} THEN 0 ELSE 1 END`).orderBy(sql.ref('c1.ident'), 'asc')
+		} else if (filters.sort_by === 'studolog') {
+			const score = sql`(SELECT sr.score FROM ${sql.table(StudologRatingTable._table)} AS sr WHERE sr.ident = c1.ident)`
+			// Unrated courses come last in both directions.
+			query = query
+				.orderBy(sql`${score} IS NULL`)
+				.orderBy(score, filters.sort_dir ?? 'desc')
+				.orderBy(sql.ref('c1.ident'), 'asc')
 		} else {
 			query = query.orderBy(this.resolveSortColumn(filters.sort_by, 'c1'), filters.sort_dir ?? 'asc')
 		}

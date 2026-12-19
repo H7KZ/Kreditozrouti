@@ -14,7 +14,8 @@ export {
 	ApiPlanTable,
 	ApiConsumerTable,
 	ApiKeyTable,
-	ApiUsageHourlyTable
+	ApiUsageHourlyTable,
+	StudologRatingTable
 } from '@kreditozrouti/types'
 
 export type {

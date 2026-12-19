@@ -56,7 +56,7 @@ Pokud InSIS uvádí předpoklady, detail předmětu je rozděluje na povinné, v
 
 ## Hodnocení studentů
 
-Sloupec **Studolog** a rozbalený řádek ukazují hodnocení a obtížnost předmětu ze [Studologu](https://studolog.cz), pokud je předmět na Studologu hodnocený. Hodnocení přidávají studenti na Studologu, Kreditožrouti je jen zobrazují. Hodnocení se načítá pro předměty, které máš na obrazovce, takže se může objevit chvíli po seznamu. Řadit ani filtrovat podle něj Studolog nedovoluje.
+Sloupec **Studolog** a rozbalený řádek ukazují hodnocení a obtížnost předmětu ze [Studologu](https://studolog.cz), pokud je předmět na Studologu hodnocený. Hodnocení přidávají studenti na Studologu, Kreditožrouti je jen zobrazují. Hodnocení obnovujeme zhruba jednou týdně. Kliknutím na záhlaví sloupce seřadíš předměty podle hodnocení; předměty bez hodnocení jsou vždy na konci. Podle hodnocení a obtížnosti můžeš také [filtrovat](/docs/cs/features/filters#vybírej-podle-hodnocení).
 
 ## Označit jako dokončený
 

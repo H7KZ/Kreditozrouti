@@ -66,6 +66,8 @@ const TRACKED_FILTERS = {
 	ects: 'ects',
 	mode_of_completions: 'completion',
 	lecturers: 'lecturer',
+	studolog_min_score: 'rating',
+	studolog_difficulties: 'difficulty',
 	include_times: 'time'
 } as const satisfies Partial<Record<keyof CoursesFilter, string>>
 
@@ -73,7 +75,8 @@ for (const key of Object.keys(TRACKED_FILTERS) as (keyof typeof TRACKED_FILTERS)
 	watch(
 		() => JSON.stringify(filtersStore.filters[key] ?? ''),
 		() => {
-			if (filtersStore.filters[key]?.length) analytics.track('filter_used', { filter_type: TRACKED_FILTERS[key] })
+			if (filtersStore.filters[key] && JSON.stringify(filtersStore.filters[key]) !== '[]')
+				analytics.track('filter_used', { filter_type: TRACKED_FILTERS[key] })
 		}
 	)
 }

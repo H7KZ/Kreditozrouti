@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import CollapsibleSection from '@web/components/common/CollapsibleSection.vue'
 import CourseStatusFilter from '@web/components/filters/CourseStatusFilter.vue'
 import FilterCheckboxGroup from '@web/components/filters/FilterCheckboxGroup.vue'
+import FilterMinRating from '@web/components/filters/FilterMinRating.vue'
 import FilterTimeRange from '@web/components/filters/FilterTimeRange.vue'
 import { useCourseLabels, useDebouncedFn, useFilterFacets } from '@web/composables'
 import { useCompletedCoursesStore, useCoursesStore, useFiltersStore, useTimetableStore, useWizardStore } from '@web/stores'
@@ -258,6 +259,8 @@ function handleResetFilters() {
 			</CollapsibleSection>
 		</div>
 
+		<FilterMinRating />
+
 		<div v-for="facet in visibleFacets" :key="facet.key" class="mb-3 border-b border-(--insis-border-light) pb-3 last:mb-0 last:border-b-0">
 			<FilterCheckboxGroup
 				:label="facet.label"
@@ -266,6 +269,7 @@ function handleResetFilters() {
 				:translations="facet.translations"
 				:selected="facet.selected?.map(String) ?? []"
 				:searchable="facet.searchable"
+				:ordered="facet.ordered"
 				:default-collapsed="facet.defaultCollapsed"
 				@update:selected="values => handleFacetChange(facet, values)"
 			/>

@@ -117,6 +117,13 @@
 		"presentation": "Prezentace / obhajoba",
 		"activity": "Aktivita / účast"
 	},
+	"studologDifficulties": {
+		"dávačka": "Dávačka",
+		"lehké": "Lehké",
+		"střední": "Střední",
+		"těžké": "Těžké",
+		"mordor": "Mordor"
+	},
 	"campuses": {
 		"zizkov": "Žižkov",
 		"jizni-mesto": "Jižní Město"
@@ -367,12 +374,6 @@
 			"CourseRowExpanded": {
 				"studologScore": "Průměrné hodnocení studentů",
 				"studologSource": "Hodnocení ze Studologu",
-				"studologDifficulty": {
-					"giveaway": "Dávačka",
-					"easy": "Lehké",
-					"medium": "Střední",
-					"hard": "Těžké"
-				},
 				"faculty": "Fakulta",
 				"ectsCredits": "ECTS kredity",
 				"completion": "Dokončení",
@@ -448,7 +449,13 @@
 				"description": "Filtry se použijí hned, jak je změníš.",
 				"show": "Zobrazit {count} předmět | Zobrazit {count} předměty | Zobrazit {count} předmětů"
 			},
+			"FilterMinRating": {
+				"title": "Hodnocení na Studologu",
+				"atLeast": "Hodnocení aspoň {score}",
+				"hint": "Předměty bez hodnocení se nezobrazí. Zdroj: Studolog."
+			},
 			"FilterPanel": {
+				"studologDifficulty": "Obtížnost podle Studologu",
 				"semester": "Semestr",
 				"allSemesters": "Všechny semestry",
 				"campus": "Kampus",

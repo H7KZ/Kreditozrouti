@@ -23,6 +23,10 @@ Use the sidebar to narrow the course list; on a phone, open it with the **Filter
 
 **Campus** keeps courses with at least one slot at Žižkov or Jižní Město, so you can pick the courses you can finish in one place. With a time window as well, the same slot must match both. Courses without a published timetable, and classes held online or outside both campuses, are left out.
 
+## Choose by rating
+
+**Studolog rating** keeps courses that students on [Studolog](https://studolog.cz) rated at least as high as the score you pick; five is the best. **Difficulty by Studolog** keeps only the difficulties you tick. Both leave out courses without a rating.
+
 ## Find a time
 
 **Time restriction** keeps courses with a slot in a selected day and time window. Add more than one window if needed. You can also [drag across the timetable grid](/docs/en/features/timetable#drag-to-filter) to create a window.

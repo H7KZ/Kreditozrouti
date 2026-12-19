@@ -23,6 +23,10 @@ Postranní panel zužuje seznam předmětů; na telefonu ho otevřeš záložkou
 
 **Kampus** ponechá předměty, které mají aspoň jeden termín na Žižkově nebo na Jižním Městě. Snadno tak najdeš předměty, které zvládneš na jednom místě. Když přidáš i časové okno, musí obojímu vyhovět stejný termín. Předměty bez zveřejněného rozvrhu a výuka online nebo mimo oba kampusy se nezobrazí.
 
+## Vybírej podle hodnocení
+
+**Hodnocení na Studologu** ponechá předměty, které studenti na [Studologu](https://studolog.cz) ohodnotili aspoň zvolenou známkou; pět je nejlepší. **Obtížnost podle Studologu** ponechá jen vybrané obtížnosti. Předměty bez hodnocení se při obou filtrech nezobrazí.
+
 ## Najdi vhodný čas
 
 **Časové omezení** ponechá předměty s termínem ve zvoleném dni a časovém okně. Můžeš přidat více oken. Okno lze vytvořit také [tažením v rozvrhu](/docs/cs/features/timetable#tažení-k-filtrování).

@@ -34,6 +34,8 @@ export class CourseCacheService {
 			languages: sorted(filters.languages),
 			assessment_methods: sorted(filters.assessment_methods),
 			campuses: sorted(filters.campuses),
+			studolog_min_score: filters.studolog_min_score,
+			studolog_difficulties: sorted(filters.studolog_difficulties),
 			study_plan_ids: sorted(filters.study_plan_ids),
 			lecturers: sorted(filters.lecturers),
 			groups: sorted(filters.groups),

@@ -14,6 +14,8 @@ export interface FilterFacet {
 	selected?: (string | number)[]
 	set: (values: string[]) => void
 	searchable?: boolean
+	/** Shown in the order the server sends, because the values form a scale. */
+	ordered?: boolean
 	visible?: boolean
 	defaultCollapsed: boolean
 }
@@ -27,6 +29,16 @@ export function useFilterFacets() {
 	const facets = computed(() => {
 		const hasStudyPlan = (filtersStore.filters.study_plan_ids?.length ?? 0) > 0
 		const all: FilterFacet[] = [
+			{
+				key: 'studolog_difficulties',
+				label: t('components.filters.FilterPanel.studologDifficulty'),
+				facets: coursesStore.facets.studolog_difficulties,
+				translations: 'studologDifficulties',
+				selected: filtersStore.filters.studolog_difficulties,
+				set: (difficulties: string[]) => filtersStore.setFilter('studolog_difficulties', difficulties),
+				ordered: true,
+				defaultCollapsed: true
+			},
 			{
 				key: 'campuses',
 				label: t('components.filters.FilterPanel.campus'),

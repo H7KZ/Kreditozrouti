@@ -1,7 +1,7 @@
 import type { Course, CoursesFilter, Database, ExcludeMethods, FacetItem } from '@kreditozrouti/types'
 import type { Kysely } from 'kysely'
 import { sql } from 'kysely'
-import { CourseTable, KnownCampusValues } from '@kreditozrouti/types'
+import { CourseTable, KnownCampusValues, StudologRatingTable } from '@kreditozrouti/types'
 import { ASSESSMENT_BUCKETS } from '../domain/assessment.js'
 import {
 	INSIS_DAY_NORM,
@@ -13,6 +13,9 @@ import {
 	MODE_OF_COMPLETION_NORM
 } from '../domain/constants.js'
 import { CourseFilterBuilder } from './CourseFilterBuilder.js'
+
+/** Difficulties as Studolog writes them, from the easiest. */
+const STUDOLOG_DIFFICULTIES = ['dávačka', 'lehké', 'střední', 'těžké', 'mordor']
 
 /**
  * Computes the course search sidebar facets (value counts per filter dimension). Each facet applies every active
@@ -57,6 +60,7 @@ export class CourseFacetService {
 			ects,
 			modesOfCompletionRaw,
 			assessmentMethodsRaw,
+			studologDifficulties,
 			timeRange
 		] = await Promise.all([
 			this.getSimpleFacet(db, filters, 'faculty_id'),
@@ -72,6 +76,7 @@ export class CourseFacetService {
 			this.getSimpleFacet(db, filters, 'ects'),
 			this.getSimpleFacet(db, filters, 'mode_of_completion'),
 			this.getAssessmentMethodFacet(db, filters),
+			this.getStudologDifficultyFacet(db, filters),
 			this.getTimeRangeFacet(db, filters)
 		])
 
@@ -95,6 +100,7 @@ export class CourseFacetService {
 			ects,
 			modes_of_completion,
 			assessment_methods,
+			studolog_difficulties: studologDifficulties,
 			time_range: timeRange
 		}
 	}
@@ -300,6 +306,23 @@ export class CourseFacetService {
 		}))
 			.filter(b => b.count > 0)
 			.sort((a, b) => b.count - a.count)
+	}
+
+	/** Courses per Studolog difficulty, from the easiest. A difficulty we do not know comes last. */
+	static async getStudologDifficultyFacet(db: Kysely<Database>, filters: CoursesFilter): Promise<FacetItem[]> {
+		const rows = await CourseFilterBuilder.buildFilterQuery(db, filters, 'studolog_difficulties')
+			.innerJoin(`${StudologRatingTable._table} as sr1`, 'sr1.ident', 'c1.ident')
+			.select('sr1.difficulty as value')
+			.select(eb => eb.fn.count<number>('c1.id').distinct().as('count'))
+			.where('sr1.difficulty', 'is not', null)
+			.groupBy('sr1.difficulty')
+			.execute()
+
+		const rank = (item: FacetItem) => {
+			const index = STUDOLOG_DIFFICULTIES.indexOf(String(item.value))
+			return index === -1 ? STUDOLOG_DIFFICULTIES.length : index
+		}
+		return rows.sort((a, b) => rank(a) - rank(b))
 	}
 
 	/**

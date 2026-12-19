@@ -4,11 +4,12 @@ import { useI18n } from 'vue-i18n'
 import { useCourseLabels, useFilterFacets, useTimeUtils } from '@web/composables'
 import { useSharedCourseStatusFilter } from '@web/composables/useCourseStatusFilter'
 import { useCoursesStore, useFiltersStore } from '@web/stores'
+import { formatRating } from '@web/utils/rating'
 import IconX from '~icons/lucide/x'
 
 /** Every filter that narrows the list, each removable with one click, so a short or empty list explains itself. */
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const coursesStore = useCoursesStore()
 const filtersStore = useFiltersStore()
 const facets = useFilterFacets()
@@ -23,7 +24,7 @@ interface Chip {
 }
 
 const chips = computed<Chip[]>(() => {
-	const { idents, title, search, include_times, exclude_times } = filtersStore.filters
+	const { idents, title, search, include_times, exclude_times, studolog_min_score } = filtersStore.filters
 	return [
 		// Course codes picked through the timetable status are shown, and undone, in the bar above the list.
 		...(isFilteringByStatus.value ? [] : (idents ?? [])).map(ident => ({
@@ -47,6 +48,15 @@ const chips = computed<Chip[]>(() => {
 			label: t('components.filters.ActiveFilterChips.except', { time: formatTimeSelection(time) }),
 			remove: () => filtersStore.removeExcludeTime(index)
 		})),
+		...(studolog_min_score === undefined
+			? []
+			: [
+					{
+						key: 'studolog-min-score',
+						label: t('components.filters.FilterMinRating.atLeast', { score: formatRating(studolog_min_score, locale.value) }),
+						remove: () => filtersStore.setFilter('studolog_min_score', undefined)
+					}
+				]),
 		...facets.value.flatMap(facet =>
 			(facet.selected ?? []).map(value => ({
 				key: `${facet.key}-${value}`,

@@ -15,6 +15,7 @@ import { BullMQOtel } from 'bullmq-otel'
 import { redis } from '@api/clients'
 import Config from '@api/Config/Config'
 import ScraperResponseHandler from '@api/Handlers/ScraperResponseHandler'
+import RefreshStudologRatingsJob from '@api/Jobs/RefreshStudologRatingsJob'
 import { logger } from '@api/logger'
 import { collectQueueCounts, instrumentWorker } from '@api/metrics'
 import { MysqlUsageSink, pruneUsage } from '@api/Services/Partner/MysqlUsageSink'
@@ -74,10 +75,26 @@ const partnerUsageWorker = new Worker(
 	{ connection: redis.options as ConnectionOptions, telemetry: bullmqTelemetry, concurrency: 1 }
 )
 
+// Studolog ratings: a few lookups every minute. A queue of its own with concurrency 1, so runs never overlap in a replica.
+const StudologRefreshQueue = 'studolog-refresh'
+const StudologRefreshScheduler = 'studolog-refresh-every-minute'
+
+const studologQueue = new Queue(StudologRefreshQueue, {
+	connection: redis.options as ConnectionOptions,
+	telemetry: bullmqTelemetry
+})
+
+const studologWorker = new Worker(StudologRefreshQueue, RefreshStudologRatingsJob, {
+	connection: redis.options as ConnectionOptions,
+	telemetry: bullmqTelemetry,
+	concurrency: 1
+})
+
 // bullmq_job_count for both queues is reported here only, so the scraper replicas never double it.
-collectQueueCounts([scraperRequestQueue, scraperResponseQueue, partnerUsageQueue])
+collectQueueCounts([scraperRequestQueue, scraperResponseQueue, partnerUsageQueue, studologQueue])
 instrumentWorker(scraperResponseWorker)
 instrumentWorker(partnerUsageWorker)
+instrumentWorker(studologWorker)
 
 /** The response queue has no default attempts, and one database error must not cost a day's scrape. */
 const scheduledResponseOptions = {
@@ -112,7 +129,7 @@ const scraper = {
 
 	/** Waits for the running jobs and stops taking new ones. */
 	async closeWorkers() {
-		await Promise.all([scraperResponseWorker.close(), partnerUsageWorker.close()])
+		await Promise.all([scraperResponseWorker.close(), partnerUsageWorker.close(), studologWorker.close()])
 	},
 
 	async schedulers() {
@@ -187,6 +204,12 @@ const scraper = {
 			PartnerUsageFlushScheduler,
 			{ pattern: '5 * * * *' },
 			{ name: 'Partner usage flush (hourly at :05)', data: {}, opts: { removeOnComplete: true, removeOnFail: { age: 86_400, count: 5000 } } }
+		)
+
+		await studologQueue.upsertJobScheduler(
+			StudologRefreshScheduler,
+			{ pattern: '* * * * *' },
+			{ name: 'Studolog ratings refresh (every minute)', data: {}, opts: { removeOnComplete: true, removeOnFail: { age: 86_400, count: 100 } } }
 		)
 
 		logger.info('bullmq.schedulers_configured')

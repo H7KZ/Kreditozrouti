@@ -27,6 +27,8 @@ function createDefaultFilters(): CoursesFilter {
 		mode_of_deliveries: [],
 		assessment_methods: [],
 		completed_course_idents: [],
+		studolog_min_score: undefined,
+		studolog_difficulties: [],
 		sort_by: undefined,
 		sort_dir: undefined,
 		limit: 50,
@@ -77,6 +79,8 @@ export const useFiltersStore = defineStore('filters', () => {
 		if (f.ects?.length) count++
 		if (f.mode_of_completions?.length) count++
 		if (f.assessment_methods?.length) count++
+		if (f.studolog_min_score !== undefined) count++
+		if (f.studolog_difficulties?.length) count++
 		if (f.include_times?.length) count++
 		if (f.exclude_times?.length) count++
 		if (hideConflictingCourses.value) count++

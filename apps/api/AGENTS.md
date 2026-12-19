@@ -15,7 +15,7 @@ apps/api/src/
 ├── Controllers/    # BugReport, Courses, StudyPlans, Scraper, Commands, Optimize, Share, ICal, Admin, V1 (partner API)
 ├── Services/       # Course, study-plan, scraper, optimization, and calendar logic; Partner/ (key auth, Redis/MySQL adapters), V1/ (public catalogue)
 ├── Database/       # types.ts + migrations/
-├── Jobs/           # Scraper response jobs, gap sweep, daily registration scrape check
+├── Jobs/           # Scraper response jobs, gap sweep, daily registration scrape check, Studolog ratings refresh
 ├── Handlers/       # ScraperResponseHandler, ErrorHandler, ProblemHandler (/v1 problem+json)
 ├── Routes/         # BugReport, Courses, StudyPlans, Share, Optimize, ICal, Commands, Admin, V1
 ├── Middlewares/    # CacheMiddleware, RateLimitMiddleware, CommandMiddleware, LoggerMiddleware, PartnerAuthMiddleware
@@ -73,7 +73,7 @@ erases the stored one, and a missing course is deleted only on a second report.
 - Browser origins are per key: `partnerCors` answers for any registered origin, `partnerApi` enforces the key's own; the web CORS allowlist skips `/v1`.
 - Issue keys only through `Scripts/partnerKeys.ts` (stored as SHA-256 plus lookup prefix).
 
-**Studolog ratings** go through `GET /courses/:ident/studolog` so `API_STUDOLOG_KEY` never reaches the browser. On upstream failure answer an uncached 429, not a 5xx, so a Studolog outage never breaks a course row or our availability alerts. Read on demand; never sync ratings into MySQL (their terms forbid bulk downloading).
+**Studolog ratings** are copied into `studolog_ratings` by `RefreshStudologRatingsJob`, a few per minute and once a week per course, as agreed with Studolog: never a burst, never older than needed. Everything that shows, filters or sorts by a rating reads the copy through `StudologService` or the course search; `GET /courses/:ident/studolog` asks Studolog only for a course without a row, so `API_STUDOLOG_KEY` never reaches the browser. On upstream failure answer an uncached 429, not a 5xx, so a Studolog outage never breaks a course row or our availability alerts. Ratings stay out of the partner API and the MCP server.
 
 **Bug reports** (`POST /bug-report`) go to Discord from the server, so the webhook URL never reaches the browser or a log line. `buildBugReportPayload` is the only place that decides what leaves; add nothing that identifies the visitor. Failures answer a `BugReportErrorCode`, never prose.
 

@@ -3,8 +3,19 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const limiter = vi.hoisted(() => ({ current: null as unknown as RateLimiterMemory }))
 
+const stored = vi.hoisted(() => new Map<string, unknown>())
+const findDue = vi.hoisted(() => vi.fn<() => Promise<string[]>>())
+
 vi.mock('@api/clients', () => ({ redis: {} }))
-vi.mock('@api/logger', () => ({ logger: { warn: vi.fn() } }))
+vi.mock('@api/Services/StudologRatingStore', () => ({
+	StudologRatingStore: {
+		find: (idents: string[]) => Promise.resolve(new Map(idents.filter(ident => stored.has(ident)).map(ident => [ident, stored.get(ident)]))),
+		save: (ident: string, stats: unknown) => Promise.resolve(void stored.set(ident, stats)),
+		deleteExpired: () => Promise.resolve(),
+		findDue
+	}
+}))
+vi.mock('@api/logger', () => ({ logger: { warn: vi.fn(), info: vi.fn() } }))
 vi.mock('@api/Config/Config', () => ({ default: { studolog: { apiKey: 'test-key' } } }))
 vi.mock('rate-limiter-flexible', async original => {
 	const actual = await original<typeof import('rate-limiter-flexible')>()
@@ -19,6 +30,7 @@ vi.mock('rate-limiter-flexible', async original => {
 })
 
 const { default: StudologService } = await import('../Services/StudologService')
+const { default: RefreshStudologRatingsJob } = await import('../Jobs/RefreshStudologRatingsJob')
 
 const upstream = vi.fn<typeof fetch>()
 vi.stubGlobal('fetch', upstream)
@@ -28,6 +40,7 @@ const answer = (body: unknown, init?: ResponseInit) => new Response(JSON.stringi
 describe('StudologService', () => {
 	beforeEach(async () => {
 		upstream.mockReset()
+		stored.clear()
 		await limiter.current.delete('all')
 	})
 
@@ -43,6 +56,22 @@ describe('StudologService', () => {
 
 		upstream.mockResolvedValueOnce(answer({ name: 'International Week - Topic', score: 5, difficulty: null }))
 		expect(await StudologService.getStats('IW1')).toBeNull()
+	})
+
+	it('asks once per course and keeps the answer, also when there is no rating', async () => {
+		upstream.mockResolvedValueOnce(answer({ score: 4.2, difficulty: 'lehké' })).mockResolvedValueOnce(answer({}, { status: 404 }))
+
+		for (let i = 0; i < 2; i++) {
+			expect(await StudologService.getStats('4IT101')).toEqual({ score: 4.2, difficulty: 'lehké' })
+			expect(await StudologService.getStats('XXX')).toBeNull()
+		}
+		expect(upstream).toHaveBeenCalledTimes(2)
+		expect(await StudologService.getKnownStats(['4IT101', 'XXX', 'NEW'])).toEqual(
+			new Map([
+				['4IT101', { score: 4.2, difficulty: 'lehké' }],
+				['XXX', null]
+			])
+		)
 	})
 
 	it('stops asking before the quota of the key is spent', async () => {
@@ -65,5 +94,36 @@ describe('StudologService', () => {
 		await expect(StudologService.getStats('4IT101')).rejects.toMatchObject({ status: 429 })
 		await expect(StudologService.getStats('4IT102')).rejects.toMatchObject({ status: 429 })
 		expect(upstream).toHaveBeenCalledTimes(1)
+	})
+})
+
+describe('RefreshStudologRatingsJob', () => {
+	beforeEach(async () => {
+		upstream.mockReset()
+		stored.clear()
+		await limiter.current.delete('all')
+	})
+
+	it('replaces the ratings that are due', async () => {
+		stored.set('A', { score: 2, difficulty: null })
+		findDue.mockResolvedValue(['A', 'B'])
+		upstream.mockImplementation(() => Promise.resolve(answer({ score: 4, difficulty: null })))
+
+		await RefreshStudologRatingsJob()
+		expect([...stored]).toEqual([
+			['A', { score: 4, difficulty: null }],
+			['B', { score: 4, difficulty: null }]
+		])
+	})
+
+	it('stops at the first refusal and keeps the old ratings', async () => {
+		stored.set('B', { score: 2, difficulty: null })
+		findDue.mockResolvedValue(['A', 'B', 'C'])
+		upstream.mockResolvedValueOnce(answer({ score: 4, difficulty: null })).mockResolvedValue(answer({}, { status: 429 }))
+
+		await RefreshStudologRatingsJob()
+		expect(upstream).toHaveBeenCalledTimes(2)
+		expect(stored.get('B')).toEqual({ score: 2, difficulty: null })
+		expect(stored.has('C')).toBe(false)
 	})
 })

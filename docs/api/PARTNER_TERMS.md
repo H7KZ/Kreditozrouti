@@ -59,6 +59,9 @@ Verze 1, 13. 11. 2026
 Hodnocení ze Studologu zobrazujeme podle podmínek Studologu: klíč držíme na serveru, data čteme po jednotlivých
 předmětech, hromadně je nestahujeme a uvádíme Studolog jako zdroj.
 
+Dodatek z 19. 12. 2026 (Studolog s ním souhlasil): každé hodnocení smíme držet na našem serveru až 7 dní a jednou týdně
+postupně, po malých dávkách, obnovit hodnocení všech předmětů aktuálního a příštího semestru.
+
 ## 7. Platnost a ukončení
 
 1. Podmínky platí od písemného souhlasu partnera (stačí odpověď e-mailem) do ukončení kteroukoliv stranou.
