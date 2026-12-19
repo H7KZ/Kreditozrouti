@@ -60,7 +60,8 @@ Hodnocení ze Studologu zobrazujeme podle podmínek Studologu: klíč držíme n
 předmětech, hromadně je nestahujeme a uvádíme Studolog jako zdroj.
 
 Dodatek z 19. 12. 2026 nahrazuje čtení po jednotlivých předmětech a zákaz hromadného stažení výše: každé hodnocení smíme držet na našem serveru až 7 dní a jednou týdně
-postupně, po malých dávkách, obnovit hodnocení všech předmětů aktuálního a příštího semestru.
+postupně, po malých dávkách, obnovit hodnocení všech předmětů aktuálního a příštího semestru. Podle hodnocení a obtížnosti
+smíme předměty také řadit a filtrovat.
 
 ## 7. Platnost a ukončení
 
