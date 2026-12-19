@@ -50,6 +50,8 @@ export default async function ScraperResponseInSISStudyPlanJob(data: ScraperInSI
 		.where('faculty_id', '=', facultyId)
 		.where('semester', '=', plan.semester)
 		.where('year', '=', plan.year)
+		// A newer release may store one row per mode of study, and a rollback must not write to the wrong one.
+		.where('mode_of_study', plan.mode_of_study === null ? 'is' : '=', plan.mode_of_study)
 		.executeTakeFirstOrThrow()
 
 	const studyPlanId = planRow.id
