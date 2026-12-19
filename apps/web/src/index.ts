@@ -21,6 +21,14 @@ const router = createRouter({
 	}
 })
 
+// The inline script in index.html reloads after a page's files were lost; this makes it open the page that was asked for.
+window.addEventListener('vite:preloadError', () => {
+	const stop = router.onError((_error, to) => {
+		stop()
+		history.replaceState(history.state, '', to.fullPath)
+	})
+})
+
 const pinia = createPinia()
 
 // Initialise Faro browser telemetry (no-op if VITE_FARO_COLLECTOR_URL is unset)

@@ -16,20 +16,20 @@ function clientFailingWith(...codes: string[]) {
 			config
 		})
 	})
-	return { client: axios.create({ adapter: withNetworkRetry(adapter) }), adapter }
+	return { client: axios.create({ adapter: withNetworkRetry(adapter, 0) }), adapter }
 }
 
 describe('withNetworkRetry', () => {
 	it('repeats a search with the same filters when the connection breaks', async () => {
-		const { client, adapter } = clientFailingWith('ERR_NETWORK')
+		const { client, adapter } = clientFailingWith('ERR_NETWORK', 'ERR_NETWORK', 'ERR_NETWORK')
 		await expect(client.post('/courses', { campuses: ['jizni-mesto'] })).resolves.toMatchObject({ data: { campuses: ['jizni-mesto'] } })
-		expect(adapter).toHaveBeenCalledTimes(2)
+		expect(adapter).toHaveBeenCalledTimes(4)
 	})
 
-	it('reports the failure when the repeated request fails too', async () => {
-		const { client, adapter } = clientFailingWith('ERR_NETWORK', 'ERR_NETWORK', 'ERR_NETWORK')
+	it('reports the failure when the connection keeps breaking', async () => {
+		const { client, adapter } = clientFailingWith(...Array<string>(9).fill('ERR_NETWORK'))
 		await expect(client.get('/share/abc')).rejects.toMatchObject({ code: 'ERR_NETWORK' })
-		expect(adapter).toHaveBeenCalledTimes(2)
+		expect(adapter).toHaveBeenCalledTimes(4)
 	})
 
 	it.each(['/share', '/ical', '/bug-report'])('never repeats %s, which stores or sends something', async url => {

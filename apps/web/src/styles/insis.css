@@ -508,7 +508,7 @@
 
 	/* SEARCH PANEL */
 	.insis-search-panel {
-		@apply h-full overflow-y-auto bg-(--insis-surface) p-3;
+		@apply relative h-full overflow-y-auto bg-(--insis-surface) p-3;
 	}
 
 	/* LEGEND */

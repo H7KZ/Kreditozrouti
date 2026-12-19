@@ -11,6 +11,80 @@
 				} catch (e) {}
 			})()
 		</script>
+		<!-- A script or stylesheet lost to a broken connection leaves the page blank, and browsers do not ask again. This
+		     fetches the files of the page into the browser cache one at a time, then reloads. Inline, so it cannot get lost. -->
+		<script id="asset-recovery">
+			;(function () {
+				var KEY = 'kreditozrouti:asset-recovery'
+				var assets = location.origin + '/assets/'
+				var isRunning = false
+
+				function download(url, triesLeft, options) {
+					return fetch(url, options)
+						.then(function (response) {
+							return response.arrayBuffer()
+						})
+						.catch(function (error) {
+							if (triesLeft === 0) throw error
+							return new Promise(function (resolve) {
+								setTimeout(resolve, 300)
+							}).then(function () {
+								return download(url, triesLeft - 1, options)
+							})
+						})
+				}
+
+				function recover() {
+					// Without storage nothing could stop a reload loop.
+					try {
+						var recent = JSON.parse(sessionStorage.getItem(KEY) || '[]').filter(function (time) {
+							return Date.now() - time < 60000
+						})
+						if (recent.length >= 5) return
+						sessionStorage.setItem(KEY, JSON.stringify(recent.concat(Date.now())))
+					} catch (e) {
+						return
+					}
+					var urls = Array.from(document.querySelectorAll('script[src], link[href]'), function (element) {
+						return element.src || element.href
+					}).filter(function (url, index, all) {
+						return url.indexOf(assets) === 0 && all.indexOf(url) === index
+					})
+					urls.reduce(function (previous, url) {
+						return previous.then(function () {
+							return download(url, 4)
+						})
+					}, Promise.resolve())
+						.then(function () {
+							// A server that breaks every second request would break the reload, so this one takes its place.
+							return download('/favicon/favicon.svg', 0, { cache: 'no-store' }).catch(function () {})
+						})
+						.then(
+							function () {
+								location.reload()
+							},
+							function () {}
+						)
+				}
+
+				function start() {
+					if (isRunning) return
+					isRunning = true
+					if (document.readyState === 'loading') addEventListener('DOMContentLoaded', recover)
+					else recover()
+				}
+
+				addEventListener(
+					'error',
+					function (event) {
+						var element = event.target
+						if (/^(SCRIPT|LINK)$/.test(element.tagName) && (element.src || element.href).indexOf(assets) === 0) start()
+					},
+					true
+				)
+				addEventListener('vite:preloadError', start)
+			})()
+		</script>
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 
