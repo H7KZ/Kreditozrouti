@@ -298,12 +298,13 @@ export class CourseFilterBuilder {
 			)
 		}
 
-		// Rounded like the score people see, so a course shown with 4.0 passes a minimum of 4.
+		// Rounded like the score people see, so a course shown with 4.5 passes a minimum of 4.5. Without the cast MySQL
+		// rounds the binary value, and 4.45 becomes 4.4.
 		if (filters.studolog_min_score !== undefined && ignore !== 'studolog_min_score') {
 			const rated = db
 				.selectFrom(`${StudologRatingTable._table} as sr`)
 				.select('sr.ident')
-				.where(sql<number>`ROUND(sr.score, 1)`, '>=', filters.studolog_min_score)
+				.where(sql<number>`ROUND(CAST(sr.score AS DECIMAL(20, 15)), 1)`, '>=', filters.studolog_min_score)
 			query = query.where('c1.ident', 'in', rated)
 		}
 

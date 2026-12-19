@@ -44,7 +44,10 @@
 						var recent = JSON.parse(sessionStorage.getItem(KEY) || '[]').filter(function (time) {
 							return Date.now() - time < 60000
 						})
-						if (recent.length >= 5) return
+						if (recent.length >= 5) {
+							isRunning = false
+							return
+						}
 						sessionStorage.setItem(KEY, JSON.stringify(recent.concat(Date.now())))
 					} catch (e) {
 						return

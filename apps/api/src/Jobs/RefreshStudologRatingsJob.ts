@@ -10,7 +10,8 @@ const RATINGS_PER_RUN = 10
 
 /**
  * Looks up a few ratings that are missing or old, for the semesters the course list offers. All courses take some hours,
- * spread out so that Studolog never sees a burst. Stops at the first refusal; the next run goes on from there.
+ * spread out so that Studolog never sees a burst. A course that fails is skipped and tried again hours later. When Studolog
+ * itself is down, the service pauses all lookups, so the rest of the run asks for nothing.
  */
 export default async function RefreshStudologRatingsJob(): Promise<void> {
 	await StudologRatingStore.deleteExpired()
@@ -24,7 +25,6 @@ export default async function RefreshStudologRatingsJob(): Promise<void> {
 			refreshed++
 		} catch (error) {
 			if (!(error instanceof ApiError)) throw error
-			break
 		}
 	}
 

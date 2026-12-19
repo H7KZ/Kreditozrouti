@@ -36,7 +36,7 @@ describe('campus filter', () => {
 
 describe('rating filters', () => {
 	it('compare the rounded score, because that is the one people see', () => {
-		expect(sqlFor({ studolog_min_score: 4 })).toMatch(/`ident` in \(select .*ROUND\(sr\.score, 1\) >= \?\)/)
+		expect(sqlFor({ studolog_min_score: 4 })).toMatch(/`ident` in \(select .*ROUND\(CAST\(sr\.score AS DECIMAL\(20, 15\)\), 1\) >= \?\)/)
 	})
 
 	it('leave the difficulty out when the difficulty facet is computed, but not the score', () => {

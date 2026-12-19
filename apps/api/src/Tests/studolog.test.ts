@@ -5,18 +5,22 @@ const limiter = vi.hoisted(() => ({ current: null as unknown as RateLimiterMemor
 
 const stored = vi.hoisted(() => new Map<string, unknown>())
 const findDue = vi.hoisted(() => vi.fn<() => Promise<string[]>>())
+const markFailed = vi.hoisted(() => vi.fn<(ident: string) => Promise<void>>())
+const deleteExpired = vi.hoisted(() => vi.fn<() => Promise<void>>())
+const config = vi.hoisted(() => ({ studolog: { apiKey: 'test-key' } }))
 
 vi.mock('@api/clients', () => ({ redis: {} }))
 vi.mock('@api/Services/StudologRatingStore', () => ({
 	StudologRatingStore: {
 		find: (idents: string[]) => Promise.resolve(new Map(idents.filter(ident => stored.has(ident)).map(ident => [ident, stored.get(ident)]))),
 		save: (ident: string, stats: unknown) => Promise.resolve(void stored.set(ident, stats)),
-		deleteExpired: () => Promise.resolve(),
+		deleteExpired,
+		markFailed,
 		findDue
 	}
 }))
 vi.mock('@api/logger', () => ({ logger: { warn: vi.fn(), info: vi.fn() } }))
-vi.mock('@api/Config/Config', () => ({ default: { studolog: { apiKey: 'test-key' } } }))
+vi.mock('@api/Config/Config', () => ({ default: config }))
 vi.mock('rate-limiter-flexible', async original => {
 	const actual = await original<typeof import('rate-limiter-flexible')>()
 	return {
@@ -87,7 +91,7 @@ describe('StudologService', () => {
 
 	it.each([
 		['a limited answer', () => Promise.resolve(answer({}, { status: 429, headers: { 'Retry-After': '10' } }))],
-		['a broken answer', () => Promise.resolve(answer({ score: 'high' }))],
+		['a server error', () => Promise.resolve(answer({}, { status: 500 }))],
 		['a network error', () => Promise.reject(new Error('offline'))]
 	])('pauses every lookup after %s', async (_name, response) => {
 		upstream.mockImplementationOnce(response)
@@ -116,7 +120,7 @@ describe('RefreshStudologRatingsJob', () => {
 		])
 	})
 
-	it('stops at the first refusal and keeps the old ratings', async () => {
+	it('stops asking when Studolog is limited, and keeps the old ratings', async () => {
 		stored.set('B', { score: 2, difficulty: null })
 		findDue.mockResolvedValue(['A', 'B', 'C'])
 		upstream.mockResolvedValueOnce(answer({ score: 4, difficulty: null })).mockResolvedValue(answer({}, { status: 429 }))
@@ -125,5 +129,37 @@ describe('RefreshStudologRatingsJob', () => {
 		expect(upstream).toHaveBeenCalledTimes(2)
 		expect(stored.get('B')).toEqual({ score: 2, difficulty: null })
 		expect(stored.has('C')).toBe(false)
+	})
+
+	it.each([
+		['is refused', () => answer({}, { status: 422 })],
+		['has an answer we cannot read', () => answer({ score: 'high' })]
+	])('goes on with the others when one course %s, and puts that one aside', async (_name, broken) => {
+		markFailed.mockClear()
+		findDue.mockResolvedValue(['A', 'B', 'C'])
+		upstream.mockResolvedValueOnce(broken()).mockImplementation(() => Promise.resolve(answer({ score: 4, difficulty: null })))
+
+		await RefreshStudologRatingsJob()
+		expect([...stored.keys()]).toEqual(['B', 'C'])
+		expect(markFailed.mock.calls).toEqual([['A']])
+	})
+
+	it('puts the course aside when the lookup breaks, so the next run starts with another one', async () => {
+		markFailed.mockClear()
+		findDue.mockResolvedValue(['A', 'B'])
+		upstream.mockRejectedValue(new TypeError('fetch failed'))
+
+		await RefreshStudologRatingsJob()
+		expect(upstream).toHaveBeenCalledTimes(1)
+		expect(markFailed.mock.calls).toEqual([['A']])
+	})
+
+	it('deletes expired ratings even without a key, and asks for nothing', async () => {
+		deleteExpired.mockClear()
+		config.studolog.apiKey = ''
+		await RefreshStudologRatingsJob()
+		config.studolog.apiKey = 'test-key'
+		expect(deleteExpired).toHaveBeenCalledTimes(1)
+		expect(upstream).not.toHaveBeenCalled()
 	})
 })

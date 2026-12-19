@@ -33,7 +33,7 @@ The response worker runs with concurrency 2 and permits two stall recoveries. Fa
 
 ### Studolog ratings
 
-`RefreshStudologRatingsJob` looks up at most 10 ratings per run: the courses of the upcoming and the previous semester that have no row in `studolog_ratings`, then the ones checked more than 6 days ago, oldest first. About 3,100 course codes take a little over 5 hours; after that the weekly refresh follows the same spread. Studolog agreed to a copy kept for 7 days and to a gradual weekly refresh, so every run first deletes the rows older than that. Keep it gradual: 10 a minute leaves 40 of the shared quota to visitors who open a course that was not looked up yet. The first refusal ends a run, and the old rating stays until a lookup succeeds. Without `API_STUDOLOG_KEY` the job does nothing.
+`RefreshStudologRatingsJob` looks up at most 10 ratings per run: the courses of the upcoming and the previous semester that have no row in `studolog_ratings`, then the ones checked more than 6 days ago, oldest first. About 3,100 course codes take a little over 5 hours; after that the weekly refresh follows the same spread. Studolog agreed to a copy kept for 7 days and to a gradual weekly refresh, so every run first deletes the rows older than that. Keep it gradual: 10 a minute leaves 40 of the shared quota to visitors who open a course that was not looked up yet. A course whose lookup fails is left out for 6 hours (Redis sorted set `studolog:failed`), so one broken code cannot hold up the others. When Studolog is limited or down, all lookups pause and the rest of the run asks for nothing. The old rating stays until a lookup succeeds or it is 7 days old. Without `API_STUDOLOG_KEY` the job only deletes.
 
 ### Registration window
 

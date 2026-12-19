@@ -98,6 +98,15 @@ describe('recovery of a page whose files were lost', () => {
 		expect(reloads).toEqual([1, 1, 1, 1, 1, 0, 0])
 	})
 
+	it('tries again in the same page once the minute is over', async () => {
+		const page = openPage({ storage: new Map([['kreditozrouti:asset-recovery', JSON.stringify(Array(5).fill(Date.now()))]]) })
+		page.fail('SCRIPT', files[1]!)
+		await vi.advanceTimersByTimeAsync(60_000)
+		page.fail('SCRIPT', files[1]!)
+		await vi.runAllTimersAsync()
+		expect(page.reload).toHaveBeenCalledTimes(1)
+	})
+
 	it('ignores files of other sites and images', async () => {
 		const page = openPage()
 		page.fail('LINK', 'https://fonts.example/css')
