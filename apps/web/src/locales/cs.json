@@ -615,7 +615,7 @@
 			},
 			"TimetableDragPopover": {
 				"title": "Vyhledat předměty",
-				"description": "Zobrazí předměty, které mají rozvrhovou akci v tomto časovém úseku.",
+				"description": "Zobrazí předměty, které mají termín v tomto časovém úseku.",
 				"searchCourses": "Hledat předměty"
 			},
 			"TimetableCoursePanel": {

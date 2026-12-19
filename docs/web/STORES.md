@@ -4,7 +4,7 @@ Pinia stores in `apps/web/src/stores/` own application state. UI components read
 
 | Store                        | Owns                                                              |
 | ---------------------------- | ----------------------------------------------------------------- |
-| `filters.store.ts`           | Course filters, timetable-derived exclusions, fit-score switch    |
+| `filters.store.ts`           | Course filters, planned semester, timetable-derived exclusions    |
 | `courses.store.ts`           | Fetched courses, facets, pagination, expanded rows                |
 | `timetable.store.ts`         | Selected units, conflicts, course statuses, timetable persistence |
 | `schedule-slots.store.ts`    | Up to five named local schedules and the active slot              |
@@ -23,7 +23,7 @@ Pinia stores in `apps/web/src/stores/` own application state. UI components read
 - `timetable.store.ts` writes selected timetable times to `filters.store.ts`. It must not import `courses.store.ts`: course completeness uses unit-type snapshots saved with each selection.
 - `wizard.store.ts` coordinates `wizard-data.store.ts` and `completed-courses.store.ts`.
 - `schedule-slots.store.ts` loads saved units into `timetable.store.ts` and records successful saves through `feedback.store.ts`. The feedback store imports no other store.
-- `courses.vue` watches filters and fetches courses after filter changes. Filter setters should not fetch directly. `courses.store.ts` explicitly fetches when toggling **Hide conflicting courses** after supplying current timetable times.
+- Nothing watches the filters: the caller that changes one resets `offset` and calls `coursesStore.fetchCourses()`. Filter setters do not fetch.
 
 ## Persistence
 

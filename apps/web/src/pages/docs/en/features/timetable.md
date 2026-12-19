@@ -13,9 +13,9 @@ The main page has **Course List**, **My Timetable**, and **Optimizer** views. Th
 1. In **Course List**, expand a course to see details, prerequisites, and available teaching slots.
 2. Select a lecture, exercise, or seminar slot. If the course needs more than one unit type, select one of each.
 3. To change a time, select another slot of the same type. The app replaces your previous selection.
-4. Open **My Timetable** to review the week. The selected-course panel shows your units and total ECTS.
+4. Open **My Timetable** to review the week. The bar above shows the number of courses, credits, and any conflicts.
 
-Click a timetable block to inspect its time, room, lecturer, and course details. From that panel you can search for courses in the same time window or remove the course.
+Click a timetable block to see its time, room, lecturer, and course details, or to pick another slot. The cross removes the course. You can **undo** removing, clearing, or replacing a timetable right after.
 
 ## Conflicts and incomplete courses
 
@@ -30,7 +30,7 @@ The app recognizes Žižkov rooms starting `RB`, `NB`, `IB`, or `SB` (plus Venco
 
 ## Drag-to-filter
 
-In **My Timetable**, drag across an empty part of the grid and confirm **Search courses**. The app switches to **Course List** and shows courses with a slot in that day and time range. Remove the window under **Time restriction** in the sidebar or use **Clear all**.
+In **My Timetable**, drag across an empty part of the grid and confirm **Search courses**. The app switches to **Course List** and shows courses with a slot in that day and time range. Remove the window above the list or under **Time restriction**.
 
 ## Saved schedules
 
@@ -38,12 +38,12 @@ Save up to five named schedules from **My Timetable**. You can switch between th
 
 ## Start over
 
-Use **Clear timetable** in the page header to remove every selected course. Use **Change plan** to return to setup; this also clears your timetable, study plan choices, and completed-course marks. Both actions ask for confirmation. If a saved schedule is active, clearing the timetable also empties that saved schedule. Save a separate copy first if you want to keep it.
+Use **Clear timetable** in the page header (in the menu on a phone) to remove every selected course. If a saved schedule is open, it is emptied as well. You can undo this right after. **Change plan** returns to setup after a confirmation and clears your timetable, study plan choices, and completed-course marks. Saved schedules stay.
 
 ## Share and export
 
-- **Share** creates a short link to a read-only snapshot. Anyone with the link can view it and save a copy to their own browser. Treat the link as access to the snapshot.
-- **Calendar export** opens a dialog to review events and semester dates, then downloads an `.ics` file or creates a calendar subscription link.
+- **Share timetable** creates a short link to a read-only snapshot. Anyone with the link can view it and save a copy among their own schedules. Treat the link as access to the snapshot.
+- **Export to calendar** suggests the dates of the planned semester; adjust them to your faculty's schedule. Then download an `.ics` file or copy a link your calendar app can subscribe to.
 - **Image export** saves a picture of the timetable.
 
 ## Refresh course data
@@ -60,4 +60,4 @@ The **Studolog** column and the expanded course row show a course's rating and d
 
 ## Mark as completed
 
-Use **Mark as completed** in an expanded course row, or mark several courses in step 4 of the setup wizard. Completed courses can be hidden from the list. Turn on **Show completed courses** to find and unmark one.
+Use **Mark as completed** in an expanded course row, or mark several courses in step 4 of the setup wizard. Completed courses are left out of the list. Turn on **Include completed** to find and unmark one.

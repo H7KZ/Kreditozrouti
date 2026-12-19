@@ -24,3 +24,7 @@ No. The app is free to use without an account. Your draft timetable and setup ch
 ## Where does course information come from?
 
 The app uses VŠE's public InSIS catalog. Updates may arrive after changes in InSIS, so verify details there before enrolling.
+
+## What if something does not work?
+
+Open the menu in the top right corner and choose **Report a bug**. Only your text and the page address are sent, so leave out personal details.

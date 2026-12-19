@@ -24,3 +24,7 @@ Ne. Aplikace je zdarma a nevyžaduje účet. Návrh rozvrhu a nastavení se ukl�
 ## Odkud pocházejí informace o předmětech?
 
 Aplikace používá veřejný katalog InSISu. Změny se mohou projevit se zpožděním, proto údaje před zápisem ověř v InSISu.
+
+## Co když narazím na chybu?
+
+Otevři menu vpravo nahoře a zvol **Nahlásit chybu**. Pošle se jen tvůj text a adresa stránky, proto do zprávy nepiš osobní údaje.
