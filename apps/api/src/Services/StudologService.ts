@@ -14,10 +14,10 @@ const STUDOLOG_PAUSE_SECONDS = 30
 /** Studolog allows 60 requests a minute per key; the margin covers the edge between their window and ours. */
 const STUDOLOG_REQUESTS_PER_MINUTE = 50
 
-/** International Week reuses one ident for a different topic each run, so its rating describes another course. */
 /** Answers about the course we asked for. Anything else says that Studolog as a whole cannot be asked now. */
 const REFUSES_ONE_COURSE = [400, 410, 414, 422]
 
+/** International Week reuses one ident for a different topic each run, so its rating describes another course. */
 const ROTATING_SUBJECT_PREFIX = 'International Week'
 
 const StudologStatsSchema = z.object({
