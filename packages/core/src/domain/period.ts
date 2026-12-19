@@ -29,10 +29,11 @@ export function getPeriodsForLastYears(
 
 	for (let i = 0; i < totalPeriods; i++) {
 		periods.push({ semester: currentSemester, year: currentYear })
-		if (currentSemester === 'ZS') {
-			currentSemester = 'LS'
-		} else {
+		// LS is the second half of its academic year, so the year changes only when stepping back from ZS.
+		if (currentSemester === 'LS') {
 			currentSemester = 'ZS'
+		} else {
+			currentSemester = 'LS'
 			currentYear--
 		}
 	}

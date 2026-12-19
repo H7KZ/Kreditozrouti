@@ -3,8 +3,9 @@ import { priorityOf } from '@kreditozrouti/core/domain'
 import { sql } from 'kysely'
 import { mysql } from '@api/clients'
 import LoggerJobContext from '@api/Context/LoggerJobContext'
-import { NewStudyPlanCourseIdent, StudyPlanCourseIdentTable, StudyPlanCourseTable, StudyPlanTable } from '@api/Database/types'
+import { CourseTable, NewStudyPlanCourseIdent, StudyPlanCourseIdentTable, StudyPlanCourseTable, StudyPlanTable } from '@api/Database/types'
 import { insertFacultiesBatch } from '@api/Jobs/helpers'
+import { periodScore } from '@api/Jobs/ScraperResponseInSISCourseJob'
 
 export default async function ScraperResponseInSISStudyPlanJob(data: ScraperInSISStudyPlanResponseJob): Promise<void> {
 	const { plan } = data
@@ -13,9 +14,9 @@ export default async function ScraperResponseInSISStudyPlanJob(data: ScraperInSI
 
 	const facultyId = plan.faculty?.ident ?? null
 
-	if (!plan.ident || !facultyId || !plan.semester || !plan.year) {
+	if (!plan.ident || !facultyId || !plan.semester || !plan.year || !plan.mode_of_study) {
 		LoggerJobContext.add({
-			error: 'Missing required metadata (ident, faculty, semester, or year) for study plan resolution',
+			error: 'Missing required metadata (ident, faculty, semester, year, or mode of study) for study plan resolution',
 			plan_ident: plan.ident
 		})
 		return
@@ -27,7 +28,6 @@ export default async function ScraperResponseInSISStudyPlanJob(data: ScraperInSI
 		url: plan.url,
 		title: plan.title,
 		level: plan.level,
-		mode_of_study: plan.mode_of_study,
 		study_length: plan.study_length
 	}
 
@@ -38,6 +38,7 @@ export default async function ScraperResponseInSISStudyPlanJob(data: ScraperInSI
 			faculty_id: facultyId,
 			semester: plan.semester,
 			year: plan.year,
+			mode_of_study: plan.mode_of_study,
 			...planMetadata
 		})
 		.onDuplicateKeyUpdate(planMetadata)
@@ -50,6 +51,7 @@ export default async function ScraperResponseInSISStudyPlanJob(data: ScraperInSI
 		.where('faculty_id', '=', facultyId)
 		.where('semester', '=', plan.semester)
 		.where('year', '=', plan.year)
+		.where('mode_of_study', '=', plan.mode_of_study)
 		.executeTakeFirstOrThrow()
 
 	const studyPlanId = planRow.id
@@ -109,8 +111,54 @@ export default async function ScraperResponseInSISStudyPlanJob(data: ScraperInSI
 		await mysql.deleteFrom(StudyPlanCourseTable._table).where('study_plan_id', '=', studyPlanId).where('course_ident', 'in', toDeleteIdents).execute()
 	}
 
+	const linkedCount = await linkPlanToCourses(rowsToInsert)
+
 	LoggerJobContext.add({
+		linked_course_count: linkedCount,
 		incoming_course_count: rowsToInsert.length,
 		deleted_course_count: toDeleteIds.length
 	})
+}
+
+/** The newest row of every course code; a plan lists codes, and a code has one row per semester it was taught in. */
+export function newestCourseIds(courses: { id: number; ident: string; year: number | null; semester: string | null }[]): Map<string, number> {
+	const newest = new Map<string, { id: number; score: number }>()
+	for (const { id, ident, year, semester } of courses) {
+		const score = periodScore(year, semester)
+		const best = newest.get(ident)
+		if (!best || score > best.score) newest.set(ident, { id, score })
+	}
+	return new Map([...newest].map(([ident, { id }]) => [ident, id]))
+}
+
+/**
+ * Links the plan to courses that are already stored and refreshes the group and category of its links. Course scrapes
+ * link too, but only the codes they visit, so a new plan would otherwise stay empty until every course is read again.
+ */
+async function linkPlanToCourses(entries: NewStudyPlanCourseIdent[]): Promise<number> {
+	const courses = await mysql
+		.selectFrom(CourseTable._table)
+		.select(['id', 'ident', 'year', 'semester'])
+		.where(
+			'ident',
+			'in',
+			entries.map(entry => entry.course_ident)
+		)
+		.execute()
+	const courseIds = newestCourseIds(courses)
+
+	const links = entries.flatMap(entry => {
+		const courseId = courseIds.get(entry.course_ident)
+		return courseId === undefined ? [] : [{ ...entry, course_id: courseId }]
+	})
+	if (links.length === 0) return 0
+
+	await mysql
+		.insertInto(StudyPlanCourseTable._table)
+		.values(links)
+		// An existing link keeps its course: the course job moves it when a newer semester appears.
+		.onDuplicateKeyUpdate({ group: sql`VALUES(\`group\`)`, category: sql`VALUES(category)` })
+		.execute()
+
+	return links.length
 }

@@ -13,7 +13,7 @@ The API owns `ScraperRequestQueue` and consumes `ScraperResponseQueue`. Both nam
 | `InSIS:GapSweep`                           | Find study plan courses with no row for the expected period and enqueue targeted discovery                                                                                                                                                                                     |
 | Catalog, plan-list, academic-schedule-list | Discovery results; no direct database sync                                                                                                                                                                                                                                     |
 
-Course slots arrive as clock strings and are stored as minutes from midnight. After a course update, the job publishes `course:updated:<id>` through Redis for the scrape-status stream.
+Course slots arrive as clock strings and are stored as minutes from midnight. After a course update, the job publishes `course:updated:<id>` through Redis for the scrape-status stream. Each API process listens through one shared Redis subscription (`CourseUpdatesService`).
 
 The response worker runs with concurrency 2 and permits two stall recoveries. Failed response jobs receive three attempts with exponential backoff from 5 seconds. See [queue behavior](../scraper/QUEUE.md).
 
@@ -42,6 +42,7 @@ Both run in the API, so their payload is computed when they run. A payload store
 
 - A study plan without courses, a calendar without events, or a course page without a timetable or assessment section keeps what is stored.
 - Without the English version of a course page, the stored English texts and assessment names stay.
-- A plan links each course code to its newest row (LS follows ZS in the same academic year). Links are checked on every scrape, also for unchanged courses.
+- Full-time and part-time plans of one program share the code and are stored separately (the key includes the mode of study). Fields of a program are separate plans too, named by the `Obor:` row.
+- A plan links each course code to its newest row (LS follows ZS in the same academic year). A plan scrape links the courses already stored and refreshes their group and category; a course scrape checks the links again, also for an unchanged course.
 
 Development scrapes use [operator commands](ENDPOINTS.md#operator-routes).
