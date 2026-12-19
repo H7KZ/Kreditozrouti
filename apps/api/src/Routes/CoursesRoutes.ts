@@ -17,7 +17,7 @@ const CoursesRoutes = Router()
 CoursesRoutes.post('/', ParserJSONMiddleware, LoggerMiddleware, withCache(300), CoursesController)
 
 // The limiter protects Studolog, so it sits behind the cache: cached answers cost a visitor nothing.
-CoursesRoutes.get('/:ident/studolog', withCache(300), studologRateLimit, (req, res) => StudologController.stats(req, res))
+CoursesRoutes.get('/:ident/studolog', withCache(300, 'studolog'), studologRateLimit, (req, res) => StudologController.stats(req, res))
 
 CoursesRoutes.post('/:id/scrape', scraperRateLimit(), (req, res) => CourseScraperController.trigger(req, res))
 CoursesRoutes.get('/:id/scrape/status', (req, res) => CourseScraperController.status(req, res))

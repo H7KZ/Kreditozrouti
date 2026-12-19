@@ -1,40 +1,32 @@
 import type { ScraperInSISFacultyTimetables, ScraperInSISFacultyTimetablesRequestJob } from '@kreditozrouti/types'
 import Config from '@scraper/Config/Config'
 import LoggerJobContext from '@scraper/Context/LoggerJobContext'
-import { InSISRateLimitError } from '@scraper/Errors/InSISErrors'
+import { InSISNetworkError, InSISParseError, InSISRateLimitError } from '@scraper/Errors/InSISErrors'
 import ExtractInSISFacultyTimetableService from '@scraper/Services/ExtractInSISFacultyTimetableService'
 import { createInSISClient } from '@scraper/Services/InSISHTTPClientService'
 import { QueueService } from '@scraper/Services/QueueService'
 
-export default async function ScraperRequestInSISFacultyTimetablesJob(
-	_data: ScraperInSISFacultyTimetablesRequestJob
-): Promise<ScraperInSISFacultyTimetables | null> {
+export default async function ScraperRequestInSISFacultyTimetablesJob(_data: ScraperInSISFacultyTimetablesRequestJob): Promise<ScraperInSISFacultyTimetables> {
 	const client = createInSISClient('rozvrhy')
 
 	const result = await client.get<string>(Config.insis.rozvrhyViewUrl)
 
 	if (!result.success) {
 		if (result.status === 429) throw new InSISRateLimitError(result.retryAfter ?? 60)
-		LoggerJobContext.add({ error: 'Failed to fetch faculty timetables nav', http_status: result.status })
-		return null
+		throw new InSISNetworkError(`Faculty timetable index could not be fetched (HTTP ${result.status ?? 'none'})`)
 	}
 
-	try {
-		const faculties = ExtractInSISFacultyTimetableService.extractFaculties(result.data)
+	const faculties = ExtractInSISFacultyTimetableService.extractFaculties(result.data)
 
-		LoggerJobContext.add({ faculties_count: faculties.length })
+	if (faculties.length === 0) throw new InSISParseError('Timetable index lists no faculties')
 
-		const data: ScraperInSISFacultyTimetables = { faculties_count: faculties.length }
+	LoggerJobContext.add({ faculties_count: faculties.length })
 
-		if (faculties.length > 0) {
-			await QueueService.queueFacultyTimetableRequests(faculties)
-		}
+	const data: ScraperInSISFacultyTimetables = { faculties_count: faculties.length }
 
-		await QueueService.addFacultyTimetablesResponse(data)
+	await QueueService.queueFacultyTimetableRequests(faculties)
 
-		return data
-	} catch (error) {
-		LoggerJobContext.add({ error: 'Processing error', message: (error as Error).message })
-		return null
-	}
+	await QueueService.addFacultyTimetablesResponse(data)
+
+	return data
 }

@@ -5,7 +5,7 @@
     "ident": "U041C",
     "title": "Angličtina 3",
     "title_cs": "Angličtina 3",
-    "title_en": "-- obsah této položky nebyl definován --",
+    "title_en": null,
     "ects": "žádné",
     "mode_of_delivery": "prezenční; 0/2 (počet hodin přednášek týdně / počet hodin cvičení týdně) při semestrální výuce",
     "mode_of_completion": "zápočet",
@@ -35,7 +35,7 @@
     "special_requirements": "Poplatek za semestrální studium předmětu: 1 500 Kč.",
     "literature_required": null,
     "literature_recommended": "Tilbury A, English unlimited. B1 pre-intermedie, Coursebook, Cambridge: Cambridge University Press, 2013. ISBN 978-0-521-69777-4",
-    "assessment_methods": null,
+    "assessment_methods": [],
     "timetable": [
         {
             "lecturer": "PhDr. Zuzana Míšková",
@@ -55,12 +55,7 @@
         }
     ],
     "study_plans": [],
-    "study_load": [
-        {
-            "activity": "Druh",
-            "hours": "Prezenční studium"
-        }
-    ],
+    "study_load": null,
     "last_modified_date": "13. 5. 2025",
     "last_modified_by": "doc. Ing. Tomáš Kubálek, CSc.",
     "aims_of_the_course_en": null,

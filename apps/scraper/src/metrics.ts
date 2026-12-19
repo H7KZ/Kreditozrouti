@@ -34,8 +34,8 @@ const silentFailures = new Counter({
 	registers: [register]
 })
 
-/** A job that caught an InSIS error and returned null: BullMQ sees success, so this is the only trace. */
-export function recordSilentFailure(jobType: 'catalog' | 'course' | 'study_plan' | 'study_plans'): void {
+/** An InSIS error or an empty result that did not fail the job: BullMQ sees success, so this is the only trace. */
+export function recordSilentFailure(jobType: 'catalog' | 'study_plan' | 'study_plans' | 'academic_schedule' | 'faculty_timetable'): void {
 	silentFailures.inc({ job_type: jobType })
 }
 

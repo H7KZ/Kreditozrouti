@@ -104,6 +104,7 @@ export interface ScraperInSISCourse {
 	last_modified_date: string | null
 	last_modified_by: string | null
 	study_load: ScraperInSISCourseStudyLoad[] | null
+	/** Null when the page has no timetable section at all, which means the layout changed; an unscheduled course is `[]`. */
 	timetable: ScraperInSISCourseTimetableUnit[] | null
 	study_plans: ScraperInSISCourseStudyPlan[] | null
 	content_hash_cs: string | null
@@ -131,6 +132,7 @@ export interface ScraperInSISStudyPlan {
 	level: string | null
 	mode_of_study: string | null
 	study_length: string | null
+	/** Null when no course row was found. A real plan always lists courses, so the API keeps the stored links. */
 	courses: ScraperInSISStudyPlanCourse[] | null
 }
 
@@ -296,7 +298,7 @@ export interface ScraperInSISAcademicScheduleResponseJob extends ScraperResponse
 	schedule: ScraperInSISAcademicSchedule
 }
 
-/** Response summarising a faculty timetables refresh. The API handler has no case for this type and logs it as skipped. */
+/** Response summarising a faculty timetables refresh. The API handler makes no change for this type. */
 export interface ScraperInSISFacultyTimetablesResponseJob extends ScraperResponseJobBase {
 	type: 'InSIS:FacultyTimetables'
 	data: ScraperInSISFacultyTimetables
@@ -308,9 +310,18 @@ export interface ScraperInSISFacultyTimetableResponseJob extends ScraperResponse
 	timetable: ScraperInSISFacultyTimetable
 }
 
-/** Response that starts the gap sweep. It carries no data; the API looks for courses missing from the database and queues a catalog request for them. */
+/** Response that starts the gap sweep. It carries no data; the API looks for study plan courses with no row for the period being planned and queues a catalog request for them. */
 export interface ScraperInSISGapSweepResponseJob extends ScraperResponseJobBase {
 	type: 'InSIS:GapSweep'
+}
+
+/**
+ * Scheduled trigger for the daily study plan or catalog scrape. The API decides when it runs whether a registration is
+ * near and which periods to request, so nothing in the payload can go stale while it waits in the scheduler.
+ */
+export interface ScraperInSISRegistrationScrapeResponseJob extends ScraperResponseJobBase {
+	type: 'InSIS:RegistrationScrape'
+	target: 'study_plans' | 'catalog'
 }
 
 /** Union of all payloads the scraper puts on the response queue for the API `ScraperResponseHandler`. */
@@ -324,3 +335,4 @@ export type ScraperResponseJob =
 	| ScraperInSISFacultyTimetablesResponseJob
 	| ScraperInSISFacultyTimetableResponseJob
 	| ScraperInSISGapSweepResponseJob
+	| ScraperInSISRegistrationScrapeResponseJob

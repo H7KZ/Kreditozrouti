@@ -29,8 +29,15 @@ import {
 } from '@api/Database/types'
 import { insertFacultiesBatch } from '@api/Jobs/helpers'
 import { parsePrerequisites } from '@api/Services/PrerequisiteParser'
+import { flushResponseCaches } from '@api/Services/ResponseCacheService'
 
-const SEMESTER_RANK: Partial<Record<string, number>> = { LS: 0, ZS: 1 }
+/** Order of the semesters inside one academic year: LS follows ZS. */
+const SEMESTER_RANK: Partial<Record<string, number>> = { ZS: 0, LS: 1 }
+
+/** A course InSIS reports as gone is deleted only when a second scrape, at least this long after the first, says so too. */
+const NOT_FOUND_CONFIRM_MS = 20 * 60 * 60 * 1000
+const NOT_FOUND_MEMORY_SECONDS = 30 * 24 * 60 * 60
+const notFoundKey = (courseId: number): string => `scrape:not-found:${courseId}`
 
 function parseDay(raw: string | null): InSISDay | null {
 	if (!raw) return null
@@ -43,8 +50,9 @@ function parseFrequency(raw: string | null): 'weekly' | 'single' | null {
 	return 'weekly'
 }
 
-function semesterRank(semester: string | null | undefined): number {
-	return SEMESTER_RANK[semester ?? ''] ?? 0
+/** Orders course instances in time, so the newest one can win. */
+export function periodScore(year: number | null, semester: string | null): number {
+	return (year ?? -1) * 10 + (SEMESTER_RANK[semester ?? ''] ?? 0)
 }
 
 // Splits raw InSIS level strings like "magisterský navazující (druhý cyklus): 2"
@@ -64,7 +72,8 @@ export function buildCoursePayload(course: ScraperInSISCourse, facultyId: string
 		id: course.id,
 		url: course.url,
 		ident: course.ident ?? '',
-		title: course.title,
+		// InSIS leaves the title in the language of instruction empty on some courses
+		title: course.title ?? course.title_cs ?? course.title_en,
 		title_cs: course.title_cs,
 		title_en: course.title_en,
 		ects: course.ects != null ? (v => (Number.isNaN(v) ? null : v))(parseFloat(course.ects)) : null,
@@ -112,12 +121,31 @@ export function buildCoursePayload(course: ScraperInSISCourse, facultyId: string
 	}
 }
 
+/** Columns filled from the English version of the page. */
+const ENGLISH_PAGE_FIELDS: ReadonlySet<string> = new Set([
+	'aims_of_the_course_en',
+	'learning_outcomes_en',
+	'course_contents_en',
+	'special_requirements_en',
+	'literature_required_en',
+	'literature_recommended_en',
+	'prerequisites_en',
+	'recommended_programmes_en',
+	'required_work_experience_en',
+	'content_hash_en'
+])
+
+/**
+ * @param storedEnglish English names by Czech name. Pass it when the English page could not be fetched: its hash stays
+ * stored, so nothing would ever restore the names.
+ */
 export function buildAssessmentRows(
-	methods: ScraperInSISCourseAssessmentMethod[]
+	methods: ScraperInSISCourseAssessmentMethod[],
+	storedEnglish?: ReadonlyMap<string | null, string | null>
 ): { method: string | null; method_en: string | null; weight: number | null }[] {
 	return [...new Map(methods.map(m => [m.method, m])).values()].map(m => ({
 		method: m.method,
-		method_en: m.method_en ?? null,
+		method_en: m.method_en ?? storedEnglish?.get(m.method) ?? null,
 		weight: m.weight != null ? parseFloat(m.weight) : null
 	}))
 }
@@ -155,7 +183,7 @@ export default async function ScraperResponseInSISCourseJob(data: ScraperInSISCo
 
 	if (course === null) {
 		if (data.course_id) {
-			await deleteCourse(data.course_id)
+			await handleNotFound(data.course_id)
 		} else {
 			LoggerJobContext.add({ skipped_no_id: true })
 		}
@@ -166,6 +194,8 @@ export default async function ScraperResponseInSISCourseJob(data: ScraperInSISCo
 		LoggerJobContext.add({ skipped_no_id: true })
 		return
 	}
+
+	await redis.del(notFoundKey(course.id))
 
 	const facultyId = course.faculty?.ident ?? null
 
@@ -187,6 +217,9 @@ export default async function ScraperResponseInSISCourseJob(data: ScraperInSISCo
 			// Lecturer links are not part of the content hash, so they still need to be backfilled for unchanged courses.
 			await syncLecturers(course.id, course.lecturer_refs)
 
+			// Neither are the plan links: a plan scraped after this course may have started listing it.
+			await syncStudyPlansFromCourse(course.id, course.ident ?? '', extractYear(course.period), extractSemester(course.period))
+
 			await mysql
 				.updateTable(CourseTable._table)
 				.set({ last_scraped_at: new Date().toISOString().slice(0, 19).replace('T', ' ') })
@@ -206,12 +239,16 @@ export default async function ScraperResponseInSISCourseJob(data: ScraperInSISCo
 		}
 
 		// eslint-disable-next-line @typescript-eslint/no-unused-vars
-		const { id, ...updatePayload } = coursePayload
+		const { id, ...fullUpdate } = coursePayload
+		// No English hash means the English page could not be fetched, not that its texts are gone.
+		const updatePayload = course.content_hash_en
+			? fullUpdate
+			: (Object.fromEntries(Object.entries(fullUpdate).filter(([key]) => !ENGLISH_PAGE_FIELDS.has(key))) as typeof fullUpdate)
 
 		await trx.insertInto(CourseTable._table).values(coursePayload).onDuplicateKeyUpdate(updatePayload).execute()
 
-		await syncAssessmentMethods(trx, course.id, course.assessment_methods ?? [])
-		await syncTimetable(trx, course.id, course.timetable ?? [])
+		if (course.assessment_methods) await syncAssessmentMethods(trx, course.id, course.assessment_methods, Boolean(course.content_hash_en))
+		if (course.timetable) await syncTimetable(trx, course.id, course.timetable)
 	})
 
 	await syncLecturers(course.id, course.lecturer_refs)
@@ -223,6 +260,9 @@ export default async function ScraperResponseInSISCourseJob(data: ScraperInSISCo
 	// plan scraper) never rolls back the entire course upsert.
 	const planEntryCount = await syncStudyPlansFromCourse(course.id, course.ident ?? '', extractYear(course.period), extractSemester(course.period))
 
+	// Flush first: whoever waits for the message reloads the course right away.
+	await flushResponseCaches()
+
 	await redis.publish(
 		`course:updated:${course.id}`,
 		JSON.stringify({
@@ -231,8 +271,6 @@ export default async function ScraperResponseInSISCourseJob(data: ScraperInSISCo
 			updatedAt: new Date().toISOString()
 		})
 	)
-
-	await flushResponseCaches()
 
 	LoggerJobContext.add({
 		assessment_method_count: course.assessment_methods?.length ?? 0,
@@ -273,10 +311,20 @@ async function syncLecturers(courseId: number, refs: ScraperInSISCourseLecturer[
 /**
  * Reconciles assessment methods.
  */
-async function syncAssessmentMethods(trx: Transaction<Database>, courseId: number, incomingMethods: ScraperInSISCourseAssessmentMethod[]): Promise<void> {
+async function syncAssessmentMethods(
+	trx: Transaction<Database>,
+	courseId: number,
+	incomingMethods: ScraperInSISCourseAssessmentMethod[],
+	hasEnglishPage: boolean
+): Promise<void> {
+	const stored = hasEnglishPage
+		? []
+		: await trx.selectFrom(CourseAssessmentTable._table).select(['method', 'method_en']).where('course_id', '=', courseId).execute()
+	const storedEnglish = new Map(stored.map(row => [row.method, row.method_en]))
+
 	await trx.deleteFrom(CourseAssessmentTable._table).where('course_id', '=', courseId).execute()
 
-	const rows = buildAssessmentRows(incomingMethods).map(r => ({ course_id: courseId, ...r }))
+	const rows = buildAssessmentRows(incomingMethods, storedEnglish).map(r => ({ course_id: courseId, ...r }))
 
 	if (rows.length > 0) {
 		await trx.insertInto(CourseAssessmentTable._table).values(rows).execute()
@@ -331,11 +379,9 @@ async function syncSlotsForUnit(trx: Transaction<Database>, unitId: number, inco
 /**
  * Links this course to all study plan editions that list its ident.
  *
- * Reads from study_plans_course_idents (owned by the study plan scraper) to find
- * every plan edition that includes this course ident. For each, upserts into
- * study_plan_courses with "newer year wins" semantics: only overwrites an existing
- * course_id if the incoming course year is >= the year of the currently linked course.
- * When years are equal, ZS (winter) beats LS (summer) as a tiebreaker.
+ * Plans list idents, while a course row is one ident in one semester, so each plan links to the newest row: an
+ * existing link moves only when this course is at least as recent. In December that moves a course taught in both
+ * semesters from its winter row to the summer one, which is what students are planning by then.
  */
 async function syncStudyPlansFromCourse(courseId: number, courseIdent: string, courseYear: number | null, courseSemester: string | null): Promise<number> {
 	const planEntries = await mysql
@@ -346,42 +392,75 @@ async function syncStudyPlansFromCourse(courseId: number, courseIdent: string, c
 
 	if (planEntries.length === 0) return 0
 
-	for (const entry of planEntries) {
-		const existing = await mysql
+	const readLinks = () =>
+		mysql
 			.selectFrom(`${StudyPlanCourseTable._table} as spc`)
 			.innerJoin(`${CourseTable._table} as ec`, 'ec.id', 'spc.course_id')
-			.select(['ec.year', 'ec.semester'])
-			.where('spc.study_plan_id', '=', entry.study_plan_id)
+			.select(['spc.study_plan_id', 'spc.course_id', 'ec.year', 'ec.semester'])
 			.where('spc.course_ident', '=', courseIdent)
-			.executeTakeFirst()
+			.execute()
 
-		if (!existing) {
-			await mysql
-				.insertInto(StudyPlanCourseTable._table)
-				.values({
+	let links = await readLinks()
+	const linkedPlans = new Set(links.map(l => l.study_plan_id))
+
+	const unlinked = planEntries.filter(entry => !linkedPlans.has(entry.study_plan_id))
+	if (unlinked.length > 0) {
+		await mysql
+			.insertInto(StudyPlanCourseTable._table)
+			.ignore()
+			.values(
+				unlinked.map(entry => ({
 					study_plan_id: entry.study_plan_id,
 					course_id: courseId,
 					course_ident: courseIdent,
 					group: entry.group,
 					category: entry.category
-				})
-				.execute()
-		} else {
-			const incomingScore = (courseYear ?? -1) * 10 + semesterRank(courseSemester)
-			const existingScore = (existing.year ?? -1) * 10 + semesterRank(existing.semester)
+				}))
+			)
+			.execute()
 
-			if (courseYear !== null && incomingScore >= existingScore) {
-				await mysql
-					.updateTable(StudyPlanCourseTable._table)
-					.set({ course_id: courseId })
-					.where('study_plan_id', '=', entry.study_plan_id)
-					.where('course_ident', '=', courseIdent)
-					.execute()
-			}
+		// Another job may have linked the other semester of this course meanwhile, and the insert then did nothing.
+		links = await readLinks()
+	}
+
+	if (courseYear !== null) {
+		const score = periodScore(courseYear, courseSemester)
+		const listingPlans = new Set(planEntries.map(entry => entry.study_plan_id))
+		const outdated = links
+			.filter(link => listingPlans.has(link.study_plan_id) && link.course_id !== courseId && score >= periodScore(link.year, link.semester))
+			.map(link => link.study_plan_id)
+
+		if (outdated.length > 0) {
+			await mysql
+				.updateTable(StudyPlanCourseTable._table)
+				.set({ course_id: courseId })
+				.where('study_plan_id', 'in', outdated)
+				.where('course_ident', '=', courseIdent)
+				.execute()
 		}
 	}
 
 	return planEntries.length
+}
+
+/**
+ * Deletes a course only on the second report in a row. InSIS also answers "does not exist or is not public" for a
+ * syllabus that is being edited, and a deleted row takes its timetable and plan links with it.
+ */
+async function handleNotFound(courseId: number): Promise<void> {
+	const key = notFoundKey(courseId)
+	const firstSeen = Number(await redis.get(key))
+
+	if (firstSeen && Date.now() - firstSeen >= NOT_FOUND_CONFIRM_MS) {
+		await deleteCourse(courseId)
+		await redis.del(key)
+		return
+	}
+
+	if (!firstSeen) await redis.set(key, Date.now(), 'EX', NOT_FOUND_MEMORY_SECONDS)
+
+	LoggerJobContext.add({ not_found_unconfirmed: true })
+	await redis.publish(`course:updated:${courseId}`, JSON.stringify({ status: 'not_found', courseId, updatedAt: new Date().toISOString() }))
 }
 
 /**
@@ -412,26 +491,9 @@ async function deleteCourse(courseId: number): Promise<void> {
 		await trx.deleteFrom(CourseTable._table).where('id', '=', courseId).execute()
 	})
 
-	await redis.publish(`course:updated:${courseId}`, JSON.stringify({ status: 'deleted', courseId, updatedAt: new Date().toISOString() }))
-
 	await flushResponseCaches()
 
-	LoggerJobContext.add({ deleted_course_id: courseId })
-}
+	await redis.publish(`course:updated:${courseId}`, JSON.stringify({ status: 'deleted', courseId, updatedAt: new Date().toISOString() }))
 
-/**
- * Scans and deletes all response-cache and facet-cache keys so the next
- * request fetches fresh data from the DB after a course is updated.
- */
-async function flushResponseCaches(): Promise<void> {
-	for (const pattern of ['cache:*', 'course:facets:*']) {
-		let cursor = '0'
-		do {
-			const [nextCursor, keys] = await redis.scan(cursor, 'MATCH', pattern, 'COUNT', 100)
-			cursor = nextCursor
-			if (keys.length > 0) {
-				await redis.del(...keys)
-			}
-		} while (cursor !== '0')
-	}
+	LoggerJobContext.add({ deleted_course_id: courseId })
 }

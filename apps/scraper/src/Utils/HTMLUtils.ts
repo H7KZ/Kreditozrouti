@@ -3,6 +3,9 @@ import * as cheerio from 'cheerio'
 import Config from '@scraper/Config/Config'
 import MarkdownService from '@scraper/Services/MarkdownService'
 
+/** What InSIS prints in a field nobody filled in: "-- obsah této položky nebyl definován --". */
+const UNDEFINED_VALUE_TEXT = 'obsah této položky nebyl definován'
+
 /**
  * Cleans text by normalizing whitespace and removing nbsp entities.
  */
@@ -54,7 +57,8 @@ export function getRowValueCaseInsensitive($: CheerioAPI, targetLabel: string): 
 			if (nextCell.length) foundValue = cleanText(nextCell.text())
 		}
 	})
-	return serializeValue(foundValue)
+	const value = serializeValue(foundValue)
+	return value?.includes(UNDEFINED_VALUE_TEXT) ? null : value
 }
 
 /**

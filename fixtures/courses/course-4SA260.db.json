@@ -26,7 +26,7 @@
         "guarantors": null,
         "last_modified_date": "13. 3. 2023",
         "last_modified_by": "Ing. Tomáš Löster, Ph.D.",
-        "study_load": "[{\"activity\":\"Druh\",\"hours\":\"Prezenční studium\"},{\"activity\":\"Účast na přednáškách\",\"hours\":\"20 h\"},{\"activity\":\"Příprava na přednášky a cvičení samostudiem\",\"hours\":\"16 h\"},{\"activity\":\"Příprava semestrální práce\",\"hours\":\"32 h\"},{\"activity\":\"Příprava prezentace nebo obhajoby\",\"hours\":\"10 h\"}]",
+        "study_load": "[{\"activity\":\"Účast na přednáškách\",\"hours\":\"20 h\"},{\"activity\":\"Příprava na přednášky a cvičení samostudiem\",\"hours\":\"16 h\"},{\"activity\":\"Příprava semestrální práce\",\"hours\":\"32 h\"},{\"activity\":\"Příprava prezentace nebo obhajoby\",\"hours\":\"10 h\"}]",
         "literature_required": null,
         "literature_recommended": "Kastens, K, at al., How to Write Your Thesis, http://www.ldeo.columbia.edu/~martins/sen\\_sem/thesis\\_org.html",
         "aims_of_the_course_en": null,

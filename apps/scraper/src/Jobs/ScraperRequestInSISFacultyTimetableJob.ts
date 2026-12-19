@@ -1,7 +1,8 @@
 import type { ScraperInSISFacultyTimetable, ScraperInSISFacultyTimetableRequestJob } from '@kreditozrouti/types'
 import Config from '@scraper/Config/Config'
 import LoggerJobContext from '@scraper/Context/LoggerJobContext'
-import { InSISRateLimitError } from '@scraper/Errors/InSISErrors'
+import { InSISNetworkError, InSISRateLimitError } from '@scraper/Errors/InSISErrors'
+import { recordSilentFailure } from '@scraper/metrics'
 import ExtractInSISFacultyTimetableService from '@scraper/Services/ExtractInSISFacultyTimetableService'
 import { createInSISClient } from '@scraper/Services/InSISHTTPClientService'
 import { QueueService } from '@scraper/Services/QueueService'
@@ -18,29 +19,24 @@ export default async function ScraperRequestInSISFacultyTimetableJob(
 
 	if (!result.success) {
 		if (result.status === 429) throw new InSISRateLimitError(result.retryAfter ?? 60)
-		LoggerJobContext.add({ error: 'Failed to fetch faculty timetable page', http_status: result.status })
+		throw new InSISNetworkError(`Timetable page of faculty ${data.f_id} could not be fetched (HTTP ${result.status ?? 'none'})`)
+	}
+
+	const { ident, max_year } = ExtractInSISFacultyTimetableService.extractFacultyTimetable(result.data)
+
+	if (!ident) {
+		LoggerJobContext.add({ warning: 'No faculty ident found in timetable page' })
+		recordSilentFailure('faculty_timetable')
 		return null
 	}
 
-	try {
-		const { ident, max_year } = ExtractInSISFacultyTimetableService.extractFacultyTimetable(result.data)
+	const is_schedule_publicly_visible = ExtractInSISFacultyTimetableService.isPubliclyVisible(max_year)
 
-		if (!ident) {
-			LoggerJobContext.add({ warning: 'No faculty ident found in timetable page' })
-			return null
-		}
+	const timetable: ScraperInSISFacultyTimetable = { ident, is_schedule_publicly_visible }
 
-		const is_schedule_publicly_visible = ExtractInSISFacultyTimetableService.isPubliclyVisible(max_year)
+	LoggerJobContext.add({ ident, max_year, is_schedule_publicly_visible })
 
-		const timetable: ScraperInSISFacultyTimetable = { ident, is_schedule_publicly_visible }
+	await QueueService.addFacultyTimetableResponse(timetable)
 
-		LoggerJobContext.add({ ident, max_year, is_schedule_publicly_visible })
-
-		await QueueService.addFacultyTimetableResponse(timetable)
-
-		return timetable
-	} catch (error) {
-		LoggerJobContext.add({ error: 'Extraction error', message: (error as Error).message })
-		return null
-	}
+	return timetable
 }

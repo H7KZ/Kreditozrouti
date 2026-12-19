@@ -4,7 +4,6 @@ import cluster from 'cluster'
 import app from '@api/app'
 import { scraper } from '@api/bullmq'
 import { mysql, nodemailer, redis } from '@api/clients'
-import { closeCacheInvalidationSubscriber, initCacheInvalidationSubscriber } from '@api/clients/redisSubscriber'
 import Config from '@api/Config/Config'
 import { logger } from '@api/logger'
 import { SQLService } from '@api/Services/SQLService'
@@ -43,9 +42,6 @@ async function startWorker(): Promise<void> {
 		await redis.ping()
 		logger.info('redis.connected')
 
-		await initCacheInvalidationSubscriber()
-		logger.info('cache.pubsub_subscriber_ready')
-
 		if (Config.isEmailEnabled()) {
 			const mailVerified = await nodemailer.verify()
 			if (!mailVerified) throw new Error('Nodemailer verification failed')
@@ -66,8 +62,9 @@ async function startWorker(): Promise<void> {
 			logger.info('api.shutdown')
 			setTimeout(() => server.closeAllConnections(), 10_000).unref()
 			server.close(async () => {
+				// Running jobs still need the database; an interrupted one would only be repeated after its lock expires.
+				await scraper.closeWorkers()
 				await mysql.destroy()
-				await closeCacheInvalidationSubscriber()
 				redis.disconnect()
 				logger.info('api.stopped')
 				process.exit(0)

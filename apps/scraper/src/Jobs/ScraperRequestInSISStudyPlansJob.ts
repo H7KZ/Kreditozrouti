@@ -2,7 +2,7 @@ import type { ScraperInSISStudyPlans, ScraperInSISStudyPlansRequestJob } from '@
 import { extractSemester, extractYear } from '@kreditozrouti/core/utils'
 import Config from '@scraper/Config/Config'
 import LoggerJobContext from '@scraper/Context/LoggerJobContext'
-import { InSISRateLimitError } from '@scraper/Errors/InSISErrors'
+import { InSISNetworkError, InSISParseError, InSISRateLimitError } from '@scraper/Errors/InSISErrors'
 import { recordSilentFailure } from '@scraper/metrics'
 import ExtractInSISStudyPlanService from '@scraper/Services/ExtractInSISStudyPlanService'
 import { createInSISClient } from '@scraper/Services/InSISHTTPClientService'
@@ -18,9 +18,10 @@ const BFS_CONCURRENCY = 6
  * Scrapes the InSIS study plans hierarchy.
  *
  * Performs breadth-first traversal of the faculty -> program -> specialization hierarchy,
- * collecting all study plan URLs. Optionally queues individual plan requests.
+ * collecting all study plan URLs. Optionally queues individual plan requests. A failed branch is counted and skipped;
+ * a failed start page is thrown so BullMQ retries the job.
  */
-export default async function ScraperRequestInSISStudyPlansJob(data: ScraperInSISStudyPlansRequestJob): Promise<ScraperInSISStudyPlans | null> {
+export default async function ScraperRequestInSISStudyPlansJob(data: ScraperInSISStudyPlansRequestJob): Promise<ScraperInSISStudyPlans> {
 	const client = createInSISClient('study_plans')
 
 	// Fetch initial faculty list
@@ -28,11 +29,11 @@ export default async function ScraperRequestInSISStudyPlansJob(data: ScraperInSI
 
 	if (!initialResult.success) {
 		if (initialResult.status === 429) throw new InSISRateLimitError(initialResult.retryAfter ?? 60)
-		recordSilentFailure('study_plans')
-		return null
+		throw new InSISNetworkError('Study plan faculty list could not be fetched')
 	}
 
 	let faculties = ExtractInSISStudyPlanService.extractFaculties(initialResult.data)
+	if (faculties.length === 0) throw new InSISParseError('Study plan page lists no faculties')
 
 	LoggerJobContext.add({
 		faculty_urls_count: faculties.length,
@@ -57,6 +58,9 @@ export default async function ScraperRequestInSISStudyPlansJob(data: ScraperInSI
 	LoggerJobContext.add({
 		total_plans_found: plans.urls.length
 	})
+
+	// Every scrape asks for periods that have plans, so an empty walk means the navigation changed.
+	if (plans.urls.length === 0) recordSilentFailure('study_plans')
 
 	await QueueService.addStudyPlansResponse(plans)
 
@@ -93,7 +97,10 @@ async function traverseHierarchy(
 		const nextLevelUrls = new Set<string>()
 
 		for (const response of responses) {
-			if (!response?.data) continue
+			if (!response?.data) {
+				recordSilentFailure('study_plans')
+				continue
+			}
 
 			// Collect final plan URLs (leaves)
 			const planUrls = ExtractInSISStudyPlanService.extractPlanUrls(response.data)

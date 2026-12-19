@@ -1,6 +1,6 @@
 import type { ScraperInSISStudyPlanRequestJob } from '@kreditozrouti/types'
 import LoggerJobContext from '@scraper/Context/LoggerJobContext'
-import { InSISRateLimitError } from '@scraper/Errors/InSISErrors'
+import { InSISNetworkError, InSISParseError, InSISRateLimitError } from '@scraper/Errors/InSISErrors'
 import { recordSilentFailure } from '@scraper/metrics'
 import ExtractInSISStudyPlanService from '@scraper/Services/ExtractInSISStudyPlanService'
 import { createInSISClient } from '@scraper/Services/InSISHTTPClientService'
@@ -9,9 +9,9 @@ import { QueueService } from '@scraper/Services/QueueService'
 /**
  * Scrapes a single InSIS study plan page.
  * Extracts plan metadata and course categorizations.
- * Optionally queues individual course requests.
+ * A failed request or a page without the required fields is thrown, so BullMQ retries it and the failure shows.
  */
-export default async function ScraperRequestInSISStudyPlanJob(data: ScraperInSISStudyPlanRequestJob): Promise<void | null> {
+export default async function ScraperRequestInSISStudyPlanJob(data: ScraperInSISStudyPlanRequestJob): Promise<void> {
 	const planId = ExtractInSISStudyPlanService.extractIdFromUrl(data.url)
 	const client = createInSISClient('study_plan')
 
@@ -24,20 +24,16 @@ export default async function ScraperRequestInSISStudyPlanJob(data: ScraperInSIS
 
 	if (!result.success) {
 		if (result.status === 429) throw new InSISRateLimitError(result.retryAfter ?? 60)
-		recordSilentFailure('study_plan')
-		return null
+		throw new InSISNetworkError(`HTTP request failed for study plan ${planId} at ${data.url}`)
 	}
 
-	try {
-		const plan = ExtractInSISStudyPlanService.extract(result.data, data.url)
+	const plan = ExtractInSISStudyPlanService.extract(result.data, data.url)
 
-		await QueueService.addStudyPlanResponse(plan)
-	} catch (error) {
-		LoggerJobContext.add({
-			error: 'Extraction error',
-			message: (error as Error).message
-		})
-		recordSilentFailure('study_plan')
-		return null
-	}
+	const missing = [!plan.ident && 'ident', !plan.faculty?.ident && 'faculty', !plan.semester && 'semester', !plan.year && 'year'].filter(Boolean)
+	if (missing.length > 0) throw new InSISParseError(`Study plan ${planId} is missing required fields: ${missing.join(', ')}`)
+
+	// A plan published before its courses is possible, so this is counted, not failed. The API keeps the links it has.
+	if (!plan.courses) recordSilentFailure('study_plan')
+
+	await QueueService.addStudyPlanResponse(plan)
 }
