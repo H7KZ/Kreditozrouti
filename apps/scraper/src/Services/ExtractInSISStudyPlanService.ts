@@ -187,11 +187,11 @@ export default class ExtractInSISStudyPlanService {
 
 		// Validates the ident format:
 		// ^[A-Z0-9]        -> Must start with an uppercase letter or number (no hyphens at start)
-		// [A-Z0-9-]{0,19}  -> Followed by up to 19 alphanumerics or hyphens
+		// [A-Z0-9_-]{0,19} -> Followed by up to 19 alphanumerics, underscores or hyphens
 		// $                -> End of string
-		// Matches: B-AIN1, B-IMES, ED, EO, N-EO1, DAB, 4DS, D-EOVE
+		// Matches: B-AIN1, B-IMES, ED, EO, N-EO1, DAB, 4DS, D-EOVE, EOV_E
 		// Max length: 20 chars
-		const identRegex = /^[A-Z0-9][A-Z0-9-]{0,19}$/
+		const identRegex = /^[A-Z0-9][A-Z0-9_-]{0,19}$/
 		const candidates = parts.filter(part => identRegex.test(part))
 
 		if (candidates.length > 0) {
