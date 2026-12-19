@@ -9,7 +9,7 @@ const WIDE_INDEX = 'idx_plans_unique_ident_faculty_period_mode'
  * Full-time and part-time plans of one program share the ident, so under the narrow key each scrape overwrote one
  * with the other.
  */
-// migration-lint: allow-destructive dropping the narrower key only loosens a constraint; the previous release upserts the same columns and works with the wider one
+// migration-lint: allow-destructive dropping the narrower key only loosens a constraint; the previous release upserts the same columns and finds its row by the mode too
 export async function up(db: Kysely<any>): Promise<void> {
 	// The wide key comes first, so plans are never without one.
 	await createUniqueIndexSafe(db, WIDE_INDEX, StudyPlanTable._table, ['ident', 'faculty_id', 'semester', 'year', 'mode_of_study'])

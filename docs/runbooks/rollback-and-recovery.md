@@ -22,7 +22,7 @@ Dispatch **Rollback** (`rollback.yml`), from any branch:
 - `current` re-applies the running snapshot exactly (images by digest, saved secrets).
 - Images of the newest three snapshots plus `current` and `previous` stay on the host, so a rollback pulls nothing.
 - Image rollback does not undo schema or data changes. Migrations are expand-only (CI rejects drops and renames in the same
-  release), so `previous` accepts the current schema; for older snapshots check first, or restore data as well (below).
+  release) and the API starts even when the database holds migrations of a newer release, so `previous` accepts the current schema; for older snapshots check first, or restore data as well (below).
 - Rollback needs no Host Sync and alerts Discord when it fails.
 - Snapshot IDs: the Deploy run summary, or on the VPS `ls ~/kreditozrouti/versions/<environment>/`. Snapshots from before
   the toolkit snapshot format fail closed: stage a new complete release and activate it by ID.
