@@ -317,11 +317,12 @@ export default class ExtractInSISCourseService {
 
 	/**
 	 * Null means the section could not be read. InSIS closes the table with a total even when it lists no methods, so an
-	 * empty list is only reported when that row is there.
+	 * empty list is only reported when that row is there and no other row was unreadable.
 	 */
 	private static extractAssessmentMethods($: CheerioAPI): ScraperInSISCourseAssessmentMethod[] | null {
 		const methods: ScraperInSISCourseAssessmentMethod[] = []
 		let hasTotal = false
+		let hasUnreadableRow = false
 
 		const headerRow = $('td')
 			.filter((_, el) => cleanText($(el).text()).includes('Způsoby a kritéria hodnocení'))
@@ -345,10 +346,12 @@ export default class ExtractInSISCourseService {
 					method_en: null,
 					weight: serializeValue(valText)
 				})
+			} else if (method || valText) {
+				hasUnreadableRow = true
 			}
 		})
 
-		return methods.length > 0 || hasTotal ? methods : null
+		return methods.length > 0 || (hasTotal && !hasUnreadableRow) ? methods : null
 	}
 
 	/**

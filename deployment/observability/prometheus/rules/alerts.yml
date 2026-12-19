@@ -142,14 +142,24 @@ groups:
                 description: More than 3 ScraperRequestQueue jobs failed in the last 15 minutes.
                 dashboard: https://grafana.jankominek.com/d/kreditozrouti-service-scraper
           - alert: QueueBacklog
-            expr: max by (project, env, queue) (bullmq_job_count{project="kreditozrouti", env="production", queue="ScraperRequestQueue", state="waiting"}) > 50
-            for: 50m
+            # A full scrape queues thousands of jobs with a priority, so only one that does not drain is a problem.
+            expr: max by (project, env, queue) (sum by (project, env, queue, instance) (bullmq_job_count{project="kreditozrouti", env="production", queue="ScraperRequestQueue", state=~"waiting|prioritized"})) > 50
+            for: 3h
             labels:
                 severity: warning
                 service: scraper
             annotations:
                 summary: Kreditozrouti ScraperRequestQueue queue is backing up
-                description: More than 50 jobs have been waiting in ScraperRequestQueue for 50 minutes.
+                description: More than 50 jobs have been waiting in ScraperRequestQueue for 3 hours.
+                dashboard: https://grafana.jankominek.com/d/kreditozrouti-service-scraper
+          - alert: ScraperSilentFailures
+            expr: sum by (project, env, job_type) (increase(scraper_silent_failures_total{project="kreditozrouti", env="production"}[6h])) > 50
+            labels:
+                severity: warning
+                service: scraper
+            annotations:
+                summary: Kreditozrouti {{ $labels.job_type }} scrapes skip pages
+                description: More than 50 pages were skipped or came back empty in the last 6 hours, although their jobs succeeded.
                 dashboard: https://grafana.jankominek.com/d/kreditozrouti-service-scraper
           - alert: ScheduledJobStale
             expr: (time() - max by (project, env, job_name) (worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", job_name="InSIS Academic Schedules Request (daily at 1 AM)"}) > 172800) or (absent_over_time(worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", job_name="InSIS Academic Schedules Request (daily at 1 AM)"}[172800s]))

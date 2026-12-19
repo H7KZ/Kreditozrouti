@@ -18,7 +18,7 @@ export default async function ScraperRequestInSISAcademicSchedulesJob(_data: Scr
 	const initialResult = await client.get<string>(Config.insis.harmonogramUrl)
 
 	if (!initialResult.success) {
-		if (initialResult.status === 429) throw new InSISRateLimitError(initialResult.retryAfter ?? 60)
+		if (initialResult.retryAfter !== undefined) throw new InSISRateLimitError(initialResult.retryAfter)
 		throw new InSISNetworkError(`Calendar index could not be fetched (HTTP ${initialResult.status ?? 'none'})`)
 	}
 
@@ -34,7 +34,7 @@ export default async function ScraperRequestInSISAcademicSchedulesJob(_data: Scr
 			const url = `${Config.insis.harmonogramUrl}?fakulta=${faculty.insis_faculty_id}`
 			const result = await client.get<string>(url)
 			if (!result.success) {
-				if (result.status === 429) throw new InSISRateLimitError(result.retryAfter ?? 60)
+				if (result.retryAfter !== undefined) throw new InSISRateLimitError(result.retryAfter)
 				failedFacultiesCount++
 				recordSilentFailure('academic_schedule')
 				LoggerJobContext.add({

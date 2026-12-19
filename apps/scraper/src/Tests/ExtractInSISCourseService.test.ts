@@ -45,6 +45,13 @@ describe('ExtractInSISCourseService', () => {
 		})
 	})
 
+	it('does not report methods it cannot read as removed', () => {
+		const page = load('course-ON_TON.html')
+		const totalRow = page.lastIndexOf('<tr', page.lastIndexOf('Celkem'))
+		const html = `${page.slice(0, totalRow)}<tr><td>Test</td><td></td></tr>${page.slice(totalRow)}`
+		expect(ExtractInSISCourseService.extract(html, '').assessment_methods).toBeNull()
+	})
+
 	describe('extractIdFromUrl', () => {
 		it('returns the numeric predmet param value from a valid URL', () => {
 			expect(ExtractInSISCourseService.extractIdFromUrl('https://insis.vse.cz/katalog/syllabus.pl?predmet=12345')).toBe(12345)

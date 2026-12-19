@@ -7,6 +7,7 @@ import { redis } from '@scraper/clients'
 import ScraperRequestHandler from '@scraper/Handlers/ScraperRequestHandler'
 import { logger } from '@scraper/logger'
 import { instrumentWorker } from '@scraper/metrics'
+import ExtractInSISCourseService from '@scraper/Services/ExtractInSISCourseService'
 
 const bullmqTelemetry = new BullMQOtel({ tracerName: 'kreditozrouti-scraper' })
 
@@ -24,7 +25,7 @@ const requestQueue = new Queue<ScraperRequestJob>(ScraperRequestQueue, {
 		attempts: 3,
 		backoff: { type: 'exponential', delay: 10_000 },
 		removeOnComplete: { count: 200 },
-		removeOnFail: { age: 86_400 }
+		removeOnFail: { age: 86_400, count: 5000 }
 	}
 }) as Queue<ScraperRequestJob, unknown, string, ScraperRequestJob, unknown, string>
 
@@ -37,7 +38,7 @@ const responseQueue = new Queue<ScraperResponseJob>(ScraperResponseQueue, {
 		attempts: 3,
 		backoff: { type: 'exponential', delay: 5_000 },
 		removeOnComplete: { count: 200 },
-		removeOnFail: { age: 86_400 }
+		removeOnFail: { age: 86_400, count: 5000 }
 	}
 }) as Queue<ScraperResponseJob, unknown, string, ScraperResponseJob, unknown, string>
 
@@ -67,7 +68,16 @@ const scraper = {
 
 	init(): void {
 		scraper.worker.request.on('failed', (job, err) => {
-			logger.error({ job_id: job?.id, job_name: job?.name, err }, 'scraper.job_permanently_failed')
+			if (!job || job.attemptsMade < (job.opts.attempts ?? 1)) return
+			logger.error({ job_id: job.id, job_name: job.name, err }, 'scraper.job_permanently_failed')
+
+			// Somebody may be watching this course refresh; see the status stream in the API.
+			if (job.data.type !== 'InSIS:Course') return
+			const courseId = ExtractInSISCourseService.extractIdFromUrl(job.data.url)
+			if (courseId === null) return
+			redis.publish(`course:updated:${courseId}`, JSON.stringify({ status: 'failed', courseId })).catch((error: unknown) => {
+				logger.warn({ err: error, course_id: courseId }, 'scraper.refresh_failure_not_published')
+			})
 		})
 	},
 

@@ -1,7 +1,10 @@
 import Axios, { AxiosError, AxiosInstance, AxiosRequestConfig, AxiosResponse } from 'axios'
 import axiosRetry from 'axios-retry'
+import Config from '@scraper/Config/Config'
 import LoggerJobContext from '@scraper/Context/LoggerJobContext'
-import { acquireInSISRequestSlot } from '@scraper/Services/InSISRateLimitService'
+import { InSISRateLimitError } from '@scraper/Errors/InSISErrors'
+import { recordInSISResponse } from '@scraper/metrics'
+import { acquireInSISRequestSlot, pauseInSISRequests } from '@scraper/Services/InSISRateLimitService'
 import { createRequestHeaders } from '@scraper/Utils/HTTPUtils'
 
 export interface HttpClientOptions {
@@ -22,8 +25,33 @@ export interface HttpError {
 	error: Error | AxiosError
 	status?: number
 	statusText?: string
-	/** Seconds to wait before retrying (only set for HTTP 429 responses) */
+	/** Set when InSIS asked for a break: seconds until it may be asked again. The job is delayed, not failed. */
 	retryAfter?: number
+}
+
+/** The worker runs one job at a time, so a connection InSIS never answers would stop it for good. */
+const REQUEST_TIMEOUT_MS = 30_000
+
+/** Several times the largest page we read. */
+const MAX_RESPONSE_BYTES = 20 * 1024 * 1024
+
+const DEFAULT_PAUSE_SECONDS = 60
+const MAX_PAUSE_SECONDS = 3600
+
+/** URLs come from scraped links and operator commands; nothing but InSIS may be asked. */
+export function assertInSISUrl(url: string): void {
+	if (!URL.canParse(url) || new URL(url).origin !== Config.insis.baseDomain) throw new Error(`Refusing to request a URL outside InSIS: ${url}`)
+}
+
+/** Seconds InSIS wants to be left alone, or undefined when the failure is an ordinary one. */
+function requestedPause(error: AxiosError): number | undefined {
+	const status = error.response?.status
+	const header = error.response?.headers['retry-after'] as string | undefined
+	// A 503 without the header is an ordinary outage, retried like any other server error.
+	if (status !== 429 && !(status === 503 && header)) return undefined
+
+	const seconds = header === undefined ? NaN : /^\d+$/.test(header) ? Number(header) : (new Date(header).getTime() - Date.now()) / 1000
+	return Number.isNaN(seconds) ? DEFAULT_PAUSE_SECONDS : Math.min(Math.max(1, Math.ceil(seconds)), MAX_PAUSE_SECONDS)
 }
 
 export type HttpResponse<T> = HttpResult<T> | HttpError
@@ -40,11 +68,16 @@ export default class InSISHTTPClientService {
 	constructor(options: HttpClientOptions = {}) {
 		this.headers = { ...createRequestHeaders(), ...options.headers }
 		this.logPrefix = options.logPrefix ?? 'http'
-		this.client = Axios.create()
+		this.client = Axios.create({
+			timeout: REQUEST_TIMEOUT_MS,
+			maxContentLength: MAX_RESPONSE_BYTES,
+			beforeRedirect: (options: Record<string, unknown>) => assertInSISUrl(String(options.href))
+		})
 		axiosRetry(this.client, {
 			retries: 3,
+			shouldResetTimeout: true,
 			retryDelay: (retryCount, error) => axiosRetry.exponentialDelay(retryCount, error),
-			retryCondition: error => axiosRetry.isNetworkOrIdempotentRequestError(error)
+			retryCondition: error => requestedPause(error) === undefined && axiosRetry.isNetworkOrIdempotentRequestError(error)
 		})
 
 		// The single choke point for the global InSIS rate limit. It sits in a request
@@ -53,6 +86,7 @@ export default class InSISHTTPClientService {
 		// other. Every outbound InSIS call in the scraper goes through this class, so this is the
 		// one place the ceiling has to hold.
 		this.client.interceptors.request.use(async config => {
+			assertInSISUrl(config.url ?? '')
 			await acquireInSISRequestSlot()
 
 			return config
@@ -68,6 +102,7 @@ export default class InSISHTTPClientService {
 				...config,
 				headers: { ...this.headers, ...config?.headers }
 			})
+			recordInSISResponse(String(response.status))
 			return { success: true, data: response.data, response }
 		} catch (error) {
 			return this.handleError(error, url)
@@ -83,6 +118,7 @@ export default class InSISHTTPClientService {
 				...config,
 				headers: { ...this.headers, ...config?.headers }
 			})
+			recordInSISResponse(String(response.status))
 			return { success: true, data: response.data, response }
 		} catch (error) {
 			return this.handleError(error, url)
@@ -90,15 +126,23 @@ export default class InSISHTTPClientService {
 	}
 
 	/**
-	 * Performs a GET request, returning null on failure (for use in batch operations).
+	 * Performs a GET request, returning null on failure (for use in batch operations). Throws while InSIS wants no
+	 * requests, because every page of the batch would then be skipped.
 	 */
 	async getSilent<T = string>(url: string, config?: AxiosRequestConfig): Promise<AxiosResponse<T> | null> {
 		const result = await this.get<T>(url, config)
+		if (!result.success && result.retryAfter !== undefined) throw new InSISRateLimitError(result.retryAfter)
 		return result.success ? result.response : null
 	}
 
-	private handleError(error: unknown, url: string): HttpError {
+	private async handleError(error: unknown, url: string): Promise<HttpError> {
+		if (error instanceof InSISRateLimitError) {
+			LoggerJobContext.add({ [`${this.logPrefix}_paused`]: error.retryAfterSeconds })
+			return { success: false, error, retryAfter: error.retryAfterSeconds }
+		}
+
 		if (Axios.isAxiosError(error)) {
+			recordInSISResponse(error.response ? String(error.response.status) : error.code === 'ECONNABORTED' ? 'timeout' : 'network_error')
 			LoggerJobContext.add({
 				[`${this.logPrefix}_error`]: error.message,
 				[`${this.logPrefix}_status`]: error.response?.status,
@@ -106,21 +150,8 @@ export default class InSISHTTPClientService {
 				[`${this.logPrefix}_url`]: url
 			})
 
-			let retryAfter: number | undefined
-			if (error.response?.status === 429) {
-				const headerValue = error.response.headers['retry-after'] as string | undefined
-				if (headerValue !== undefined) {
-					let parsed: number
-					if (/^\d+$/.test(headerValue)) {
-						parsed = parseInt(headerValue, 10)
-					} else {
-						parsed = Math.max(0, Math.floor((new Date(headerValue).getTime() - Date.now()) / 1000))
-					}
-					if (!isNaN(parsed)) {
-						retryAfter = Math.min(parsed, 3600)
-					}
-				}
-			}
+			const retryAfter = requestedPause(error)
+			if (retryAfter !== undefined) await pauseInSISRequests(retryAfter)
 
 			return {
 				success: false,

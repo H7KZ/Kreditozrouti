@@ -25,10 +25,8 @@
 		"bullmq": "catalog:",
 		"bullmq-otel": "catalog:",
 		"cheerio": "^1.2.0",
-		"connect-redis": "catalog:",
 		"dotenv": "catalog:",
 		"ioredis": "catalog:",
-		"moment": "^2.31.0",
 		"prom-client": "catalog:",
 		"turndown": "^7.2.5"
 	},

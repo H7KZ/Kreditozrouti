@@ -79,7 +79,7 @@ async function discoverSearchOptions(client: ReturnType<typeof createInSISClient
 	const result = await client.get(Config.insis.catalogExtendedSearchUrl)
 
 	if (!result.success) {
-		if (result.status === 429) throw new InSISRateLimitError(result.retryAfter ?? 60)
+		if (result.retryAfter !== undefined) throw new InSISRateLimitError(result.retryAfter)
 		throw new InSISNetworkError('Catalog search form could not be fetched')
 	}
 
@@ -114,7 +114,7 @@ async function scrapeCatalogPage(
 	const result = await client.post<string>(Config.insis.catalogUrl, params.toString())
 
 	if (!result.success) {
-		if (result.status === 429) throw new InSISRateLimitError(result.retryAfter ?? 60)
+		if (result.retryAfter !== undefined) throw new InSISRateLimitError(result.retryAfter)
 		LoggerJobContext.add({
 			error: 'Catalog page fetch failed'
 		})

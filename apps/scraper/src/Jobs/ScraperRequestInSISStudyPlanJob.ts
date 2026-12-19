@@ -23,7 +23,7 @@ export default async function ScraperRequestInSISStudyPlanJob(data: ScraperInSIS
 	const result = await client.get<string>(data.url)
 
 	if (!result.success) {
-		if (result.status === 429) throw new InSISRateLimitError(result.retryAfter ?? 60)
+		if (result.retryAfter !== undefined) throw new InSISRateLimitError(result.retryAfter)
 		throw new InSISNetworkError(`HTTP request failed for study plan ${planId} at ${data.url}`)
 	}
 
