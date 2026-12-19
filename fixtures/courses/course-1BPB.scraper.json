@@ -75,10 +75,6 @@
     ],
     "study_load": [
         {
-            "activity": "Druh",
-            "hours": "Prezenční studium"
-        },
-        {
             "activity": "Příprava na závěrečnou ústní zkoušku",
             "hours": "234 h"
         }

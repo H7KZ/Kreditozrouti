@@ -51,10 +51,6 @@
     "study_plans": [],
     "study_load": [
         {
-            "activity": "Druh",
-            "hours": "Kombinované studium"
-        },
-        {
             "activity": "Účast na přednáškách",
             "hours": "32 h"
         },

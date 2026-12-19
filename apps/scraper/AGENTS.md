@@ -35,7 +35,7 @@ apps/scraper/src/
 
 ## Critical Invariants
 
-**Failure behavior:** `ScraperRequestHandler` rethrows job errors. The request queue retries failed jobs up to three attempts with exponential backoff; rate-limit errors may delay a job. Some discovery and plan handlers catch an InSIS error and return `null` after calling `recordSilentFailure(jobType)`. Check the specific handler before changing retry behavior.
+**Failure behavior:** `ScraperRequestHandler` rethrows job errors. The request queue retries failed jobs up to three attempts with exponential backoff; rate-limit errors may delay a job. Throw on a failed request or a page without its required parts; call `recordSilentFailure(jobType)` only for a problem that should not stop the rest of the job.
 
 **Worker concurrency: 1** (serial per worker process). InSIS rate limits are the real constraint, not CPU.
 
@@ -58,12 +58,13 @@ both the scraper (producer) and the API (consumer).
 After any change to extraction logic:
 
 1. **Check** existing fixture coverage in `src/Tests/`
-2. **Report** any fixture or snapshot updates that are needed, then ask before writing them
-3. **Run** existing tests when relevant to verify the extraction change
+2. **Raise** `COURSE_EXTRACTOR_VERSION` when a course change alters stored data, or unchanged pages keep the old values
+3. **Regenerate** with `pnpm test:regen` and read the fixture diff; every changed line must be intended
+4. **Run** the scraper and API tests
 
 Fixtures live at repo root `fixtures/` - named `*.scraper.json` (scraper output) and `*.db.json` (API parsing output).
 
-**Every silent failure is counted.** A job that catches an InSIS error and returns null calls
+**Every silent failure is counted.** A job that goes on after an InSIS error or an empty result calls
 `recordSilentFailure(jobType)` (`src/metrics.ts`), because BullMQ records it as a success. Each replica serves its own
 `/metrics` on `SCRAPER_METRICS_PORT` (9101, matching the compose `prometheus.io/port` label); keep one worker process per
 container, since cluster forks would share the port.

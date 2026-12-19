@@ -9,7 +9,7 @@
 	},
 	"main": "./dist/index.js",
 	"scripts": {
-		"dev": "dotenv -e ../../.env -- tsx --watch src/index.ts",
+		"dev": "dotenv-cli -e ../../.env -- tsx --watch src/index.ts",
 		"build": "tsup",
 		"lint": "eslint src",
 		"lint:fix": "eslint src --fix",

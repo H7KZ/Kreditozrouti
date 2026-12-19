@@ -23,5 +23,6 @@ This folder holds developer references and setup guides. Published student help 
 - [ADR 0005](adr/0005-browser-origins-are-bound-per-api-key.md) - browser origins bound per API key
 - [ADR 0006](adr/0006-repository-standard-and-ingress-modes.md) - repository standard and the two ingress modes
 - [ADR 0007](adr/0007-shared-observability-stack.md) - one shared observability stack; this repository ships a bundle
+- [ADR 0008](adr/0008-full-scrapes-follow-the-registration-calendar.md) - full scrapes follow the registration calendar
 - [Agent-instruction research](dev/research/agent-instructions.md) - why `AGENTS.md` is the shared source
 - [Umami research](dev/research/umami-custom-events.md) and [marketing plan](archive/MARKETING.md) - dated background material; check current code and vendor docs before acting on it

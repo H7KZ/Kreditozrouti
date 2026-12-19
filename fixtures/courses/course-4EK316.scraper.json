@@ -229,10 +229,6 @@
     ],
     "study_load": [
         {
-            "activity": "Druh",
-            "hours": "Prezenční studium"
-        },
-        {
             "activity": "Účast na cvičeních/seminářích/tutoriálech",
             "hours": "52 h"
         },

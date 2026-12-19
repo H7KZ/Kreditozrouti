@@ -1,0 +1,99 @@
+{
+    "course": {
+        "id": 225167,
+        "url": "",
+        "ident": "4ME401",
+        "title": "Multimediální komunikace",
+        "title_cs": "Multimediální komunikace",
+        "title_en": null,
+        "ects": 6,
+        "faculty_id": "FIS",
+        "mode_of_delivery": "prezenční; 2/2 (počet hodin přednášek týdně / počet hodin cvičení týdně) při semestrální výuce",
+        "mode_of_completion": "zkouška",
+        "languages": "čeština",
+        "level": "magisterský navazující",
+        "year_of_study": 1,
+        "semester": "LS",
+        "year": 2026,
+        "lecturers": "Ing. Alžbeta Gburíková|doc. Ing. Stanislav Horný, CSc.|Ing. Richard Stiebitz|Ing. Zdeněk Vondra, Ph.D.",
+        "prerequisites": "nelze studovat po absolvování 4ME400 a nelze studovat současně s 4ME400",
+        "recommended_programmes": "žádné",
+        "required_work_experience": "žádná",
+        "aims_of_the_course": "Kurz uvádí studenty do problematiky projektového řízení a tvůrčích procesů v oblasti multimediální produkce, komerční komunikace a komunikačních systémů. Kurz se zaměřuje na výklad návaznosti fází produkčního řetězce, jejich konceptuální obsah, postupy jeho výroby a specifika řízení.",
+        "learning_outcomes": "Po úspěšném absolvování kurzu budou studenti umět:  \n\\- definovat a popsat řetězec multimediální komunikace a produkce v agentuře i mimo ni  \n\\- zadávat projekty multimediální komunikace a produkce  \n\\- odhalit a upřesňovat skutečný problém, který má komunikace vyřešit  \n\\- zvolit správnou metodu pro situační analýzu  \n\\- strategicky uvažovat nad problémem a zjištěními  \n\\- navrhnout kreativní způsob řešení formou multimediální komunikace  \n\\- volit správné argumenty při prezentaci klientovi  \n\\- hodnotit multimediální komunikace z hlediska efektivity,",
+        "course_contents": "1-3. týden  \nIndividuální práce a dělení do týmu (fiktivních produkčních společností)  \n3.-13. týden  \nSimulace reálných situací v rámci cvičení - práce v týmech, hra na produkční společnost zajišťující multimediální produkty, reálné požadavky na zpracování zakázek  \nProjekty s fiktivními i reálnými subjekty.  \n14.týden +  \nzkouška  \n  \nTémata:  \nKomunikace a kreativní průmysl - funkce komunikace, komunikační ekosystém, typy zakázek  \nKomunikační agentura - jednotlivé profese a jejich zodpovědnosti, kreativa a management, průběh zakázky  \nZadávání multimediálních projektů - klientský a kreativní brief, debrief  \nPlánování projektů - deadliny, milníky, časový plán, kalkulace, hodinová sazba  \nŘízení projektů - management, krizová komunikace v týmu, dělení práce, monitoring  \nSituační analýza - mikroprostředí, makroprostředí, metody  \nInsight - observation, understanding, articulation  \nStrategie, taktika - STDC, KPI, KGI  \nKreativní proces - metody, ideace, tvorba konceptu a jeho prezentace  \nArgumentace  \nMediální plánování - výběr kanálů a distribuce médií  \nMěření a vyhodnocování úspěšnosti projektu  \nVztah zdrojů, času a výstupu kreativních procesů",
+        "special_requirements": "žádné",
+        "guarantors": null,
+        "last_modified_date": "25. 11. 2026",
+        "last_modified_by": "Ing. Tomáš Löster, Ph.D.",
+        "study_load": "[{\"activity\":\"Účast na přednáškách\",\"hours\":\"26 h\"},{\"activity\":\"Účast na cvičeních/seminářích/tutoriálech\",\"hours\":\"26 h\"},{\"activity\":\"Příprava na přednášky a cvičení samostudiem\",\"hours\":\"26 h\"},{\"activity\":\"Příprava semestrální práce\",\"hours\":\"42 h\"},{\"activity\":\"Příprava prezentace nebo obhajoby\",\"hours\":\"10 h\"},{\"activity\":\"Příprava na závěrečný test\",\"hours\":\"26 h\"}]",
+        "literature_required": null,
+        "literature_recommended": "VAUGHAN, Tay. _Multimedia : making it work._ New York: McGraw-Hill, 2011. ISBN 978-0-07-174846-9.[](https://library.vse.cz/sysno?000201476)",
+        "aims_of_the_course_en": null,
+        "learning_outcomes_en": null,
+        "course_contents_en": null,
+        "special_requirements_en": null,
+        "literature_required_en": null,
+        "literature_recommended_en": null,
+        "prerequisites_en": null,
+        "recommended_programmes_en": null,
+        "required_work_experience_en": null,
+        "blocked_by_course_idents": null,
+        "excluded_after_course_idents": "[\"4ME400\"]",
+        "concurrent_exclusion_idents": "[\"4ME400\"]",
+        "recommended_before_course_idents": null,
+        "content_hash_cs": null,
+        "content_hash_en": null
+    },
+    "assessments": [
+        {
+            "method": "Vypracování semestrální práce",
+            "method_en": null,
+            "weight": 65
+        },
+        {
+            "method": "Absolvování závěrečné ústní zkoušky",
+            "method_en": null,
+            "weight": 20
+        },
+        {
+            "method": "Vypracování individuální práce",
+            "method_en": null,
+            "weight": 15
+        }
+    ],
+    "timetable": [
+        {
+            "lecturer": "doc. Ing. Stanislav Horný, CSc.",
+            "capacity": 20,
+            "note": "4ME400 4ME251 4ME050",
+            "slots": [
+                {
+                    "type": "Přednáška",
+                    "frequency": "weekly",
+                    "date": null,
+                    "day": "Čtvrtek",
+                    "time_from": 870,
+                    "time_to": 960,
+                    "location": "SB 321"
+                }
+            ]
+        },
+        {
+            "lecturer": "doc. Ing. Stanislav Horný, CSc.",
+            "capacity": 20,
+            "note": "4ME251 4ME400 4ME050",
+            "slots": [
+                {
+                    "type": "Cvičení",
+                    "frequency": "weekly",
+                    "date": null,
+                    "day": "Čtvrtek",
+                    "time_from": 975,
+                    "time_to": 1065,
+                    "location": "SB 321"
+                }
+            ]
+        }
+    ]
+}

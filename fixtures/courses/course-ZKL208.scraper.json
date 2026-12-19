@@ -48,12 +48,7 @@
     "assessment_methods": null,
     "timetable": [],
     "study_plans": [],
-    "study_load": [
-        {
-            "activity": "Druh",
-            "hours": "Prezenční studium"
-        }
-    ],
+    "study_load": null,
     "last_modified_date": "28. 2. 2026",
     "last_modified_by": "Mgr. Jan Kodejška, Ph.D.",
     "aims_of_the_course_en": null,

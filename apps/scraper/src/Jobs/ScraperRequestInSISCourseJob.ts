@@ -1,11 +1,29 @@
 import { createHash } from 'crypto'
 import type { ScraperInSISCourse, ScraperInSISCourseRequestJob } from '@kreditozrouti/types'
+import { extractSemester, extractYear } from '@kreditozrouti/core/utils'
 import LoggerJobContext from '@scraper/Context/LoggerJobContext'
 import { InSISNetworkError, InSISParseError, InSISRateLimitError } from '@scraper/Errors/InSISErrors'
-import ExtractInSISCourseService from '@scraper/Services/ExtractInSISCourseService'
+import ExtractInSISCourseService, { COURSE_EXTRACTOR_VERSION } from '@scraper/Services/ExtractInSISCourseService'
 import { createInSISClient } from '@scraper/Services/InSISHTTPClientService'
 import { QueueService } from '@scraper/Services/QueueService'
 import { withCzechLang, withEnglishJazyk } from '@scraper/Utils/HTTPUtils'
+
+function contentHash(html: string): string {
+	return createHash('sha256').update(`v${COURSE_EXTRACTOR_VERSION}:${html}`).digest('hex')
+}
+
+/**
+ * Names the fields every course has, so a page whose labels changed fails loudly instead of overwriting a good row
+ * with nulls. A login or maintenance page answered with 200 lands here as well, hence the retry.
+ */
+function missingRequiredFields(course: ScraperInSISCourse): string[] {
+	const missing: string[] = []
+	if (!course.ident) missing.push('ident')
+	if (!course.faculty?.ident) missing.push('faculty')
+	if (!extractSemester(course.period) || !extractYear(course.period)) missing.push('period')
+	if (course.timetable === null) missing.push('timetable')
+	return missing
+}
 
 /**
  * Scrapes a single InSIS course syllabus page.
@@ -13,7 +31,7 @@ import { withCzechLang, withEnglishJazyk } from '@scraper/Utils/HTTPUtils'
  * Skips DB write only when both content hashes are unchanged.
  *
  * Throws InSISNetworkError on HTTP failures (retryable, up to 3 attempts).
- * Throws InSISParseError on extraction failures (UnrecoverableError, not retried).
+ * Throws InSISParseError on extraction failures and on pages without the required fields (retried the same way).
  */
 export default async function ScraperRequestInSISCourseJob(data: ScraperInSISCourseRequestJob): Promise<ScraperInSISCourse | null> {
 	const courseId = ExtractInSISCourseService.extractIdFromUrl(data.url)
@@ -28,16 +46,16 @@ export default async function ScraperRequestInSISCourseJob(data: ScraperInSISCou
 		throw new InSISNetworkError(`HTTP request failed for course ${courseId} at ${data.url}`)
 	}
 
-	const csHash = createHash('sha256').update(csResult.data).digest('hex')
+	const csHash = contentHash(csResult.data)
 
-	// Best-effort EN fetch - failures are silently ignored
+	// Best-effort EN fetch: without it the API keeps the stored English texts
 	let enHtml: string | null = null
 	let enHash: string | null = null
 
 	const enResult = await client.get<string>(withEnglishJazyk(withCzechLang(data.url)))
 	if (enResult.success) {
 		enHtml = enResult.data
-		enHash = createHash('sha256').update(enHtml).digest('hex')
+		enHash = contentHash(enHtml)
 	}
 
 	// Skip if both hashes are unchanged
@@ -62,6 +80,11 @@ export default async function ScraperRequestInSISCourseJob(data: ScraperInSISCou
 
 		if (!course) {
 			throw new InSISParseError(`Course extraction returned null for ${courseId}`)
+		}
+
+		const missing = missingRequiredFields(course)
+		if (missing.length > 0) {
+			throw new InSISParseError(`Course ${courseId} is missing required fields: ${missing.join(', ')}`)
 		}
 
 		course.content_hash_cs = csHash

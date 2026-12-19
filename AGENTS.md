@@ -2,8 +2,9 @@
 
 ## Tests
 
-Do not write tests - not even when a spec, review, or acceptance criterion recommends them. If you think tests are
-warranted, ask first and I will decide whether and what to add. I write tests manually.
+This repository is agent-first: write and update the tests for what you change, without asking. Test behaviour that can
+break (parsing, scheduling, conflicts, filters, request validation), not wiring or copies of the implementation. A bug
+fix comes with a test that fails without it. Tests run offline; never call InSIS, Studolog or another live service.
 
 ## Token Discipline
 

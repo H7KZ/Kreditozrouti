@@ -5,7 +5,7 @@
     "ident": "U064",
     "title": "Adobe Photoshop Elements a další počítačové zpracování obrazu",
     "title_cs": "Adobe Photoshop Elements a další počítačové zpracování obrazu",
-    "title_en": "-- obsah této položky nebyl definován --",
+    "title_en": null,
     "ects": "žádné",
     "mode_of_delivery": "prezenční; 0/2 (počet hodin přednášek týdně / počet hodin cvičení týdně) při semestrální výuce",
     "mode_of_completion": "zápočet",
@@ -71,12 +71,7 @@
         }
     ],
     "study_plans": [],
-    "study_load": [
-        {
-            "activity": "Druh",
-            "hours": "Prezenční studium"
-        }
-    ],
+    "study_load": null,
     "last_modified_date": "13. 5. 2025",
     "last_modified_by": "doc. Ing. Tomáš Kubálek, CSc.",
     "aims_of_the_course_en": null,

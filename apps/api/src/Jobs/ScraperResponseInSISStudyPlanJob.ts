@@ -59,9 +59,9 @@ export default async function ScraperResponseInSISStudyPlanJob(data: ScraperInSI
 		study_plan_ident: plan.ident
 	})
 
+	// No real plan is empty. Deleting here would empty the plan for every student after one misread page.
 	if (!plan.courses || plan.courses.length === 0) {
-		await mysql.deleteFrom(StudyPlanCourseIdentTable._table).where('study_plan_id', '=', studyPlanId).execute()
-		await mysql.deleteFrom(StudyPlanCourseTable._table).where('study_plan_id', '=', studyPlanId).execute()
+		LoggerJobContext.add({ warning: 'Study plan without courses, stored links kept' })
 		return
 	}
 

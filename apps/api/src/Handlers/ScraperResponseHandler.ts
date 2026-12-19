@@ -6,6 +6,7 @@ import ScraperResponseInSISAcademicScheduleJob from '@api/Jobs/ScraperResponseIn
 import ScraperResponseInSISCourseJob from '@api/Jobs/ScraperResponseInSISCourseJob'
 import ScraperResponseInSISFacultyTimetableJob from '@api/Jobs/ScraperResponseInSISFacultyTimetableJob'
 import ScraperResponseInSISGapSweepJob from '@api/Jobs/ScraperResponseInSISGapSweepJob'
+import ScraperResponseInSISRegistrationScrapeJob from '@api/Jobs/ScraperResponseInSISRegistrationScrapeJob'
 import ScraperResponseInSISStudyPlanJob from '@api/Jobs/ScraperResponseInSISStudyPlanJob'
 
 export default async function ScraperResponseHandler(job: Job<ScraperResponseJob>): Promise<void> {
@@ -38,11 +39,15 @@ export default async function ScraperResponseHandler(job: Job<ScraperResponseJob
 						await ScraperResponseInSISFacultyTimetableJob(job.data)
 						break
 					case 'InSIS:GapSweep':
-						await ScraperResponseInSISGapSweepJob(job.data)
+						await ScraperResponseInSISGapSweepJob()
+						break
+					case 'InSIS:RegistrationScrape':
+						await ScraperResponseInSISRegistrationScrapeJob(job.data)
 						break
 					case 'InSIS:Catalog':
 					case 'InSIS:StudyPlans':
 					case 'InSIS:AcademicSchedules':
+					case 'InSIS:FacultyTimetables':
 						break
 					default:
 						LoggerJobContext.add({ status: 'skipped', reason: 'unknown_type' })

@@ -1,16 +1,19 @@
 import type { InSISSemester } from '@kreditozrouti/types'
-import { getPeriodsForLastYears, getUpcomingPeriod } from '@kreditozrouti/core/domain'
+import { getPeriodsForLastYears } from '@kreditozrouti/core/domain'
 import { scraper } from '@api/bullmq'
 import { mysql } from '@api/clients'
 import { CourseTable, StudyPlanCourseIdentTable } from '@api/Database/types'
 import { Errors } from '@api/Errors'
-import InSISService from '@api/Services/InSISService'
+import ScrapePeriodService from '@api/Services/ScrapePeriodService'
 import ScraperGapSweeperService from '@api/Services/ScraperGapSweeperService'
 
 interface Period {
 	semester: InSISSemester | null
 	year: number
 }
+
+/** Who asked for the scrape. Part of the job name, which is a metric label, so keep it to these two values. */
+type ScrapeOrigin = 'Manual' | 'Scheduled'
 
 /**
  * Encapsulates all BullMQ job-enqueueing logic for InSIS scraping operations.
@@ -19,7 +22,10 @@ export default class ScraperService {
 	/**
 	 * Enqueues a job to scrape the InSIS course catalog.
 	 */
-	static async enqueueCatalogScrape(options?: { faculties?: string[]; periods?: Period[]; auto_queue_courses?: boolean }): Promise<void> {
+	static async enqueueCatalogScrape(
+		options?: { faculties?: string[]; periods?: Period[]; auto_queue_courses?: boolean },
+		origin: ScrapeOrigin = 'Manual'
+	): Promise<void> {
 		const rows = await mysql.selectFrom(StudyPlanCourseIdentTable._table).select('course_ident').distinct().execute()
 		const allowedIdents = rows.map(r => r.course_ident)
 
@@ -27,11 +33,11 @@ export default class ScraperService {
 			throw Errors.internal('No course idents in DB: run study plans scrape first before catalog')
 		}
 
-		const periods = options?.periods?.length ? options.periods : [getUpcomingPeriod()]
+		const periods = options?.periods?.length ? options.periods : await ScrapePeriodService.getExpectedPeriods()
 
 		// VŠE has a bounded set of study plan courses (~hundreds), safe for a Redis job payload
 		await scraper.queue.request.add(
-			'InSIS Catalog Request (Manual)',
+			`InSIS Catalog Request (${origin})`,
 			{
 				type: 'InSIS:Catalog',
 				faculties: options?.faculties,
@@ -41,7 +47,7 @@ export default class ScraperService {
 			},
 			{
 				deduplication: {
-					id: 'InSIS:Catalog:ManualRun',
+					id: `InSIS:Catalog:${origin}Run`,
 					ttl: 30 * 1000
 				}
 			}
@@ -70,11 +76,11 @@ export default class ScraperService {
 	/**
 	 * Enqueues a job to scrape the InSIS study plans catalog.
 	 */
-	static async enqueueStudyPlansScrape(options?: { faculties?: string[]; periods?: Period[] }): Promise<void> {
+	static async enqueueStudyPlansScrape(options?: { faculties?: string[]; periods?: Period[] }, origin: ScrapeOrigin = 'Manual'): Promise<void> {
 		const periods = options?.periods?.length ? options.periods : getPeriodsForLastYears(4)
 
 		await scraper.queue.request.add(
-			'InSIS Study Plans Request (Manual)',
+			`InSIS Study Plans Request (${origin})`,
 			{
 				type: 'InSIS:StudyPlans',
 				faculties: options?.faculties,
@@ -83,7 +89,7 @@ export default class ScraperService {
 			},
 			{
 				deduplication: {
-					id: 'InSIS:StudyPlans:ManualRun',
+					id: `InSIS:StudyPlans:${origin}Run`,
 					ttl: 30 * 1000 // 30 seconds
 				}
 			}
@@ -93,13 +99,12 @@ export default class ScraperService {
 	/**
 	 * Looks up a course by numeric ID, then enqueues a scrape job for it.
 	 * Returns the job ID string.
+	 *
+	 * The stored content hashes are left out on purpose: with them the scraper drops an unchanged page without a
+	 * response, and whoever waits on the status stream would never hear that the refresh finished.
 	 */
 	static async enqueueCourseScrapeById(courseId: number): Promise<string> {
-		const course = await mysql
-			.selectFrom(CourseTable._table)
-			.select(['url', 'content_hash_cs', 'content_hash_en'])
-			.where('id', '=', courseId)
-			.executeTakeFirst()
+		const course = await mysql.selectFrom(CourseTable._table).select(['url']).where('id', '=', courseId).executeTakeFirst()
 
 		if (!course) throw Errors.notFound('Course not found')
 
@@ -107,9 +112,7 @@ export default class ScraperService {
 			'InSIS Course Request (Manual)',
 			{
 				type: 'InSIS:Course',
-				url: course.url,
-				content_hash_cs: course.content_hash_cs ?? null,
-				content_hash_en: course.content_hash_en ?? null
+				url: course.url
 			},
 			{
 				deduplication: {
@@ -178,34 +181,35 @@ export default class ScraperService {
 	}
 
 	/**
-	 * Scans for missing course idents and enqueues a catalog scrape with gap-sweep deduplication.
-	 * Returns the count of missing idents found.
+	 * Finds study plan courses without a row for each expected period and enqueues a catalog scrape limited to them.
+	 * Returns the count of idents looked for; most of them are usually courses not taught in the period.
 	 */
 	static async sweepMissingCourses(): Promise<{ missing: number }> {
-		const missingIdents = await ScraperGapSweeperService.getMissingIdents()
+		let missing = 0
 
-		if (missingIdents.length === 0) return { missing: 0 }
+		for (const period of await ScrapePeriodService.getExpectedPeriods()) {
+			const missingIdents = await ScraperGapSweeperService.getMissingIdents(period)
+			if (missingIdents.length === 0) continue
+			missing += missingIdents.length
 
-		const upcomingPeriod = InSISService.getUpcomingPeriod()
-
-		await scraper.queue.request.add(
-			'InSIS Catalog Request (Gap Sweep)',
-			{
-				type: 'InSIS:Catalog',
-				faculties: undefined,
-				periods: [upcomingPeriod],
-				allowed_idents: missingIdents,
-				auto_queue_courses: true
-			},
-			{
-				deduplication: {
-					id: 'InSIS:Catalog:GapSweep',
-					ttl: 60 * 60 * 1000
+			await scraper.queue.request.add(
+				'InSIS Catalog Request (Gap Sweep)',
+				{
+					type: 'InSIS:Catalog',
+					periods: [period],
+					allowed_idents: missingIdents,
+					auto_queue_courses: true
+				},
+				{
+					deduplication: {
+						id: `InSIS:Catalog:GapSweep:${period.semester}:${period.year}`,
+						ttl: 60 * 60 * 1000
+					}
 				}
-			}
-		)
+			)
+		}
 
-		return { missing: missingIdents.length }
+		return { missing }
 	}
 
 	/**

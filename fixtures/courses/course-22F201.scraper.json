@@ -568,10 +568,6 @@
     ],
     "study_load": [
         {
-            "activity": "Druh",
-            "hours": "Prezenční studium"
-        },
-        {
             "activity": "Příprava semestrální práce",
             "hours": "56 h"
         },

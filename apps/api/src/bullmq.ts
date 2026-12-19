@@ -12,13 +12,11 @@ import {
 } from '@kreditozrouti/core/queue'
 import { Queue, Worker } from 'bullmq'
 import { BullMQOtel } from 'bullmq-otel'
-import { mysql, redis } from '@api/clients'
+import { redis } from '@api/clients'
 import Config from '@api/Config/Config'
-import { StudyPlanCourseIdentTable } from '@api/Database/types'
 import ScraperResponseHandler from '@api/Handlers/ScraperResponseHandler'
 import { logger } from '@api/logger'
 import { collectQueueCounts, instrumentWorker } from '@api/metrics'
-import InSISService from '@api/Services/InSISService'
 import { MysqlUsageSink, pruneUsage } from '@api/Services/Partner/MysqlUsageSink'
 import { RedisUsageCounterStore } from '@api/Services/Partner/RedisUsageCounterStore'
 
@@ -35,6 +33,9 @@ const scraperRequestQueue = new Queue<ScraperRequestJob>(ScraperRequestQueue, {
 	connection: redis.options as ConnectionOptions,
 	telemetry: bullmqTelemetry,
 	defaultJobOptions: {
+		// Discovery jobs queued here throw on an InSIS error; without attempts one bad response would lose the day.
+		attempts: 3,
+		backoff: { type: 'exponential', delay: 10_000 },
 		removeOnComplete: { count: 100 },
 		removeOnFail: { age: 86_400 }
 	}
@@ -78,52 +79,6 @@ collectQueueCounts([scraperRequestQueue, scraperResponseQueue, partnerUsageQueue
 instrumentWorker(scraperResponseWorker)
 instrumentWorker(partnerUsageWorker)
 
-// Scheduler Job Data
-
-/**
- * Registration window months (with one-week early-start buffer):
- *   ZS window: June 9 to September 25 - months 6,7,8,9
- *   LS window: January 1 to February 27 - months 1,2
- *
- * Study Plans runs at 2 AM during registration months.
- * It queues individual plan jobs which in turn queue course scrapes directly
- * no separate catalog scheduler needed.
- */
-const REGISTRATION_MONTHS_CRON = '1,2,6,7,8,9'
-
-function buildStudyPlansSchedulerJob() {
-	const periodsForLastFourYears = InSISService.getPeriodsForLastYears(4)
-
-	return {
-		name: `InSIS Study Plans Request (at 2 AM during registration months)`,
-		data: {
-			type: 'InSIS:StudyPlans' as const,
-			faculties: undefined,
-			periods: periodsForLastFourYears,
-			auto_queue_study_plans: true
-		},
-		opts: { removeOnComplete: true, removeOnFail: { age: 86400 } }
-	}
-}
-
-async function buildCatalogSchedulerJob() {
-	const upcomingPeriod = InSISService.getUpcomingPeriod()
-	const rows = await mysql.selectFrom(StudyPlanCourseIdentTable._table).select('course_ident').distinct().execute()
-	const allowedIdents = rows.map(r => r.course_ident)
-
-	return {
-		name: 'InSIS Catalog Request (at 3 AM during registration months)',
-		data: {
-			type: 'InSIS:Catalog' as const,
-			faculties: undefined,
-			periods: [upcomingPeriod],
-			allowed_idents: allowedIdents,
-			auto_queue_courses: true
-		},
-		opts: { removeOnComplete: true, removeOnFail: { age: 86400 } }
-	}
-}
-
 // Exported BullMQ Object
 
 const scraper = {
@@ -147,6 +102,11 @@ const scraper = {
 		logger.info('bullmq.response_worker_ready')
 	},
 
+	/** Waits for the running jobs and stops taking new ones. */
+	async closeWorkers() {
+		await Promise.all([scraperResponseWorker.close(), partnerUsageWorker.close()])
+	},
+
 	async schedulers() {
 		if (!Config.isEnvProduction()) return
 
@@ -163,20 +123,30 @@ const scraper = {
 			}
 		)
 
-		// Study Plans: daily at 2 AM during registration months.
-		// Queues individual plan jobs which queue course scrapes directly.
-		await scraper.queue.request.upsertJobScheduler(
+		// Both were once scheduled on the request queue with a payload frozen at startup. Remove those, or they keep firing.
+		await scraper.queue.request.removeJobScheduler(ScraperInSISStudyPlansRequestScheduler)
+		await scraper.queue.request.removeJobScheduler(ScraperInSISCatalogRequestScheduler)
+
+		// Daily all year: the job itself decides from the academic calendar whether a registration is near.
+		// Study plans go first, because the catalog scrape only takes courses that some plan lists.
+		await scraper.queue.response.upsertJobScheduler(
 			ScraperInSISStudyPlansRequestScheduler,
-			{ pattern: `0 2 * ${REGISTRATION_MONTHS_CRON} *` },
-			buildStudyPlansSchedulerJob()
+			{ pattern: '0 2 * * *' },
+			{
+				name: 'InSIS Study Plans Scrape Check (daily at 2 AM)',
+				data: { type: 'InSIS:RegistrationScrape' as const, target: 'study_plans' as const },
+				opts: { removeOnComplete: true, removeOnFail: { age: 86400 } }
+			}
 		)
 
-		// Catalog: daily at 3 AM during registration months (after study plans at 2 AM).
-		// Scrapes upcoming semester only; always queues discovered courses.
-		await scraper.queue.request.upsertJobScheduler(
+		await scraper.queue.response.upsertJobScheduler(
 			ScraperInSISCatalogRequestScheduler,
-			{ pattern: `0 3 * ${REGISTRATION_MONTHS_CRON} *` },
-			await buildCatalogSchedulerJob()
+			{ pattern: '0 3 * * *' },
+			{
+				name: 'InSIS Catalog Scrape Check (daily at 3 AM)',
+				data: { type: 'InSIS:RegistrationScrape' as const, target: 'catalog' as const },
+				opts: { removeOnComplete: true, removeOnFail: { age: 86400 } }
+			}
 		)
 
 		// Faculty Timetables: weekly on Sunday at midnight, year-round
@@ -193,7 +163,7 @@ const scraper = {
 		)
 
 		// Gap Sweep: every 4 hours year-round (0:00, 4:00, 8:00, 12:00, 16:00, 20:00).
-		// Queries for course idents missing from insis_courses and triggers a targeted catalog scrape.
+		// Finds study plan courses with no row for the period being planned and triggers a targeted catalog scrape.
 		await scraper.queue.response.upsertJobScheduler(
 			ScraperInSISGapSweeperScheduler,
 			{ pattern: '0 */4 * * *' },

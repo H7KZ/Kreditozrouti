@@ -26,6 +26,12 @@ export interface ScraperInSISCourseEnFields {
 }
 
 /**
+ * Part of every course content hash. Raise it whenever a change here alters the stored data: pages whose HTML did not
+ * change are skipped by hash, so without a new version their rows would keep what the old extractor produced.
+ */
+export const COURSE_EXTRACTOR_VERSION = 2
+
+/**
  * Extracts course data from InSIS syllabus pages.
  * Returns raw DOM text only - no parsing, no type coercion, no enum interpretation.
  * All transformation happens in ScraperResponseInSISCourseJob.
@@ -153,11 +159,7 @@ export default class ExtractInSISCourseService {
 
 	private static extractLevelAndYear($: CheerioAPI) {
 		const raw = getRowValueCaseInsensitive($, 'Doporučený typ a ročník studia:')
-		const isUndefined = !raw || raw.includes('obsah této položky nebyl definován')
-		return {
-			level: isUndefined ? null : raw,
-			year_of_study: isUndefined ? null : raw
-		}
+		return { level: raw, year_of_study: raw }
 	}
 
 	private static extractPeople($: CheerioAPI): { lecturers: string | null; guarantors: string | null; refs: ScraperInSISCourseLecturer[] } {
@@ -375,16 +377,21 @@ export default class ExtractInSISCourseService {
 		return names
 	}
 
-	private static extractTimetable($: CheerioAPI): ScraperInSISCourseTimetableUnit[] {
+	/**
+	 * InSIS prints the section on every syllabus and says so when nothing is scheduled, so a missing section is null
+	 * (the layout changed) and must not be read as an empty timetable.
+	 */
+	private static extractTimetable($: CheerioAPI): ScraperInSISCourseTimetableUnit[] | null {
 		const units = new Set<ScraperInSISCourseTimetableUnit>()
 
 		const header = $('td, b, strong')
 			.filter((_, el) => cleanText($(el).text()).includes('Periodické rozvrhové akce'))
 			.last()
 
-		if (!header.length) return []
+		if (!header.length) return null
 
 		const table = header.closest('tr').next('tr').find('table')
+		if (!table.length) return null
 
 		table.find('tbody tr').each((_, row) => {
 			const cols = $(row).find('td')
@@ -407,7 +414,7 @@ export default class ExtractInSISCourseService {
 		const types = parseMultiLineCell($, colElements[3])
 		const frequencies = parseMultiLineCell($, colElements[4])
 		const lecturer = cleanText($(colElements[5] as any).text())
-		const capacityInt = parseInt(cleanText($(colElements[6] as any).text()), 10) || 0
+		const capacity = parseInt(cleanText($(colElements[6] as any).text()), 10)
 		const noteText = colElements.length > 8 ? cleanText($(colElements[8] as any).text()) : ''
 
 		if (dayOrDates.length === 0) return null
@@ -429,7 +436,7 @@ export default class ExtractInSISCourseService {
 
 		return {
 			lecturer: serializeValue(lecturer),
-			capacity: capacityInt,
+			capacity: Number.isNaN(capacity) ? null : capacity,
 			note: serializeValue(noteText === '-' ? null : noteText),
 			slots: Array.from(slots)
 		}
@@ -488,6 +495,8 @@ export default class ExtractInSISCourseService {
 			const valText = cleanText($(cols[1]).text())
 
 			if (!activity || activity.toLowerCase().includes('celkem')) return
+			// The header row uses plain cells too: "Druh" | "Prezenční studium"
+			if (activity === 'Druh') return
 
 			if (valText) {
 				result.push({

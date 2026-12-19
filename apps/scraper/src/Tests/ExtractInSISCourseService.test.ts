@@ -23,6 +23,17 @@ describe('ExtractInSISCourseService', () => {
 		}
 	})
 
+	describe('timetable section', () => {
+		it('is empty when InSIS says nothing is scheduled', () => {
+			expect(ExtractInSISCourseService.extract(load('course-3MA514.html'), '').timetable).toEqual([])
+		})
+
+		it('is null when the section is missing, so stored units are not read as cancelled', () => {
+			const html = load('course-4ME401.html').replace('Periodické rozvrhové akce', 'Rozvrh')
+			expect(ExtractInSISCourseService.extract(html, '').timetable).toBeNull()
+		})
+	})
+
 	describe('extractIdFromUrl', () => {
 		it('returns the numeric predmet param value from a valid URL', () => {
 			expect(ExtractInSISCourseService.extractIdFromUrl('https://insis.vse.cz/katalog/syllabus.pl?predmet=12345')).toBe(12345)

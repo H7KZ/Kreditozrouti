@@ -57,6 +57,7 @@ export type ScraperJob =
 	| 'InSIS:FacultyTimetables'
 	| 'InSIS:FacultyTimetable'
 	| 'InSIS:GapSweep'
+	| 'InSIS:RegistrationScrape'
 
 /** VSE campus of a room location, derived from its prefix by `getCampus` in core. `unknown` covers locations with no recognised prefix. */
 export type Campus = 'jizni-mesto' | 'zizkov' | 'unknown'

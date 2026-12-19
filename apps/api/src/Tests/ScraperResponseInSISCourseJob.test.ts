@@ -2,7 +2,7 @@ import { readdirSync } from 'node:fs'
 import path from 'node:path'
 import type { ScraperInSISCourse } from '@kreditozrouti/core/queue.js'
 import { describe, expect, it } from 'vitest'
-import { buildAssessmentRows, buildCoursePayload, buildSlotShape } from '@api/Jobs/ScraperResponseInSISCourseJob.js'
+import { buildAssessmentRows, buildCoursePayload, buildSlotShape, periodScore } from '@api/Jobs/ScraperResponseInSISCourseJob.js'
 import { makeFixtureLoaders } from './helpers.js'
 
 const fixturesDir = path.join(import.meta.dirname, '../../../../fixtures/courses')
@@ -25,5 +25,12 @@ describe('ScraperResponseInSISCourseJob: parsing', () => {
 			}))
 		}
 		expect(actual).toEqual(expected(file.replace('.scraper.json', '.db.json'), actual))
+	})
+})
+
+describe('periodScore', () => {
+	it('orders course instances in time', () => {
+		const ordered = [periodScore(null, null), periodScore(2025, 'LS'), periodScore(2026, 'ZS'), periodScore(2026, 'LS'), periodScore(2027, 'ZS')]
+		expect([...ordered].sort((a, b) => a - b)).toEqual(ordered)
 	})
 })

@@ -15,7 +15,7 @@ apps/api/src/
 ├── Controllers/    # Courses, StudyPlans, Scraper, Commands, Optimize, Share, ICal, Admin, V1 (partner API)
 ├── Services/       # Course, study-plan, scraper, optimization, and calendar logic; Partner/ (key auth, Redis/MySQL adapters), V1/ (public catalogue)
 ├── Database/       # types.ts + migrations/
-├── Jobs/           # Scraper response jobs and gap sweep
+├── Jobs/           # Scraper response jobs, gap sweep, daily registration scrape check
 ├── Handlers/       # ScraperResponseHandler, ErrorHandler, ProblemHandler (/v1 problem+json)
 ├── Routes/         # Courses, StudyPlans, Share, Optimize, ICal, Commands, Admin, V1
 ├── Middlewares/    # CacheMiddleware, RateLimitMiddleware, CommandMiddleware, LoggerMiddleware, PartnerAuthMiddleware
@@ -54,12 +54,13 @@ export const CoursesController = {
 **Pipe-delimited fields:** `languages` and `lecturers` on `insis_courses` are pipe-delimited strings, parsed in the
 service layer.
 
-**Cache invalidation:** `CacheMiddleware` uses SHA-256 of `METHOD:path:sorted-body-JSON`, prefix `cache:`, TTL 300 s.
+**Cache invalidation:** `CacheMiddleware` uses SHA-256 of `METHOD:path:sorted-body-JSON`, prefix `cache:`, TTL 300 s. A changed course drops all of them through `flushResponseCaches()`, at most every 10 s. Answers that do not depend on courses take their own prefix (`studolog:`).
 
-**Schedulers** are registered in `src/bullmq.ts` only in production. In development, use `POST /commands/insis/*` with a Bearer token.
+**Schedulers** are registered in `src/bullmq.ts` only in production. Anything that depends on the date or the database is computed when the job runs, never in the scheduler payload, which is frozen until the next deploy. Full scrapes run only near a registration ([window](../../docs/api/JOBS.md#registration-window)). In development, use `POST /commands/insis/*` with a Bearer token.
 
 **ScraperResponseInSISCourseJob** runs in a DB transaction: upsert faculty -> upsert course -> reconcile assessments ->
-delete+recreate units+slots -> link study plans -> `redis.publish('course:updated:{id}')`.
+delete+recreate units+slots -> link study plans -> flush caches -> `redis.publish('course:updated:{id}')`. A payload that lacks a section never
+erases the stored one, and a missing course is deleted only on a second report.
 
 **Error handling:** throw `Errors.unauthorized()` / `Errors.validation(issues)` / `Errors.notFound(msg)` /
 `Errors.internal(msg)` anywhere - `ErrorHandler` catches all `ApiError` instances.

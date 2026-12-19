@@ -1,7 +1,8 @@
 import type { ScraperInSISCatalogRequestJob } from '@kreditozrouti/types'
+import type { CatalogSearchOptions } from '@scraper/Services/ExtractInSISCatalogService'
 import Config from '@scraper/Config/Config'
 import LoggerJobContext from '@scraper/Context/LoggerJobContext'
-import { InSISRateLimitError } from '@scraper/Errors/InSISErrors'
+import { InSISNetworkError, InSISParseError, InSISRateLimitError } from '@scraper/Errors/InSISErrors'
 import { recordSilentFailure } from '@scraper/metrics'
 import ExtractInSISCatalogService from '@scraper/Services/ExtractInSISCatalogService'
 import ExtractInSISCourseService from '@scraper/Services/ExtractInSISCourseService'
@@ -17,17 +18,16 @@ const CATALOG_CONCURRENCY = 4
  * Scrapes the InSIS course catalog.
  *
  * Phase 1: Discovers available faculties and academic periods
- * Phase 2: Iterates through each combination, extracting course URLs
+ * Phase 2: Searches each faculty in its own periods, extracting course URLs
+ *
+ * Discovery failures are thrown, so BullMQ retries the whole job. A single failed search is only counted: the other
+ * faculties still go through and the next run repeats it.
  */
-export default async function ScraperRequestInSISCatalogJob(data: ScraperInSISCatalogRequestJob): Promise<void | null> {
+export default async function ScraperRequestInSISCatalogJob(data: ScraperInSISCatalogRequestJob): Promise<void> {
 	const client = createInSISClient('catalog')
 
 	// Phase 1: Discovery
 	const options = await discoverSearchOptions(client)
-	if (!options) {
-		recordSilentFailure('catalog')
-		return null
-	}
 
 	let faculties = options.faculties
 	if (data.faculties && data.faculties.length > 0) {
@@ -36,40 +36,57 @@ export default async function ScraperRequestInSISCatalogJob(data: ScraperInSISCa
 
 	let periods = options.periods
 	if (data.periods && data.periods.length > 0) {
-		periods = periods.filter(op =>
-			data.periods!.some(dp => dp.semester === op.semester && dp.year === op.year && faculties.some(f => f.identifier === op.identifier?.split('_')[0]))
-		)
+		periods = periods.filter(op => data.periods!.some(dp => dp.semester === op.semester && dp.year === op.year))
 	}
+
+	const combos = pairFacultiesWithPeriods(faculties, periods)
 
 	LoggerJobContext.add({
 		faculties_count: faculties.length,
 		periods_count: periods.length,
+		searches_count: combos.length,
 		concurrency: CATALOG_CONCURRENCY
 	})
 
 	const allowedIdents = data.allowed_idents && data.allowed_idents.length > 0 ? new Set(data.allowed_idents) : null
 
-	// Phase 2: Scrape each faculty/period combination with mode-driven concurrency
-	const combos = faculties.flatMap(faculty => periods.map(period => ({ faculty, period })))
-
-	await runWithConcurrency(combos, CATALOG_CONCURRENCY, ({ faculty, period }) =>
+	// Phase 2: Scrape
+	const found = await runWithConcurrency(combos, CATALOG_CONCURRENCY, ({ faculty, period }) =>
 		scrapeCatalogPage(client, faculty.id, period.yearId, period.id, data.auto_queue_courses ?? false, allowedIdents)
+	)
+
+	const totalFound = found.reduce((sum, count) => sum + count, 0)
+	LoggerJobContext.add({ courses_found: totalFound })
+
+	// One faculty without courses is normal, a whole catalog without any is a changed page or a period InSIS does not offer.
+	if (totalFound === 0) recordSilentFailure('catalog')
+}
+
+/**
+ * A period belongs to one faculty: its identifier starts with the faculty's, e.g. `I30_1223`. Searching it under another
+ * faculty finds nothing and only costs InSIS a request.
+ */
+export function pairFacultiesWithPeriods(
+	faculties: CatalogSearchOptions['faculties'],
+	periods: CatalogSearchOptions['periods']
+): { faculty: CatalogSearchOptions['faculties'][number]; period: CatalogSearchOptions['periods'][number] }[] {
+	return periods.flatMap(period =>
+		faculties.filter(f => f.identifier && f.identifier === period.identifier?.split('_')[0]).map(faculty => ({ faculty, period }))
 	)
 }
 
-async function discoverSearchOptions(client: ReturnType<typeof createInSISClient>) {
+async function discoverSearchOptions(client: ReturnType<typeof createInSISClient>): Promise<CatalogSearchOptions> {
 	const result = await client.get(Config.insis.catalogExtendedSearchUrl)
 
 	if (!result.success) {
 		if (result.status === 429) throw new InSISRateLimitError(result.retryAfter ?? 60)
-		return null
+		throw new InSISNetworkError('Catalog search form could not be fetched')
 	}
 
 	const options = ExtractInSISCatalogService.extractSearchOptions(result.data)
 
 	if (!options.faculties.length || !options.periods.length) {
-		LoggerJobContext.add({ error: 'Discovery failed: No faculties or periods found.' })
-		return null
+		throw new InSISParseError('Catalog search form lists no faculties or no periods')
 	}
 
 	return options
@@ -82,7 +99,7 @@ async function scrapeCatalogPage(
 	facultyPeriodId: number,
 	autoQueueCourses: boolean,
 	allowedIdents: Set<string> | null
-): Promise<void> {
+): Promise<number> {
 	const params = new URLSearchParams({
 		kredity_od: '',
 		kredity_do: '',
@@ -102,10 +119,11 @@ async function scrapeCatalogPage(
 			error: 'Catalog page fetch failed'
 		})
 		recordSilentFailure('catalog')
-		return
+		return 0
 	}
 
 	let courses = ExtractInSISCatalogService.extractCourses(result.data)
+	const foundCount = courses.length
 
 	if (allowedIdents !== null) {
 		courses = courses.filter(c => allowedIdents.has(c.ident))
@@ -121,4 +139,6 @@ async function scrapeCatalogPage(
 
 		await QueueService.queueCourseRequests(coursesWithIds)
 	}
+
+	return foundCount
 }
