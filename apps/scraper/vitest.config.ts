@@ -9,8 +9,7 @@ export default defineConfig({
 	},
 	resolve: {
 		alias: {
-			'@scraper': path.resolve(__dirname, './src'),
-			'@shared': path.resolve(__dirname, '../../shared')
+			'@scraper': path.resolve(__dirname, './src')
 		}
 	}
 })

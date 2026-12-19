@@ -23,3 +23,11 @@ export const TimeSelectionSchema = z
 	})
 
 export type TimeSelection = z.infer<typeof TimeSelectionSchema>
+
+/** Operator commands take a page address; the scraper asks nothing but InSIS. */
+export const InSISUrlSchema = z
+	.string()
+	.refine(url => URL.canParse(url) && new URL(url).origin === 'https://insis.vse.cz', { message: 'Must be a https://insis.vse.cz address' })
+
+/** Semesters an operator asks to scrape. */
+export const ScrapePeriodsSchema = z.array(z.object({ semester: SemesterSchema.nullable(), year: z.coerce.number().int() }))

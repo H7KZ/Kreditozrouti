@@ -44,6 +44,13 @@ const { slotMatchesTimeFilter, unitMatchesTimeFilter } = useTimeFilterMatching()
 
 const hideConflictingUnits = ref(false)
 
+/** Names the unit in button labels, which would otherwise all read the same. */
+function describeUnit(unit: CourseUnitWithSlots): string {
+	return sortSlots(unit.slots)
+		.map(slot => [slot.type && te(`unitTypes.${slot.type}`) ? t(`unitTypes.${slot.type}`) : slot.type, formatSlotInfo(slot)].filter(Boolean).join(' '))
+		.join(', ')
+}
+
 function getSlotConflicts(slot: CourseUnitSlotDTO): SelectedCourseUnit[] {
 	return timetableStore.getSlotConflicts(slot)
 }
@@ -146,9 +153,9 @@ function getSlotConflictClass(slot: CourseUnitSlotDTO): string {
 <template>
 	<div>
 		<div class="mb-3 flex flex-wrap items-center gap-2">
-			<h4 class="mr-auto font-medium text-(--insis-gray-900)">
+			<h3 class="mr-auto font-medium text-(--insis-text)">
 				{{ $t('components.courses.CourseRowExpanded.unitSelection') }}
-			</h4>
+			</h3>
 			<div class="flex shrink-0 items-center gap-2">
 				<span v-if="isSelectionComplete" class="insis-badge insis-badge-success">
 					<IconCheck class="mr-1 inline h-3 w-3" />
@@ -195,7 +202,7 @@ function getSlotConflictClass(slot: CourseUnitSlotDTO): string {
 				<p class="font-medium text-(--insis-warning-dark)">
 					{{ $t('components.courses.CourseRowExpanded.incompleteSelectionTitle') }}
 				</p>
-				<p class="text-(--insis-gray-700)">
+				<p class="text-(--insis-text-2)">
 					{{ $t('components.courses.CourseRowExpanded.incompleteSelectionDescription', { types: getMissingTypesLabel() }) }}
 				</p>
 			</div>
@@ -211,7 +218,7 @@ function getSlotConflictClass(slot: CourseUnitSlotDTO): string {
 				<p class="font-medium text-(--insis-warning-dark)">
 					{{ $t('components.courses.CourseRowExpanded.campusConflictTitle') }}
 				</p>
-				<p class="text-(--insis-gray-700)">
+				<p class="text-(--insis-text-2)">
 					{{ $t('components.courses.CourseRowExpanded.campusConflictDescription', { courses: campusConflictingCourses.join(', ') }) }}
 				</p>
 			</div>
@@ -221,11 +228,11 @@ function getSlotConflictClass(slot: CourseUnitSlotDTO): string {
 		<div class="space-y-5">
 			<div v-for="[key, group] in unitsByGroup" :key="key">
 				<div class="mb-2 flex items-center gap-2">
-					<span class="text-sm font-medium text-(--insis-gray-700)">{{ getUnitTypesGroupLabel(group.types) }}</span>
+					<span class="text-sm font-medium text-(--insis-text-2)">{{ getUnitTypesGroupLabel(group.types) }}</span>
 					<span v-if="isGroupSatisfied(group.types)" class="insis-badge insis-badge-success">
 						{{ $t('components.courses.CourseRowExpanded.selected') }}
 					</span>
-					<span v-else class="text-xs text-(--insis-gray-500)">
+					<span v-else class="text-xs text-(--insis-text-3)">
 						({{
 							group.units.length === 1
 								? $t('components.courses.CourseRowExpanded.selectAction')
@@ -265,7 +272,7 @@ function getSlotConflictClass(slot: CourseUnitSlotDTO): string {
 								>
 									<div class="flex items-center gap-2">
 										<span
-											class="w-8 shrink-0 rounded bg-(--insis-gray-200) px-1 py-0.5 text-center text-xs text-(--insis-gray-700)"
+											class="w-8 shrink-0 rounded bg-(--insis-bg) px-1 py-0.5 text-center text-xs text-(--insis-text-2)"
 											:class="getSlotHighlightClass(slot)"
 										>
 											{{ slot.type ? getShortUnitTypeLabel(slot.type) : slot.type }}
@@ -290,15 +297,15 @@ function getSlotConflictClass(slot: CourseUnitSlotDTO): string {
 											}}</span>
 										</span>
 									</div>
-									<div v-if="unit.lecturer" class="truncate pl-10 text-xs text-(--insis-gray-500)">{{ unit.lecturer }}</div>
-									<div v-if="slot.location" class="truncate pl-10 text-xs text-(--insis-gray-600)">{{ slot.location }}</div>
+									<div v-if="unit.lecturer" class="truncate pl-10 text-xs text-(--insis-text-2)">{{ unit.lecturer }}</div>
+									<div v-if="slot.location" class="truncate pl-10 text-xs text-(--insis-text-2)">{{ slot.location }}</div>
 								</div>
 
 								<div class="mt-1 flex items-center gap-2 pl-[44px]">
 									<span v-if="unit.capacity !== undefined" :class="['text-xs', getCapacityClass(unit.capacity)]">{{
 										formatCapacity(unit.capacity)
 									}}</span>
-									<span v-if="unit.note" class="text-xs text-(--insis-gray-400) italic">{{ unit.note }}</span>
+									<span v-if="unit.note" class="text-xs text-(--insis-text-2) italic">{{ unit.note }}</span>
 								</div>
 							</div>
 
@@ -307,8 +314,8 @@ function getSlotConflictClass(slot: CourseUnitSlotDTO): string {
 								<template v-if="isUnitSelected(unit.id)">
 									<button
 										type="button"
-										class="insis-btn flex min-h-[32px] w-full items-center justify-center bg-(--insis-surface) px-3 py-1.5 text-center text-xs hover:border-(--insis-danger) hover:bg-(--insis-danger-light) hover:text-(--insis-danger) sm:w-auto"
-										:aria-label="$t('common.remove')"
+										class="insis-btn insis-btn-secondary min-h-[32px] w-full justify-center px-3 py-1.5 text-xs hover:border-(--insis-danger) hover:bg-(--insis-danger-light) hover:text-(--insis-danger) sm:w-auto"
+										:aria-label="`${$t('common.remove')}: ${describeUnit(unit)}`"
 										@click.stop="handleRemoveUnit(unit)"
 									>
 										{{ $t('common.remove') }}
@@ -317,12 +324,12 @@ function getSlotConflictClass(slot: CourseUnitSlotDTO): string {
 								<template v-else>
 									<button
 										type="button"
-										class="flex min-h-[32px] w-full items-center justify-center gap-1 px-3 py-1.5 text-center text-xs sm:w-auto sm:justify-start"
+										class="insis-btn min-h-[32px] w-full justify-center px-3 py-1.5 text-xs sm:w-auto"
 										:class="{
 											'insis-btn-primary': !isGroupSatisfied(group.types),
-											'insis-btn-secondary opacity-90': isGroupSatisfied(group.types)
+											'insis-btn-secondary': isGroupSatisfied(group.types)
 										}"
-										:aria-label="isGroupSatisfied(group.types) ? $t('common.change') : $t('common.add')"
+										:aria-label="`${isGroupSatisfied(group.types) ? $t('common.change') : $t('common.add')}: ${describeUnit(unit)}`"
 										@click.stop="handleAddUnit(unit)"
 									>
 										<IconPlus v-if="!isGroupSatisfied(group.types)" class="h-3 w-3" aria-hidden="true" />

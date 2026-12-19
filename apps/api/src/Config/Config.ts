@@ -50,6 +50,11 @@ interface Config {
 		apiKey: string
 	}
 
+	bugReport: {
+		/** Discord webhook that receives bug reports. A secret. Empty disables the feature. */
+		webhookUrl: string
+	}
+
 	/** The running build, stamped into the image at build time; reported as app_build_info. */
 	build: {
 		version: string
@@ -77,6 +82,17 @@ function resolveSessionSecret(): string {
 		throw new Error('API_SESSION_SECRET is required in production')
 	}
 	return randomBytes(32).toString('hex')
+}
+
+/**
+ * Accepts only an https Discord webhook URL, so a wrong value cannot send visitors' reports elsewhere. Anything else
+ * disables the bug report form: an optional feature must not keep the API from starting.
+ */
+export function resolveDiscordWebhookUrl(value: string | undefined): string {
+	if (!value) return ''
+	if (/^https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/api\/(?:v\d+\/)?webhooks\/\d+\/[\w-]+$/.test(value)) return value
+	console.warn('DISCORD_BUG_WEBHOOK_URL is not a Discord webhook URL; bug reports are disabled')
+	return ''
 }
 
 const config: Config = {
@@ -114,6 +130,10 @@ const config: Config = {
 
 	studolog: {
 		apiKey: process.env.API_STUDOLOG_KEY ?? ''
+	},
+
+	bugReport: {
+		webhookUrl: resolveDiscordWebhookUrl(process.env.DISCORD_BUG_WEBHOOK_URL)
 	},
 
 	build: {

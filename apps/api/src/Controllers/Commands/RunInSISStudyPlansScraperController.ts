@@ -1,18 +1,13 @@
-import type { InSISSemester } from '@kreditozrouti/types'
 import { Request, Response } from 'express'
 import * as z from 'zod'
+import { Errors } from '@api/Errors'
 import ScraperService from '@api/Services/ScraperService'
+import { ScrapePeriodsSchema } from '@api/Validations'
 
-const BodySchema = z.object({
+// Strict, and refused when invalid: a misspelled option would otherwise start a full scrape.
+const BodySchema = z.strictObject({
 	faculties: z.array(z.string()).optional(),
-	periods: z
-		.array(
-			z.object({
-				semester: z.enum(['ZS', 'LS'] as [InSISSemester, ...InSISSemester[]]).nullable(),
-				year: z.coerce.number()
-			})
-		)
-		.optional()
+	periods: ScrapePeriodsSchema.optional()
 })
 
 /**
@@ -24,9 +19,11 @@ const BodySchema = z.object({
  * @route POST /commands/insis/studyplans
  */
 export default async function RunInSISStudyPlansScraperController(req: Request, res: Response) {
-	const body = BodySchema.safeParse(req.body)
+	const result = BodySchema.safeParse(req.body ?? {})
 
-	await ScraperService.enqueueStudyPlansScrape(body.success ? body.data : undefined)
+	if (!result.success) throw Errors.validation(result.error.issues)
+
+	await ScraperService.enqueueStudyPlansScrape(result.data)
 
 	return res.sendStatus(202)
 }

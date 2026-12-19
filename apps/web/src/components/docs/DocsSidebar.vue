@@ -1,9 +1,9 @@
 <script setup lang="ts">
+import { DialogClose, DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle, DialogTrigger } from 'reka-ui'
 import { ref } from 'vue'
-import { RouterLink } from 'vue-router'
+import DocsNavList from '@web/components/docs/DocsNavList.vue'
 import type { NavItem, NavSection } from '@web/composables/useDocsNav'
-import IconChevronDown from '~icons/lucide/chevron-down'
-import IconMenu from '~icons/lucide/menu'
+import IconList from '~icons/lucide/list'
 import IconX from '~icons/lucide/x'
 
 defineProps<{
@@ -11,140 +11,33 @@ defineProps<{
 	sections: NavSection[]
 }>()
 
-const mobileOpen = ref(false)
-const collapsed = ref<Record<string, boolean>>({})
-
-function toggleSection(label: string) {
-	collapsed.value[label] = !collapsed.value[label]
-}
+const open = ref(false)
 </script>
 
 <template>
-	<!-- Mobile toggle -->
-	<button
-		type="button"
-		class="fixed right-4 bottom-4 z-50 flex h-11 w-11 items-center justify-center rounded-full bg-(--insis-blue) text-white shadow-lg lg:hidden"
-		:aria-label="mobileOpen ? 'Close navigation' : 'Open navigation'"
-		@click="mobileOpen = !mobileOpen"
-	>
-		<IconX v-if="mobileOpen" class="h-5 w-5" />
-		<IconMenu v-else class="h-5 w-5" />
-	</button>
+	<div class="lg:w-56 lg:shrink-0">
+		<DialogRoot v-model:open="open">
+			<DialogTrigger class="insis-btn insis-btn-secondary lg:hidden">
+				<IconList class="h-4 w-4" aria-hidden="true" />
+				{{ $t('guide.contents') }}
+			</DialogTrigger>
+			<DialogPortal>
+				<DialogOverlay class="fixed inset-0 z-40 bg-black/40 lg:hidden" />
+				<DialogContent
+					class="fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] overflow-y-auto bg-(--insis-surface) p-4 shadow-xl focus:outline-none lg:hidden"
+					:aria-describedby="undefined"
+				>
+					<div class="mb-3 flex items-center justify-between">
+						<DialogTitle class="px-2 text-base font-semibold text-(--insis-text)">{{ $t('guide.contents') }}</DialogTitle>
+						<DialogClose class="insis-icon-btn" :aria-label="$t('common.close')"><IconX class="h-5 w-5" aria-hidden="true" /></DialogClose>
+					</div>
+					<DocsNavList :top-level="topLevel" :sections="sections" @navigate="open = false" />
+				</DialogContent>
+			</DialogPortal>
+		</DialogRoot>
 
-	<!-- Backdrop -->
-	<Transition
-		enter-active-class="transition-opacity duration-200"
-		enter-from-class="opacity-0"
-		leave-active-class="transition-opacity duration-200"
-		leave-to-class="opacity-0"
-	>
-		<div v-if="mobileOpen" class="fixed inset-0 z-40 bg-black/40 lg:hidden" @click="mobileOpen = false" />
-	</Transition>
-
-	<!-- Sidebar panel -->
-	<Transition
-		enter-active-class="transition-transform duration-200 ease-out"
-		enter-from-class="-translate-x-full"
-		enter-to-class="translate-x-0"
-		leave-active-class="transition-transform duration-200 ease-in"
-		leave-from-class="translate-x-0"
-		leave-to-class="-translate-x-full"
-	>
-		<nav
-			v-show="mobileOpen"
-			class="fixed inset-y-0 left-0 z-40 w-64 overflow-y-auto bg-(--insis-surface) p-5 shadow-xl lg:hidden"
-			aria-label="Documentation navigation"
-		>
-			<ul class="space-y-0.5">
-				<li v-for="item in topLevel" :key="item.path">
-					<RouterLink
-						:to="item.path"
-						:class="[
-							'block rounded px-2 py-1.5 text-sm transition-colors',
-							item.active
-								? 'bg-(--insis-blue-subtle) font-medium text-(--insis-blue)'
-								: 'text-(--insis-text-2) hover:bg-(--insis-surface-2) hover:text-(--insis-text)'
-						]"
-						@click="mobileOpen = false"
-					>
-						{{ item.title }}
-					</RouterLink>
-				</li>
-
-				<li v-for="section in sections" :key="section.label" class="pt-3">
-					<button
-						type="button"
-						class="flex w-full items-center justify-between px-2 py-1 text-xs font-semibold tracking-wider text-(--insis-gray-500) uppercase"
-						@click="toggleSection(section.label)"
-					>
-						{{ section.label }}
-						<IconChevronDown :class="['h-3.5 w-3.5 transition-transform', collapsed[section.label] && 'rotate-180']" />
-					</button>
-					<ul v-if="!collapsed[section.label]" class="mt-0.5 space-y-0.5">
-						<li v-for="item in section.items" :key="item.path">
-							<RouterLink
-								:to="item.path"
-								:class="[
-									'block rounded px-2 py-1.5 pl-4 text-sm transition-colors',
-									item.active
-										? 'bg-(--insis-blue-subtle) font-medium text-(--insis-blue)'
-										: 'text-(--insis-text-2) hover:bg-(--insis-surface-2) hover:text-(--insis-text)'
-								]"
-								@click="mobileOpen = false"
-							>
-								{{ item.title }}
-							</RouterLink>
-						</li>
-					</ul>
-				</li>
-			</ul>
+		<nav class="sticky top-8 hidden max-h-[calc(100vh-4rem)] overflow-y-auto lg:block" :aria-label="$t('guide.contents')">
+			<DocsNavList :top-level="topLevel" :sections="sections" />
 		</nav>
-	</Transition>
-
-	<!-- Desktop sidebar (always visible) -->
-	<nav class="hidden w-56 shrink-0 lg:block" aria-label="Documentation navigation">
-		<div class="sticky top-8 max-h-[calc(100vh-4rem)] overflow-y-auto">
-			<ul class="space-y-0.5">
-				<li v-for="item in topLevel" :key="item.path">
-					<RouterLink
-						:to="item.path"
-						:class="[
-							'block rounded px-2 py-1.5 text-sm transition-colors',
-							item.active
-								? 'bg-(--insis-blue-subtle) font-medium text-(--insis-blue)'
-								: 'text-(--insis-text-2) hover:bg-(--insis-surface-2) hover:text-(--insis-text)'
-						]"
-					>
-						{{ item.title }}
-					</RouterLink>
-				</li>
-
-				<li v-for="section in sections" :key="section.label" class="pt-3">
-					<button
-						type="button"
-						class="flex w-full items-center justify-between px-2 py-1 text-xs font-semibold tracking-wider text-(--insis-gray-500) uppercase"
-						@click="toggleSection(section.label)"
-					>
-						{{ section.label }}
-						<IconChevronDown :class="['h-3.5 w-3.5 transition-transform', collapsed[section.label] && 'rotate-180']" />
-					</button>
-					<ul v-if="!collapsed[section.label]" class="mt-0.5 space-y-0.5">
-						<li v-for="item in section.items" :key="item.path">
-							<RouterLink
-								:to="item.path"
-								:class="[
-									'block rounded px-2 py-1.5 pl-4 text-sm transition-colors',
-									item.active
-										? 'bg-(--insis-blue-subtle) font-medium text-(--insis-blue)'
-										: 'text-(--insis-text-2) hover:bg-(--insis-surface-2) hover:text-(--insis-text)'
-								]"
-							>
-								{{ item.title }}
-							</RouterLink>
-						</li>
-					</ul>
-				</li>
-			</ul>
-		</div>
-	</nav>
+	</div>
 </template>

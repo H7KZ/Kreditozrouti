@@ -27,17 +27,7 @@ RUN pnpm turbo run build --filter=@kreditozrouti/scraper
 RUN pnpm --filter=@kreditozrouti/scraper --prod deploy --legacy /app/deploy
 
 FROM node:24.24.0-alpine3.25@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS runner
-# Alpine system Chromium - avoids downloading a second browser binary at build time
-# and works on musl/Alpine without glibc compatibility shims
-RUN apk add --no-cache \
-    chromium \
-    nss \
-    freetype \
-    harfbuzz \
-    ca-certificates \
-    ttf-freefont && \
-    addgroup -S scraper && \
-    adduser -S scraper -G scraper
+RUN addgroup -S scraper && adduser -S scraper -G scraper
 WORKDIR /app
 COPY --from=builder --chown=scraper:scraper /app/deploy .
 # The running build, reported as app_build_info{version,commit}. Last, so it never busts a cached layer.

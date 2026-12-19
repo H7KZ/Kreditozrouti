@@ -1,7 +1,7 @@
 import type { CourseDTO, CourseWithRelationsDTO, Day } from '@kreditozrouti/types'
 import { i18n } from '@web/index.ts'
-import { CourseUnitType, SelectedCourseUnit } from '@web/types'
-import { getCategoryBadgeClass, getSlotType, getUnitTypeColorClass } from '@web/utils/course'
+import { CourseUnitType, Period, SelectedCourseUnit } from '@web/types'
+import { getCategoryBadgeClass, getCoursePeriod, getSlotType, getUnitTypeColorClass } from '@web/utils/course'
 
 /**
  * Course labels composable.
@@ -38,6 +38,16 @@ export function useCourseLabels() {
 
 	function getSemesterLabel(value: string): string {
 		return getLabel('semesters', value)
+	}
+
+	function getCoursePeriodLabel(course: Pick<CourseWithRelationsDTO, 'year' | 'semester'>): string {
+		const period = getCoursePeriod(course)
+		return period ? `${period.semester} ${period.year}/${period.year + 1}` : ''
+	}
+
+	/** Semester with its academic year, the way InSIS writes it: "Letní semestr 2026/2027". */
+	function getPeriodLabel({ year, semester }: Period): string {
+		return `${getSemesterLabel(semester)} ${year}/${year + 1}`
 	}
 
 	/**
@@ -179,6 +189,8 @@ export function useCourseLabels() {
 
 		// Course attributes
 		getSemesterLabel,
+		getPeriodLabel,
+		getCoursePeriodLabel,
 		getCompletionLabel,
 		getFacultyLabel,
 		getLanguageLabel,

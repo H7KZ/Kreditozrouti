@@ -5,8 +5,7 @@ export default defineConfig({
 	test: { globals: true, environment: 'node', include: ['src/Tests/**/*.test.ts'] },
 	resolve: {
 		alias: {
-			'@api': path.resolve(__dirname, './src'),
-			'@shared': path.resolve(__dirname, '../../shared')
+			'@api': path.resolve(__dirname, './src')
 		}
 	}
 })

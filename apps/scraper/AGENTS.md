@@ -41,7 +41,8 @@ apps/scraper/src/
 
 **Global InSIS rate limit** ([details](../../docs/scraper/QUEUE.md#insis-rate-limit)): every outbound InSIS request,
 retries included, awaits `acquireInSISRequestSlot()` (`Services/InSISRateLimitService.ts`), one Redis token bucket
-shared by all replicas. It fails closed. Never add a `SCRAPER_CONCURRENCY` env var or any other concurrency knob: the
+shared by all replicas. It fails closed. A 429, or a 503 with `Retry-After`, pauses all replicas through Redis; jobs turn `retryAfter` into
+`InSISRateLimitError`. Bulk requests carry a priority so manual refreshes run first. Never add a `SCRAPER_CONCURRENCY` env var or any other concurrency knob: the
 fan-out layers multiply, so only this global limit bounds the total
 ([ADR 0002](../../docs/adr/0002-global-insis-rate-limit-not-a-concurrency-knob.md)). The `*_CONCURRENCY` constants in
 `Jobs/` are throughput tuning, not safety limits.

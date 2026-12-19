@@ -20,6 +20,7 @@ export const useCoursesStore = defineStore('courses', () => {
 	const facets = ref<CoursesResponseDTO['facets']>({
 		faculties: [],
 		days: [],
+		campuses: [],
 		lecturers: [],
 		languages: [],
 		levels: [],
@@ -42,8 +43,11 @@ export const useCoursesStore = defineStore('courses', () => {
 	const hasNextPage = computed(() => currentPage.value < totalPages.value)
 	const hasPrevPage = computed(() => currentPage.value > 1)
 
+	let latestRequest = 0
+
 	async function fetchCourses(silent = false) {
 		const filtersStore = useFiltersStore()
+		const request = ++latestRequest
 		if (!silent) loading.value = true
 		error.value = null
 
@@ -61,6 +65,7 @@ export const useCoursesStore = defineStore('courses', () => {
 				faculty_ids: f.faculty_ids?.length ? f.faculty_ids : undefined,
 				levels: f.levels?.length ? f.levels : undefined,
 				languages: f.languages?.length ? f.languages : undefined,
+				campuses: f.campuses?.length ? f.campuses : undefined,
 				include_times: f.include_times?.length ? f.include_times : undefined,
 				exclude_times: mergedExclude.length ? mergedExclude : undefined,
 				lecturers: f.lecturers?.length ? f.lecturers : undefined,
@@ -75,6 +80,8 @@ export const useCoursesStore = defineStore('courses', () => {
 			}
 
 			const data = await fetchCoursesFromService(payload)
+			// A newer filter change is already on its way; this answer would put the list out of step with the filters.
+			if (request !== latestRequest) return
 			courses.value = data.data
 			facets.value = data.facets
 			pagination.value = data.meta
@@ -86,11 +93,12 @@ export const useCoursesStore = defineStore('courses', () => {
 				announcer.announce(t('common.announcements.coursesFound', { count: data.meta.total }))
 			}
 		} catch (e) {
+			if (request !== latestRequest) return
 			error.value = t('stores.wizardData.errors.loadCourses')
 			console.error('Courses: Failed to fetch', e)
 			announcer.announce(t('common.announcements.loadingError'), 'assertive')
 		} finally {
-			if (!silent) loading.value = false
+			if (request === latestRequest) loading.value = false
 		}
 	}
 
@@ -160,6 +168,7 @@ export const useCoursesStore = defineStore('courses', () => {
 		const wizardStore = useWizardStore()
 		const filtersStore = useFiltersStore()
 		filtersStore.resetFilters(wizardStore.studyPlanIds, wizardStore.completedCourseIdents)
+		fetchCourses()
 	}
 
 	function resetAll() {

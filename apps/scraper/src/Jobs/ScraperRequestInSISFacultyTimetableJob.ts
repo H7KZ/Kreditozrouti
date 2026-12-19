@@ -18,7 +18,7 @@ export default async function ScraperRequestInSISFacultyTimetableJob(
 	const result = await client.get<string>(url)
 
 	if (!result.success) {
-		if (result.status === 429) throw new InSISRateLimitError(result.retryAfter ?? 60)
+		if (result.retryAfter !== undefined) throw new InSISRateLimitError(result.retryAfter)
 		throw new InSISNetworkError(`Timetable page of faculty ${data.f_id} could not be fetched (HTTP ${result.status ?? 'none'})`)
 	}
 

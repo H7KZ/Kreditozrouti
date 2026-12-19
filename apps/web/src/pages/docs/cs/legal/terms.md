@@ -1,6 +1,6 @@
 ---
 title: Podmínky použití
-section: Právní
+section: Právní informace
 order: 2
 ---
 

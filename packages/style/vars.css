@@ -3,6 +3,8 @@
 
 /* LIGHT MODE */
 :root {
+	color-scheme: light;
+
 	/* DESIGN SYSTEM TOKENS */
 
 	/* Brand Blues */
@@ -27,7 +29,7 @@
 	/* Text */
 	--insis-text: #0e1520;
 	--insis-text-2: #3c4a5c;
-	--insis-text-3: #7e8fa4;
+	--insis-text-3: #5d6c80;
 	--insis-text-inv: #ffffff;
 
 	/* Links */
@@ -48,7 +50,7 @@
 	--insis-warning-border: #f6c343;
 
 	/* Danger / Red */
-	--insis-danger: #c0392b;
+	--insis-danger: #b93226;
 	--insis-danger-light: #fee2e2;
 	--insis-danger-bg: #fee2e2;
 	--insis-danger-border: #f7a8a8;
@@ -57,18 +59,6 @@
 	--insis-info: #1654e8;
 	--insis-info-light: #dce9ff;
 	--insis-info-bg: #eef4ff;
-
-	/* Gray Scale */
-	--insis-gray-50: #f9fafb;
-	--insis-gray-100: #f4f5f8;
-	--insis-gray-200: #eef1f5;
-	--insis-gray-300: #e2e6ec;
-	--insis-gray-400: #ccd2dc;
-	--insis-gray-500: #7e8fa4;
-	--insis-gray-600: #3c4a5c;
-	--insis-gray-700: #2a3444;
-	--insis-gray-800: #1a2333;
-	--insis-gray-900: #0e1520;
 
 	/* Table */
 	--insis-header-bg: #f9fafb;
@@ -125,13 +115,16 @@
 
 /* DARK MODE - True Monochromatic Minimalism */
 html.dark {
-	/* Brand Blues */
-	--insis-blue: #4075ea;
-	--insis-blue-dark: #3669df;
-	--insis-blue-hover: #2359ca;
+	/* Native controls, scrollbars and date pickers follow the theme too. */
+	color-scheme: dark;
+
+	/* Brand Blues: `blue` fills buttons under white text, `link` is the blue for text. */
+	--insis-blue: #3567db;
+	--insis-blue-dark: #2b58c0;
+	--insis-blue-hover: #244ca8;
 	--insis-blue-lighter: #93b4f8;
-	--insis-blue-light: #1e1e1e;
-	--insis-blue-subtle: #242424;
+	--insis-blue-light: #22355e;
+	--insis-blue-subtle: #1c2a47;
 
 	/* Backgrounds - Charcoal & Dark Gray */
 	--insis-bg: #121212;
@@ -146,57 +139,45 @@ html.dark {
 
 	/* Text */
 	--insis-text: #e0e0e0;
-	--insis-text-2: #b0b0b0;
-	--insis-text-3: #888888;
+	--insis-text-2: #b8b8b8;
+	--insis-text-3: #9c9c9c;
 	--insis-text-inv: #121212;
 
 	/* Links */
-	--insis-link: #5b8ef5;
-	--insis-link-hover: #3f72e8;
+	--insis-link: #7ba4f8;
+	--insis-link-hover: #a3c0fb;
 	--insis-link-visited: #b388ff;
 
 	/* Success */
 	--insis-success: #34d399;
-	--insis-success-light: #052e16;
+	--insis-success-light: #0b2a1c;
 	--insis-success-border: #166534;
 
 	/* Warning */
 	--insis-warning: #fb923c;
-	--insis-warning-light: #1c0a00;
-	--insis-warning-bg: #1c0a00;
+	--insis-warning-light: #2b1a08;
+	--insis-warning-bg: #2b1a08;
 	--insis-warning-dark: #fb923c;
 	--insis-warning-border: #78350f;
 
 	/* Danger */
 	--insis-danger: #f87171;
-	--insis-danger-light: #1f0505;
-	--insis-danger-bg: #1f0505;
+	--insis-danger-light: #2d1414;
+	--insis-danger-bg: #2d1414;
 	--insis-danger-border: #7f1d1d;
 
 	/* Info */
-	--insis-info: #5b8ef5;
-	--insis-info-light: #1e1e1e;
-	--insis-info-bg: #1e1e1e;
-
-	/* Gray Scale - Mapped to Neutral Dark Mode */
-	--insis-gray-50: #1a1a1a;
-	--insis-gray-100: #1e1e1e;
-	--insis-gray-200: #242424;
-	--insis-gray-300: #2c2c2c;
-	--insis-gray-400: #333333;
-	--insis-gray-500: #444444;
-	--insis-gray-600: #888888;
-	--insis-gray-700: #b0b0b0;
-	--insis-gray-800: #d4d4d4;
-	--insis-gray-900: #e0e0e0;
+	--insis-info: #7ba4f8;
+	--insis-info-light: #22355e;
+	--insis-info-bg: #1c2a47;
 
 	/* Table */
 	--insis-header-bg: #1e1e1e;
 	--insis-header-border: #333333;
 	--insis-row-hover: #242424;
 	--insis-row-alt: transparent;
-	--insis-row-highlight: #1c0a00;
-	--insis-row-error: #1f0505;
+	--insis-row-highlight: #2b1a08;
+	--insis-row-error: #2d1414;
 
 	/* Panel */
 	--insis-panel-bg: #1e1e1e;
@@ -210,6 +191,10 @@ html.dark {
 	--insis-block-exam: #e879f9;
 	--insis-block-selected: #4ade80;
 	--insis-block-conflict: #f87171;
+
+	/* Course types */
+	--insis-course-compulsory: #4a4ad0;
+	--insis-course-optional: #15803d;
 
 	/* Shadows */
 	--insis-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);

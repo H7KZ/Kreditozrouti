@@ -4,6 +4,11 @@ import { redis } from '@api/clients'
 const FACET_CACHE_TTL = 300
 const FACET_CACHE_PREFIX = 'studyplan:facets:'
 
+/** A sorted copy: the caller still uses the filter it passed. */
+function sorted<T>(values: readonly T[] | undefined): T[] | undefined {
+	return values && [...values].sort()
+}
+
 export class StudyPlanCacheService {
 	/**
 	 * Builds a stable Redis cache key from the given filters by sorting all array values
@@ -14,14 +19,14 @@ export class StudyPlanCacheService {
 	 */
 	public static buildFacetCacheKey(filters: StudyPlansFilter): string {
 		const relevantFilters = {
-			faculty_ids: filters.faculty_ids?.sort(),
-			semesters: filters.semesters?.sort(),
-			years: filters.years?.sort(),
-			levels: filters.levels?.sort(),
-			mode_of_studies: filters.mode_of_studies?.sort(),
-			study_lengths: filters.study_lengths?.sort(),
-			has_course_ids: filters.has_course_ids?.sort(),
-			has_course_idents: filters.has_course_idents?.sort()
+			faculty_ids: sorted(filters.faculty_ids),
+			semesters: sorted(filters.semesters),
+			years: sorted(filters.years),
+			levels: sorted(filters.levels),
+			mode_of_studies: sorted(filters.mode_of_studies),
+			study_lengths: sorted(filters.study_lengths),
+			has_course_ids: sorted(filters.has_course_ids),
+			has_course_idents: sorted(filters.has_course_idents)
 		}
 
 		const hash = Buffer.from(JSON.stringify(relevantFilters)).toString('base64')

@@ -1,68 +1,67 @@
 import { Request, Response } from 'express'
-import { createRedisSubscriber } from '@api/clients'
+import * as z from 'zod'
+import { Errors } from '@api/Errors'
+import { logger } from '@api/logger'
+import { onceCourseUpdated } from '@api/Services/CourseUpdatesService'
 import ScraperService from '@api/Services/ScraperService'
 import { closeSSE, initSSE, sendSSEEvent, startSSEHeartbeat } from '@api/Utils/Sse'
 
 const SSE_TIMEOUT_MS = 5 * 60 * 1000 // 5 minutes
 
-export class CourseScraperController {
-	static async trigger(req: Request, res: Response): Promise<void> {
-		const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id
-		const courseId = parseInt(rawId, 10)
+const ParamsSchema = z.object({ id: z.coerce.number().int().positive() })
 
-		if (isNaN(courseId)) {
-			res.status(400).json({ type: 'INVALID_PARAM', message: 'Course ID must be a valid integer.' })
-			return
-		}
+function parseCourseId(req: Request): number {
+	const result = ParamsSchema.safeParse(req.params)
+	if (!result.success) throw Errors.validation(result.error.issues)
+	return result.data.id
+}
 
-		const jobId = await ScraperService.enqueueCourseScrapeById(courseId)
+export const CourseScraperController = {
+	async trigger(req: Request, res: Response): Promise<void> {
+		const jobId = await ScraperService.enqueueCourseScrapeById(parseCourseId(req))
 		res.status(202).json({ jobId })
-	}
+	},
 
-	static async status(req: Request, res: Response): Promise<void> {
-		const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id
-		const courseId = parseInt(rawId, 10)
-
-		if (isNaN(courseId)) {
-			res.status(400).json({ type: 'INVALID_PARAM', message: 'Course ID must be a valid integer.' })
-			return
-		}
+	/** Streams `progress`, then one `complete` or `error`, and closes. */
+	async status(req: Request, res: Response): Promise<void> {
+		const courseId = parseCourseId(req)
 
 		initSSE(res)
 
+		let stopListening: (() => void) | undefined
+		let finished = false
 		const heartbeat = startSSEHeartbeat(res)
-		const sub = createRedisSubscriber()
-		const channel = `course:updated:${courseId}`
+		const timeout = setTimeout(() => finish('error', { type: 'TIMEOUT', message: 'Scrape did not complete within the allowed time.' }), SSE_TIMEOUT_MS)
 
 		function cleanup() {
+			finished = true
 			clearInterval(heartbeat)
-			sub.disconnect()
+			clearTimeout(timeout)
+			stopListening?.()
 		}
 
-		const timeout = setTimeout(() => {
-			sendSSEEvent(res, 'error', { type: 'TIMEOUT', message: 'Scrape did not complete within the allowed time.' })
+		function finish(event: 'complete' | 'error', data: unknown) {
+			if (finished) return
+			sendSSEEvent(res, event, data)
 			cleanup()
 			closeSSE(res)
-		}, SSE_TIMEOUT_MS)
+		}
 
-		await sub.subscribe(channel)
+		req.on('close', cleanup)
 
-		sub.on('message', (_ch: string, msg: string) => {
-			try {
-				sendSSEEvent(res, 'complete', JSON.parse(msg))
-			} catch {
-				sendSSEEvent(res, 'complete', { raw: msg })
-			}
-			clearTimeout(timeout)
-			cleanup()
-			closeSSE(res)
-		})
+		try {
+			stopListening = await onceCourseUpdated(courseId, update => {
+				if (update.status === 'failed') finish('error', { type: 'SCRAPE_FAILED', message: 'InSIS could not be read.' })
+				else finish('complete', update)
+			})
+		} catch (error) {
+			logger.error({ err: error, course_id: courseId }, 'scrape_status.subscribe_failed')
+			finish('error', { type: 'INTERNAL', message: 'The refresh cannot be followed.' })
+			return
+		}
 
-		sendSSEEvent(res, 'progress', { status: 'waiting' })
-
-		req.on('close', () => {
-			clearTimeout(timeout)
-			cleanup()
-		})
+		// The visitor may have left, or the refresh finished, while Redis was answering.
+		if (finished) stopListening()
+		else sendSSEEvent(res, 'progress', { status: 'waiting' })
 	}
 }

@@ -18,6 +18,7 @@ const { getLabel } = useCourseLabels()
 
 interface Props {
 	label: string
+	hint?: string
 	facets: FacetItem[]
 	translations?: string
 	selected: string[]
@@ -103,18 +104,20 @@ const isFiltering = computed(() => props.selected.length > 0)
 					{{ selectedCount }}
 				</span>
 			</span>
-			<IconChevronDown :class="['h-4 w-4 text-(--insis-gray-500) transition-transform', { 'rotate-180': !isCollapsed }]" aria-hidden="true" />
+			<IconChevronDown :class="['h-4 w-4 text-(--insis-text-3) transition-transform', { 'rotate-180': !isCollapsed }]" aria-hidden="true" />
 		</button>
 
 		<!-- Collapsible content -->
 		<div v-show="!isCollapsed" class="mt-2 space-y-3">
-			<button v-if="isFiltering" type="button" class="cursor-pointer text-xs text-(--insis-blue) hover:underline" @click="clearFilter">
+			<p v-if="hint" class="text-xs text-(--insis-text-3)">{{ hint }}</p>
+
+			<button v-if="isFiltering" type="button" class="cursor-pointer text-xs text-(--insis-link) hover:underline" @click="clearFilter">
 				{{ $t('common.clearFilter') }}
 			</button>
 
 			<!-- Search input (if searchable) -->
 			<div v-if="searchable" class="relative mb-2">
-				<IconSearch class="pointer-events-none absolute top-1/2 left-2 h-3 w-3 -translate-y-1/2 text-(--insis-gray-500)" aria-hidden="true" />
+				<IconSearch class="pointer-events-none absolute top-1/2 left-2 h-3 w-3 -translate-y-1/2 text-(--insis-text-3)" aria-hidden="true" />
 				<input
 					v-model="searchQuery"
 					type="text"
@@ -125,7 +128,7 @@ const isFiltering = computed(() => props.selected.length > 0)
 			</div>
 
 			<!-- Empty state -->
-			<div v-if="filteredFacets.length === 0" class="text-sm text-(--insis-gray-500)">
+			<div v-if="filteredFacets.length === 0" class="text-sm text-(--insis-text-3)">
 				<span v-if="searchQuery">{{ $t('common.noResults') }}</span>
 				<span v-else>{{ $t('common.noOptions') }}</span>
 			</div>
@@ -143,7 +146,7 @@ const isFiltering = computed(() => props.selected.length > 0)
 					<span class="flex-1 truncate text-sm">
 						{{ getDisplayLabel(facet) }}
 					</span>
-					<span :class="['text-xs', facet.count === 0 ? 'text-(--insis-gray-400) italic' : 'text-(--insis-gray-500)']" aria-hidden="true">
+					<span :class="['text-xs', facet.count === 0 ? 'text-(--insis-text-3) italic' : 'text-(--insis-text-3)']" aria-hidden="true">
 						({{ facet.count }})
 					</span>
 				</label>

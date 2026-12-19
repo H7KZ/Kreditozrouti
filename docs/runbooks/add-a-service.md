@@ -6,12 +6,12 @@ Traefik discovering services by Docker labels on the external `public-network`. 
 
 ## What exists
 
-| Service | Runtime                   | Internal port | Health                           | Image source              |
-| ------- | ------------------------- | ------------- | -------------------------------- | ------------------------- |
-| API     | Node, non-root            | 80            | `GET /health`                    | `apps/api/Dockerfile`     |
-| Web     | nginx                     | 80            | BusyBox `wget` on `127.0.0.1:80` | `apps/web/Dockerfile`     |
-| Scraper | Node worker with Chromium | 9101 metrics  | Container and scrape checks      | `apps/scraper/Dockerfile` |
-| MCP     | Node, non-root            | 3000          | `GET /health`                    | `apps/mcp/Dockerfile`     |
+| Service | Runtime        | Internal port | Health                           | Image source              |
+| ------- | -------------- | ------------- | -------------------------------- | ------------------------- |
+| API     | Node, non-root | 80            | `GET /health`                    | `apps/api/Dockerfile`     |
+| Web     | nginx          | 80            | BusyBox `wget` on `127.0.0.1:80` | `apps/web/Dockerfile`     |
+| Scraper | Node worker    | 9101 metrics  | Container and scrape checks      | `apps/scraper/Dockerfile` |
+| MCP     | Node, non-root | 3000          | `GET /health`                    | `apps/mcp/Dockerfile`     |
 
 Dockerfiles are multi-stage: prune the Turbo workspace, install with the frozen pnpm lockfile, build, copy the output into
 a runner image. The API runs database migrations at startup. The scraper serves `/metrics` only inside the observability

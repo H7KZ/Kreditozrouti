@@ -12,7 +12,7 @@ interface IpRateLimitPolicy {
 	/** Window in seconds. */
 	duration: number
 	message: string
-	/** Extra numeric code some clients already match on. */
+	/** Extra code some clients match on. */
 	code?: string
 }
 
@@ -63,6 +63,23 @@ export const studologRateLimit = ipRateLimit({
 	points: 30,
 	duration: 60,
 	message: 'Too many rating requests. Please wait.'
+})
+
+/** An open stream costs a connection for up to five minutes. Triggers are limited more tightly, so a visitor never gets here. */
+export const scrapeStatusRateLimit = ipRateLimit({
+	keyPrefix: 'scrape-status:ip',
+	points: 30,
+	duration: 600,
+	message: 'Too many status requests. Please wait.'
+})
+
+/** Students on the university network share addresses, so the window is short; the daily budget bounds the total. */
+export const bugReportRateLimit = ipRateLimit({
+	keyPrefix: 'bug-report:ip',
+	points: 5,
+	duration: 600,
+	code: 'rate-limited',
+	message: 'Too many bug reports. Please wait.'
 })
 
 const scrapeMessage = 'Too many scrape requests. Please wait before trying again.'

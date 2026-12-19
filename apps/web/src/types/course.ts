@@ -5,6 +5,7 @@ import type {
 	CourseUnitType,
 	CourseWithRelationsDTO,
 	Day,
+	InSISSemester,
 	PaginationMeta,
 	TimeSelection
 } from '@kreditozrouti/types'
@@ -25,6 +26,12 @@ export interface CoursesState {
 
 export type CourseUnitWithSlots = CourseUnitDTO
 
+/** A semester. `year` is the first calendar year of its academic year, so LS 2026 is the summer of 2027. */
+export interface Period {
+	year: number
+	semester: InSISSemester
+}
+
 export interface SelectedCourseUnit {
 	courseId: number
 	courseIdent: string
@@ -42,6 +49,8 @@ export interface SelectedCourseUnit {
 	lecturer?: string
 	ects?: number
 	snapshotAvailableTypes?: CourseUnitType[]
+	/** Semester of the course. Missing on timetables saved before it was recorded and on ones opened from a share link. */
+	period?: Period
 }
 
 export interface UnitGroup {
@@ -64,11 +73,6 @@ export interface CourseStatus {
 }
 
 export type CourseStatusType = 'selected' | 'conflict' | 'campus-conflict' | 'incomplete'
-
-export interface CourseStatusFilterState {
-	selectedStatuses: CourseStatusType[]
-	selectedCourseIdents: string[]
-}
 
 export type ConflictType = 'hard' | 'campus'
 

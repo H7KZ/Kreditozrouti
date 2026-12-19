@@ -1,4 +1,4 @@
-import type { CourseUnitType, Day, InSISSemester, InSISStudyPlanCourseCategory, InSISStudyPlanCourseGroup, TimeSelection } from './domain.js'
+import type { CourseUnitType, Day, InSISSemester, InSISStudyPlanCourseCategory, InSISStudyPlanCourseGroup, KnownCampus, TimeSelection } from './domain.js'
 
 // Filters
 
@@ -16,6 +16,8 @@ export interface CoursesFilter {
 	include_times?: TimeSelection[]
 	exclude_times?: TimeSelection[]
 	lecturers?: string[]
+	/** Courses with at least one slot on any of these campuses. Combined with `include_times`, the same slot must match both. */
+	campuses?: KnownCampus[]
 	study_plan_ids?: number[]
 	groups?: InSISStudyPlanCourseGroup[]
 	categories?: InSISStudyPlanCourseCategory[]
@@ -213,6 +215,7 @@ export interface CoursesResponseDTO {
 	facets: {
 		faculties: FacetItem[]
 		days: FacetItem[]
+		campuses: FacetItem[]
 		lecturers: FacetItem[]
 		languages: FacetItem[]
 		levels: FacetItem[]
@@ -427,6 +430,25 @@ export interface StudologStatsDTO {
 export interface StudologStatsResponseDTO {
 	stats: StudologStatsDTO | null
 }
+
+/** Longest free text a bug report accepts. */
+export const BUG_REPORT_MAX_LENGTH = 1000
+
+/** Body of `POST /bug-report`. */
+export interface BugReportRequest {
+	message: string
+	/** Page the visitor was on, with share ids and the query already removed; the API removes them again. */
+	path: string
+}
+
+/**
+ * Why a bug report was not delivered: it was empty, too long or malformed, this visitor sent too many, the shared daily
+ * budget is used up, the feature is not configured, or Discord did not take the message.
+ */
+export type BugReportErrorCode = 'invalid' | 'rate-limited' | 'daily-budget' | 'disabled' | 'delivery-failed'
+
+/** Response of `POST /bug-report`. */
+export type BugReportResponse = { ok: true } | { ok: false; code: BugReportErrorCode }
 
 /** Response of `GET /admin/stats`, combining scraper queue, database and error metrics. */
 export interface AdminStatsResponse {

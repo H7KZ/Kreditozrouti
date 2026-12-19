@@ -11,6 +11,11 @@ import scraper from '@scraper/bullmq'
 import { runWithConcurrency } from '@scraper/Utils/ConcurrencyUtils'
 
 /**
+ * BullMQ takes jobs without a priority first, so a visitor's refresh does not wait behind thousands of pages.
+ */
+const BULK_PRIORITY = 10
+
+/**
  * Centralized queue operations for InSIS scraper jobs.
  * Provides type-safe wrappers around BullMQ operations.
  */
@@ -61,6 +66,7 @@ export class QueueService {
 					url
 				},
 				opts: {
+					priority: BULK_PRIORITY,
 					deduplication: {
 						id: courseId !== null ? `InSIS:Course:${courseId}` : `InSIS:Course:url:${url}`,
 						ttl: 5 * 60 * 1000
@@ -79,7 +85,9 @@ export class QueueService {
 					url
 				},
 				{
-					deduplication: { id: `InSIS:StudyPlan:${extractIdFn(url)}`, ttl: 60 * 60 * 1000 }
+					priority: BULK_PRIORITY,
+					// Plans without an id in the URL must not share one key, or only the first would be scraped.
+					deduplication: { id: `InSIS:StudyPlan:${extractIdFn(url) ?? url}`, ttl: 60 * 60 * 1000 }
 				}
 			)
 		)

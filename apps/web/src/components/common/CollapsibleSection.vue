@@ -35,7 +35,7 @@ function toggle() {
 				{{ badge }}
 			</span>
 		</span>
-		<IconChevronDown :class="['h-4 w-4 text-(--insis-gray-500) transition-transform', { 'rotate-180': isOpen }]" aria-hidden="true" />
+		<IconChevronDown :class="['h-4 w-4 text-(--insis-text-3) transition-transform', { 'rotate-180': isOpen }]" aria-hidden="true" />
 	</button>
 	<div v-show="isOpen" :id="contentId" class="mt-2">
 		<slot />

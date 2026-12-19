@@ -60,7 +60,6 @@ allowBuilds:
     vue-demi: true
 
 minimumReleaseAgeExclude:
-    - bullmq@5.80.2 || 5.80.9
     - eslint@10.7.0
     - '@unhead/bundler@3.2.1'
     - '@unhead/vue@3.2.1'

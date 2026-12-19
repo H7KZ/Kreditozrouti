@@ -1,56 +1,19 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue'
-import { AlertButton } from '@web/types'
+import type { Alert, AlertButton } from '@web/types'
+import { computed } from 'vue'
 import IconAlertTriangle from '~icons/lucide/alert-triangle'
 import IconCheckCircle from '~icons/lucide/check-circle'
 import IconInfo from '~icons/lucide/info'
 import IconX from '~icons/lucide/x'
 import IconXCircle from '~icons/lucide/x-circle'
 
-interface Props {
-	customId?: string
-	type?: 'info' | 'success' | 'warning' | 'error'
-	title?: string
-	description?: string
-	buttons?: AlertButton[]
-	timeout?: number
-	index: number
-}
+const props = defineProps<Omit<Alert, 'id' | 'timeout'>>()
 
-const props = withDefaults(defineProps<AlertProps>(), {
-	type: 'info'
-})
-
-interface Emits {
-	(e: 'close', index: number): void
-}
-
-const emit = defineEmits<Emits>()
-
-onMounted(() => {
-	if (props.timeout && props.timeout > 0) {
-		// Schedule auto-dismiss after specified timeout
-		timeoutRef.value = setTimeout(() => {
-			emit('close', props.index)
-		}, props.timeout)
-	}
-})
-
-onUnmounted(() => {
-	if (timeoutRef.value) {
-		clearTimeout(timeoutRef.value)
-	}
-})
-
-const timeoutRef = ref<ReturnType<typeof setTimeout> | null>(null)
-
-function handleClose() {
-	emit('close', props.index)
-}
+const emit = defineEmits<{ close: [] }>()
 
 function handleButtonClick(button: AlertButton) {
 	button.action()
-	emit('close', props.index)
+	emit('close')
 }
 
 const alertStyles = {
@@ -67,7 +30,7 @@ const alertStyles = {
 	warning: {
 		panel: 'insis-panel-warning',
 		icon: 'text-(--insis-warning)',
-		title: 'text-(--insis-gray-900)'
+		title: 'text-(--insis-text)'
 	},
 	error: {
 		panel: 'insis-panel-danger',
@@ -76,20 +39,18 @@ const alertStyles = {
 	}
 }
 
-const style = alertStyles[props.type]
-
-export type AlertProps = Props
+const style = computed(() => alertStyles[props.type])
 </script>
 
 <template>
-	<div :class="['insis-alert', style.panel]" role="alert">
+	<div :class="['insis-alert', style.panel]" :role="type === 'error' ? 'alert' : 'status'">
 		<div class="flex w-full justify-between gap-3">
 			<!-- Icon section: Displays appropriate icon based on alert type -->
 			<div :class="['shrink-0 text-lg', style.icon]">
-				<IconInfo v-if="type === 'info'" class="h-5 w-5" />
-				<IconCheckCircle v-else-if="type === 'success'" class="h-5 w-5" />
-				<IconAlertTriangle v-else-if="type === 'warning'" class="h-5 w-5" />
-				<IconXCircle v-else-if="type === 'error'" class="h-5 w-5" />
+				<IconInfo v-if="type === 'info'" class="h-5 w-5" aria-hidden="true" />
+				<IconCheckCircle v-else-if="type === 'success'" class="h-5 w-5" aria-hidden="true" />
+				<IconAlertTriangle v-else-if="type === 'warning'" class="h-5 w-5" aria-hidden="true" />
+				<IconXCircle v-else-if="type === 'error'" class="h-5 w-5" aria-hidden="true" />
 			</div>
 
 			<!-- Content section: Title, description, and action buttons -->
@@ -99,7 +60,7 @@ export type AlertProps = Props
 					{{ title }}
 				</p>
 				<!-- Alert description with secondary text styling -->
-				<p v-if="description" class="mt-1 text-sm text-(--insis-gray-700)">
+				<p v-if="description" class="mt-1 text-sm text-(--insis-text-2)">
 					{{ description }}
 				</p>
 
@@ -110,8 +71,8 @@ export type AlertProps = Props
 						:key="idx"
 						type="button"
 						:class="[
-							'cursor-pointer px-2 py-1 text-xs',
-							button.variant === 'primary' ? 'insis-btn-primary' : button.variant === 'danger' ? 'insis-btn-danger' : 'insis-btn'
+							'insis-btn h-8',
+							button.variant === 'primary' ? 'insis-btn-primary' : button.variant === 'danger' ? 'insis-btn-danger' : 'insis-btn-secondary'
 						]"
 						@click="handleButtonClick(button)"
 					>
@@ -121,8 +82,8 @@ export type AlertProps = Props
 			</div>
 
 			<!-- Close button -->
-			<button type="button" class="shrink-0 cursor-pointer text-(--insis-gray-500) transition-colors hover:text-(--insis-gray-700)" @click="handleClose">
-				<IconX class="h-4 w-4" />
+			<button type="button" class="insis-icon-btn -mt-1 -mr-1 shrink-0" :aria-label="$t('common.close')" @click="emit('close')">
+				<IconX class="h-4 w-4" aria-hidden="true" />
 			</button>
 		</div>
 	</div>

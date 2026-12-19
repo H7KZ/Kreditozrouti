@@ -2,10 +2,20 @@
 import { useFiltersStore, useUIStore } from '@web/stores'
 import IconCalendar from '~icons/lucide/calendar'
 import IconFunnel from '~icons/lucide/funnel'
-import IconLayoutGrid from '~icons/lucide/layout-grid'
+import IconSparkles from '~icons/lucide/sparkles'
+import IconTable from '~icons/lucide/table'
 
 const uiStore = useUIStore()
 const filtersStore = useFiltersStore()
+
+const VIEWS = [
+	{ mode: 'list', label: 'pages.courses.courseListShort', icon: IconTable },
+	{ mode: 'timetable', label: 'pages.courses.myTimetable', icon: IconCalendar },
+	{ mode: 'optimizer', label: 'pages.courses.optimizer', icon: IconSparkles }
+] as const
+
+const ITEM =
+	'flex min-w-0 flex-1 cursor-pointer flex-col items-center gap-1 px-1 pt-2 pb-1 text-xs leading-tight font-medium transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-(--insis-blue)'
 </script>
 
 <template>
@@ -14,38 +24,28 @@ const filtersStore = useFiltersStore()
 		:aria-label="$t('common.mainNavigation')"
 	>
 		<button
+			v-for="view in VIEWS"
+			:key="view.mode"
 			type="button"
-			class="flex flex-1 flex-col items-center gap-1 px-2 pt-2 pb-1 transition-colors"
-			:class="uiStore.viewMode === 'list' ? 'text-(--insis-blue)' : 'text-(--insis-text-3)'"
-			:aria-current="uiStore.viewMode === 'list' ? 'page' : undefined"
-			@click="uiStore.switchToListView"
+			:class="[ITEM, uiStore.viewMode === view.mode ? 'text-(--insis-link)' : 'text-(--insis-text-3)']"
+			:aria-current="uiStore.viewMode === view.mode ? 'page' : undefined"
+			@click="uiStore.setViewMode(view.mode)"
 		>
-			<IconLayoutGrid class="h-5 w-5" aria-hidden="true" />
-			<span class="text-xs leading-none font-medium">{{ $t('pages.courses.courseList') }}</span>
+			<component :is="view.icon" class="h-5 w-5" aria-hidden="true" />
+			<span class="max-w-full truncate">{{ $t(view.label) }}</span>
 		</button>
 
-		<button
-			type="button"
-			class="flex flex-1 flex-col items-center gap-1 px-2 pt-2 pb-1 transition-colors"
-			:class="uiStore.viewMode === 'timetable' ? 'text-(--insis-blue)' : 'text-(--insis-text-3)'"
-			:aria-current="uiStore.viewMode === 'timetable' ? 'page' : undefined"
-			@click="uiStore.switchToTimetableView"
-		>
-			<IconCalendar class="h-5 w-5" aria-hidden="true" />
-			<span class="text-xs leading-none font-medium">{{ $t('pages.courses.myTimetable') }}</span>
-		</button>
-
-		<button
-			type="button"
-			class="flex flex-1 flex-col items-center gap-1 px-2 pt-2 pb-1 text-(--insis-text-3) transition-colors"
-			:aria-label="$t('common.openFilters')"
-			@click="uiStore.toggleMobileFilter"
-		>
-			<div class="relative">
+		<button type="button" :class="[ITEM, 'text-(--insis-text-3)']" aria-haspopup="dialog" @click="uiStore.mobileFilterOpen = true">
+			<span class="relative">
 				<IconFunnel class="h-5 w-5" aria-hidden="true" />
-				<span v-if="filtersStore.activeFilterCount > 0" class="absolute -top-1 -right-1 h-2 w-2 rounded-full bg-(--insis-blue)" aria-hidden="true" />
-			</div>
-			<span class="text-xs leading-none font-medium">{{ $t('common.filters') }}</span>
+				<span
+					v-if="filtersStore.activeFilterCount > 0"
+					class="absolute -top-1.5 -right-2.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-(--insis-blue) px-1 text-[10px] text-white"
+				>
+					{{ filtersStore.activeFilterCount }}
+				</span>
+			</span>
+			<span class="max-w-full truncate">{{ $t('common.filters') }}</span>
 		</button>
 	</nav>
 </template>

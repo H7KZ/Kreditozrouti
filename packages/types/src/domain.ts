@@ -62,6 +62,10 @@ export type ScraperJob =
 /** VSE campus of a room location, derived from its prefix by `getCampus` in core. `unknown` covers locations with no recognised prefix. */
 export type Campus = 'jizni-mesto' | 'zizkov' | 'unknown'
 
+/** Campuses a course search can be narrowed to. */
+export const KnownCampusValues = ['zizkov', 'jizni-mesto'] as const
+export type KnownCampus = (typeof KnownCampusValues)[number]
+
 /** A slot on the timeline used for conflict checks: a weekday or a date plus a time window in minutes from midnight. */
 export interface ScheduledUnit {
 	day?: Day

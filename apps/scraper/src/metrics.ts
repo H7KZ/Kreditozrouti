@@ -39,6 +39,18 @@ export function recordSilentFailure(jobType: 'catalog' | 'study_plan' | 'study_p
 	silentFailures.inc({ job_type: jobType })
 }
 
+const insisResponses = new Counter({
+	name: 'scraper_insis_responses_total',
+	help: 'Answers from InSIS by HTTP status, or timeout / network_error',
+	labelNames: ['status'] as const,
+	registers: [register]
+})
+
+/** Counted once per request, after its retries. */
+export function recordInSISResponse(status: string): void {
+	insisResponses.inc({ status })
+}
+
 const workerJobs = new Counter({
 	name: 'worker_jobs_total',
 	help: 'Jobs finished by the worker, by outcome',

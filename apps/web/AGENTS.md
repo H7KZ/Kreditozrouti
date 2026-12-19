@@ -30,11 +30,22 @@ Pages (src/pages/ - file-based routing via unplugin-vue-router)
 **Store dependency rule:** `timetable.store` must NOT import `courses.store`. Completeness checking reads
 `snapshotAvailableTypes` (set at `addUnit()` time from the full course object) - no live lookup needed.
 
-**Filter reactivity:** `courses.vue` deep-watches `filtersStore.filters` and calls `fetchCourses()` automatically.
-Filter setters must NOT call `fetchCourses()` themselves. Exception: `toggleHideConflictingCourses()` in `courses.store`
-calls it explicitly because timetable times must be passed first.
+**Fetching after a filter change:** nothing watches the filters. Whoever changes one calls `coursesStore.fetchCourses()`, after
+setting `offset` to 0. Filter setters must NOT fetch themselves, so several changes make one request. A newer request wins
+over an older answer.
 
-**`mergedExcludeTimes`** = manual `exclude_times` + `timetableExcludeTimes` (only when `hideConflictingCourses` is on).
+**Semester:** `filtersStore.period` (null = all semesters) is the planned semester. Anything that looks for courses passes it
+to the API, and anything that needs dates uses the period stored in the timetable units, never the wizard's entry semester.
+
+**Removing something from the timetable** goes through `withUndo()` from `useTimetableUndo`. Dialogs use `AppDialog` or
+`ConfirmDialog`, so focus, Escape and scroll locking behave the same.
+
+**Look:** colors only from the `--insis-*` tokens in `packages/style/vars.css`; `theme.test.ts` checks their contrast in both
+themes. Reuse the `insis-*` classes in `src/styles/insis.css`. Every page has one `<h1>` and `<main id="main-content">`.
+
+**Copy:** both locales hold the same keys and placeholders, Czech addresses the student informally (`locales.test.ts`).
+
+**`mergedExcludeTimes`** = manual `exclude_times` + `timetableExcludeTimes` (only when **No conflicts** is on).
 The API receives the merged array; `courses.store` never builds it directly.
 
 **Status precedence** in `timetable.store.courseStatuses`: `'conflict'` > `'campus-conflict'` > `'incomplete'` >
@@ -65,7 +76,7 @@ const { t } = i18n.global
 ```
 kreditozrouti:timetable  -> { selectedUnits }
 kreditozrouti:wizard     -> { facultyId, year, ..., completedCourseIdents }
-kreditozrouti:ui         -> { viewMode, sidebarCollapsed, showLegend }
+kreditozrouti:ui         -> display preferences, see ui.store.ts
 kreditozrouti:feedback   -> { submitted, dismissedAt, visitDays }
 ```
 

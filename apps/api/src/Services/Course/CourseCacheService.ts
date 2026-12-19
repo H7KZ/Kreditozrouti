@@ -5,6 +5,11 @@ import { redis } from '@api/clients'
 const FACET_CACHE_TTL = 300
 const FACET_CACHE_PREFIX = 'course:facets:'
 
+/** A sorted copy: the caller still uses the filter it passed. */
+function sorted<T>(values: readonly T[] | undefined): T[] | undefined {
+	return values && [...values].sort()
+}
+
 export class CourseCacheService {
 	/**
 	 * Builds a deterministic Redis cache key for the given course filter set.
@@ -15,22 +20,24 @@ export class CourseCacheService {
 	 */
 	public static buildFacetCacheKey(filters: CoursesFilter): string {
 		const relevantFilters = {
-			ids: filters.ids?.sort(),
-			idents: filters.idents?.sort(),
+			ids: sorted(filters.ids),
+			idents: sorted(filters.idents),
 			title: filters.title,
 			search: filters.search,
-			faculty_ids: filters.faculty_ids?.sort(),
-			semesters: filters.semesters?.sort(),
-			years: filters.years?.sort(),
-			levels: filters.levels?.sort(),
-			ects: filters.ects?.sort(),
-			mode_of_completions: filters.mode_of_completions?.sort(),
-			mode_of_deliveries: filters.mode_of_deliveries?.sort(),
-			languages: filters.languages?.sort(),
-			study_plan_ids: filters.study_plan_ids?.sort(),
-			lecturers: filters.lecturers?.sort(),
-			groups: filters.groups?.sort(),
-			categories: filters.categories?.sort(),
+			faculty_ids: sorted(filters.faculty_ids),
+			semesters: sorted(filters.semesters),
+			years: sorted(filters.years),
+			levels: sorted(filters.levels),
+			ects: sorted(filters.ects),
+			mode_of_completions: sorted(filters.mode_of_completions),
+			mode_of_deliveries: sorted(filters.mode_of_deliveries),
+			languages: sorted(filters.languages),
+			assessment_methods: sorted(filters.assessment_methods),
+			campuses: sorted(filters.campuses),
+			study_plan_ids: sorted(filters.study_plan_ids),
+			lecturers: sorted(filters.lecturers),
+			groups: sorted(filters.groups),
+			categories: sorted(filters.categories),
 			include_times: filters.include_times
 				? filters.include_times
 						.map(t => ({
@@ -49,7 +56,7 @@ export class CourseCacheService {
 						}))
 						.sort(compareTimeSelections)
 				: undefined,
-			completed_course_idents: filters.completed_course_idents?.sort()
+			completed_course_idents: sorted(filters.completed_course_idents)
 		}
 
 		const hash = Buffer.from(JSON.stringify(relevantFilters)).toString('base64')

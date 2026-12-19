@@ -172,7 +172,9 @@ export default class ExtractInSISStudyPlanService {
 	 * the remainder of the string becomes the title.
 	 */
 	private static extractIdentAndTitle($: CheerioAPI): { ident: string | null; title: string | null } {
+		// Fields of one program (exchange agreements under Z-EXC) are separate plans and differ only in this row.
 		const rawTitle =
+			getRowValueCaseInsensitive($, 'Obor:')?.trim() ??
 			getRowValueCaseInsensitive($, 'Program:')?.trim() ??
 			getRowValueCaseInsensitive($, 'Specializace:')?.trim() ??
 			cleanText($('ol.breadcrumb').first().text())

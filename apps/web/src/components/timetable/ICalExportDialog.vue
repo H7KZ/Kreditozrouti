@@ -3,12 +3,13 @@ import type { SelectedCourseUnit } from '@web/types'
 import type { ICalCourseConfig } from '@web/utils/ical'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { getDefaultSemesterDates, useICalExport } from '@web/composables'
-import { useWizardStore } from '@web/stores'
+import { getDefaultSemesterDates, useCourseLabels, useICalExport } from '@web/composables'
+import { useFiltersStore } from '@web/stores'
+import { getUpcomingPeriod } from '@kreditozrouti/core/domain/period'
+import AppDialog from '@web/components/common/AppDialog.vue'
 import IconCalendarDown from '~icons/lucide/calendar-arrow-down'
 import IconLink from '~icons/lucide/link'
 import IconCheck from '~icons/lucide/check'
-import IconX from '~icons/lucide/x'
 
 // Props & emits
 
@@ -27,12 +28,14 @@ const emit = defineEmits<Emits>()
 // i18n & stores
 
 const { t, locale } = useI18n()
-const wizardStore = useWizardStore()
+const { getDayLabel } = useCourseLabels()
+const filtersStore = useFiltersStore()
 const { exportIcal, generateWebcalLink } = useICalExport()
 
 // Semester date range state
 
-const defaults = computed(() => getDefaultSemesterDates(wizardStore.semester))
+const defaults = computed(() => getDefaultSemesterDates(props.units.find(u => u.period)?.period ?? filtersStore.period ?? getUpcomingPeriod()))
+const isRangeValid = computed(() => semesterStart.value !== '' && semesterStart.value < semesterEnd.value)
 
 const semesterStart = ref(defaults.value.start)
 const semesterEnd = ref(defaults.value.end)
@@ -52,13 +55,14 @@ function minutesToTime(m: number): string {
 function initRows() {
 	semesterStart.value = defaults.value.start
 	semesterEnd.value = defaults.value.end
+	webcalUrl.value = null
 
 	rows.value = props.units.map(unit => {
 		const courseTitle = `${unit.courseIdent} ${locale.value === 'en' ? unit.courseTitleEn || unit.courseTitle : unit.courseTitleCs || unit.courseTitle}`
-		const when = unit.day ? `${unit.day} ${minutesToTime(unit.timeFrom)}` : (unit.date ?? '')
+		const when = unit.day ? `${getDayLabel(unit.day)} ${minutesToTime(unit.timeFrom)}` : (unit.date ?? '')
 		return {
 			slotId: unit.slotId,
-			label: `${unit.courseIdent} · ${unit.unitType ?? ''} · ${when}`,
+			label: `${unit.courseIdent} · ${t(`unitTypes.${unit.unitType}`)} · ${when}`,
 			title: courseTitle,
 			location: unit.location ?? '',
 			description: unit.lecturer ?? ''
@@ -94,12 +98,15 @@ async function handleCopyLink() {
 	webcalUrl.value = null
 	try {
 		const url = await generateWebcalLink(props.units, rows.value, semesterStart.value, semesterEnd.value)
+		// Shown as well, because a browser may refuse the clipboard once the request has taken a while.
 		webcalUrl.value = url
 		await navigator.clipboard.writeText(url)
 		webcalCopied.value = true
 		setTimeout(() => {
 			webcalCopied.value = false
 		}, 2000)
+	} catch {
+		// A failed request already raised an alert; a refused clipboard leaves the link on screen to copy by hand.
 	} finally {
 		webcalLoading.value = false
 	}
@@ -107,135 +114,79 @@ async function handleCopyLink() {
 </script>
 
 <template>
-	<Teleport to="body">
-		<div v-if="modelValue" class="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center" @click.self="close">
-			<div class="flex w-full max-w-5xl flex-col gap-4 rounded-lg bg-(--insis-surface) p-6 shadow-xl">
-				<!-- Header -->
-				<div class="flex items-start justify-between gap-4">
-					<h2 class="text-lg font-semibold text-(--insis-gray-900)">
-						{{ t('components.timetable.ICalExportDialog.title') }}
-					</h2>
-					<button type="button" class="insis-btn-text shrink-0" :aria-label="t('common.close')" @click="close">
-						<IconX class="h-5 w-5" />
-					</button>
+	<AppDialog
+		:open="modelValue"
+		:title="t('components.timetable.ICalExportDialog.title')"
+		:description="t('components.timetable.ICalExportDialog.description')"
+		size="lg"
+		@update:open="value => emit('update:modelValue', value)"
+	>
+		<p v-if="units.length === 0" class="text-sm text-(--insis-text-2)">{{ t('components.timetable.ICalExportDialog.noUnits') }}</p>
+
+		<div v-else class="space-y-4">
+			<fieldset>
+				<legend class="mb-2 text-sm font-medium text-(--insis-text)">{{ t('components.timetable.ICalExportDialog.semesterRange') }}</legend>
+				<div class="grid grid-cols-2 gap-3">
+					<label class="text-xs text-(--insis-text-2)">
+						{{ t('components.timetable.ICalExportDialog.semesterStart') }}
+						<input v-model="semesterStart" type="date" class="insis-input mt-1" :max="semesterEnd" />
+					</label>
+					<label class="text-xs text-(--insis-text-2)">
+						{{ t('components.timetable.ICalExportDialog.semesterEnd') }}
+						<input v-model="semesterEnd" type="date" class="insis-input mt-1" :min="semesterStart" />
+					</label>
 				</div>
+				<p class="mt-2 text-xs text-(--insis-text-3)">{{ t('components.timetable.ICalExportDialog.semesterHint') }}</p>
+			</fieldset>
 
-				<!-- No units fallback -->
-				<p v-if="units.length === 0" class="text-sm text-(--insis-gray-700)">
-					{{ t('components.timetable.ICalExportDialog.noUnits') }}
-				</p>
-
-				<template v-else>
-					<!-- Semester date range -->
-					<fieldset class="flex flex-col gap-3">
-						<legend class="mb-1 text-sm font-medium text-(--insis-gray-900)">
-							{{ t('components.timetable.ICalExportDialog.semesterRange') }}
-						</legend>
-						<div class="flex flex-wrap gap-4">
-							<label class="flex flex-col gap-1">
-								<span class="text-xs text-(--insis-gray-600)">
-									{{ t('components.timetable.ICalExportDialog.semesterStart') }}
-								</span>
-								<input
-									v-model="semesterStart"
-									type="date"
-									class="rounded border border-(--insis-border) bg-(--insis-surface) px-2 py-1 text-sm text-(--insis-gray-900) focus:ring-2 focus:ring-(--insis-blue)/40 focus:outline-none"
-								/>
+			<details class="rounded border border-(--insis-border)">
+				<summary class="cursor-pointer px-3 py-2 text-sm font-medium text-(--insis-text)">
+					{{ t('components.timetable.ICalExportDialog.courseCustomization') }}
+				</summary>
+				<ul class="divide-y divide-(--insis-border-light) border-t border-(--insis-border)">
+					<li v-for="row in rows" :key="row.slotId" class="px-3 py-3">
+						<p class="mb-2 text-xs font-medium text-(--insis-text-2)">{{ row.label }}</p>
+						<div class="grid gap-2 sm:grid-cols-3">
+							<label class="text-xs text-(--insis-text-3)">
+								{{ t('components.timetable.ICalExportDialog.courseTitle') }}
+								<input v-model="row.title" type="text" class="insis-input mt-1" />
 							</label>
-							<label class="flex flex-col gap-1">
-								<span class="text-xs text-(--insis-gray-600)">
-									{{ t('components.timetable.ICalExportDialog.semesterEnd') }}
-								</span>
-								<input
-									v-model="semesterEnd"
-									type="date"
-									class="rounded border border-(--insis-border) bg-(--insis-surface) px-2 py-1 text-sm text-(--insis-gray-900) focus:ring-2 focus:ring-(--insis-blue)/40 focus:outline-none"
-								/>
+							<label class="text-xs text-(--insis-text-3)">
+								{{ t('components.timetable.ICalExportDialog.courseLocation') }}
+								<input v-model="row.location" type="text" class="insis-input mt-1" />
+							</label>
+							<label class="text-xs text-(--insis-text-3)">
+								{{ t('components.timetable.ICalExportDialog.courseDescription') }}
+								<input v-model="row.description" type="text" class="insis-input mt-1" />
 							</label>
 						</div>
-					</fieldset>
+					</li>
+				</ul>
+			</details>
 
-					<!-- Per-course customisation table -->
-					<div>
-						<p class="mb-2 text-sm font-medium text-(--insis-gray-900)">
-							{{ t('components.timetable.ICalExportDialog.courseCustomization') }}
-						</p>
-						<div class="max-h-72 overflow-y-auto rounded border border-(--insis-border)">
-							<table class="w-full text-sm">
-								<thead class="sticky top-0 bg-(--insis-header-bg)">
-									<tr>
-										<th class="px-3 py-2 text-left font-medium text-(--insis-gray-700)">
-											{{ t('components.timetable.ICalExportDialog.slot') }}
-										</th>
-										<th class="px-3 py-2 text-left font-medium text-(--insis-gray-700)">
-											{{ t('components.timetable.ICalExportDialog.courseTitle') }}
-										</th>
-										<th class="px-3 py-2 text-left font-medium text-(--insis-gray-700)">
-											{{ t('components.timetable.ICalExportDialog.courseLocation') }}
-										</th>
-										<th class="px-3 py-2 text-left font-medium text-(--insis-gray-700)">
-											{{ t('components.timetable.ICalExportDialog.courseDescription') }}
-										</th>
-									</tr>
-								</thead>
-								<tbody>
-									<tr v-for="row in rows" :key="row.slotId" class="border-t border-(--insis-border)">
-										<td class="px-3 py-2 text-xs whitespace-nowrap text-(--insis-gray-600)">{{ row.label }}</td>
-										<td class="px-3 py-2">
-											<input
-												v-model="row.title"
-												type="text"
-												class="w-full rounded border border-(--insis-border) bg-(--insis-surface) px-2 py-1 text-xs text-(--insis-gray-900) focus:ring-1 focus:ring-(--insis-blue)/40 focus:outline-none"
-											/>
-										</td>
-										<td class="px-3 py-2">
-											<input
-												v-model="row.location"
-												type="text"
-												class="w-full rounded border border-(--insis-border) bg-(--insis-surface) px-2 py-1 text-xs text-(--insis-gray-900) focus:ring-1 focus:ring-(--insis-blue)/40 focus:outline-none"
-											/>
-										</td>
-										<td class="px-3 py-2">
-											<input
-												v-model="row.description"
-												type="text"
-												class="w-full rounded border border-(--insis-border) bg-(--insis-surface) px-2 py-1 text-xs text-(--insis-gray-900) focus:ring-1 focus:ring-(--insis-blue)/40 focus:outline-none"
-											/>
-										</td>
-									</tr>
-								</tbody>
-							</table>
-						</div>
-					</div>
-
-					<!-- Webcal link display -->
-					<div v-if="webcalUrl" class="flex items-center gap-2 rounded border border-(--insis-border) bg-(--insis-surface-secondary) px-3 py-2">
-						<span class="min-w-0 flex-1 truncate font-mono text-xs text-(--insis-gray-700)">{{ webcalUrl }}</span>
-						<span class="shrink-0 text-xs text-(--insis-green)">{{ t('components.timetable.ICalExportDialog.linkCopied') }}</span>
-					</div>
-
-					<!-- Footer buttons -->
-					<div class="flex flex-col gap-2 sm:flex-row-reverse">
-						<button type="button" class="insis-btn insis-btn-primary flex items-center justify-center gap-1.5 text-sm" @click="handleDownload">
-							<IconCalendarDown class="h-4 w-4" aria-hidden="true" />
-							{{ t('components.timetable.ICalExportDialog.download') }}
-						</button>
-						<button
-							type="button"
-							class="insis-btn insis-btn-secondary flex items-center justify-center gap-1.5 text-sm"
-							:disabled="webcalLoading"
-							@click="handleCopyLink"
-						>
-							<IconCheck v-if="webcalCopied" class="h-4 w-4 text-(--insis-green)" aria-hidden="true" />
-							<IconLink v-else class="h-4 w-4" aria-hidden="true" />
-							{{ webcalCopied ? t('components.timetable.ICalExportDialog.linkCopied') : t('components.timetable.ICalExportDialog.copyLink') }}
-						</button>
-						<button type="button" class="insis-btn insis-btn-secondary text-sm" @click="close">
-							{{ t('components.timetable.ICalExportDialog.cancel') }}
-						</button>
-					</div>
-				</template>
+			<div v-if="webcalUrl" class="rounded border border-(--insis-border) bg-(--insis-surface-2) p-3" role="status">
+				<p class="mb-2 text-xs text-(--insis-text-2)">{{ t('components.timetable.ICalExportDialog.linkHelp') }}</p>
+				<input
+					:value="webcalUrl"
+					type="text"
+					readonly
+					class="insis-input font-mono text-xs"
+					:aria-label="t('components.timetable.ICalExportDialog.copyLink')"
+					@focus="($event.target as HTMLInputElement).select()"
+				/>
 			</div>
 		</div>
-	</Teleport>
+
+		<template v-if="units.length > 0" #footer>
+			<button type="button" class="insis-btn insis-btn-secondary justify-center" :disabled="webcalLoading || !isRangeValid" @click="handleCopyLink">
+				<IconCheck v-if="webcalCopied" class="h-4 w-4 text-(--insis-success)" aria-hidden="true" />
+				<IconLink v-else class="h-4 w-4" aria-hidden="true" />
+				{{ webcalCopied ? t('components.timetable.ICalExportDialog.linkCopied') : t('components.timetable.ICalExportDialog.copyLink') }}
+			</button>
+			<button type="button" class="insis-btn insis-btn-primary justify-center" :disabled="!isRangeValid" @click="handleDownload">
+				<IconCalendarDown class="h-4 w-4" aria-hidden="true" />
+				{{ t('components.timetable.ICalExportDialog.download') }}
+			</button>
+		</template>
+	</AppDialog>
 </template>

@@ -1,6 +1,6 @@
 import { redis } from '@scraper/clients'
 import Config from '@scraper/Config/Config'
-import { InSISRateLimitWaitError } from '@scraper/Errors/InSISErrors'
+import { InSISRateLimitError, InSISRateLimitWaitError } from '@scraper/Errors/InSISErrors'
 import { logger } from '@scraper/logger'
 
 /**
@@ -17,6 +17,9 @@ import { logger } from '@scraper/logger'
 
 /** Single bucket shared by every scraper replica. One process, one job type, one key. */
 const BUCKET_KEY = 'scraper:insis:rate_limit'
+
+/** Holds back every replica while InSIS asks for a break. Its expiry is the end of the break. */
+const PAUSE_KEY = 'scraper:insis:paused'
 
 /** Cost of one outbound request in tokens. */
 const REQUEST_COST = 1
@@ -105,11 +108,22 @@ function delay(ms: number): Promise<void> {
 }
 
 /**
+ * Stops all requests to InSIS for the given time. InSIS asked for it, so a job on another replica must hold back too,
+ * not only the one that got the answer. A shorter break never cuts a longer one.
+ */
+export async function pauseInSISRequests(seconds: number): Promise<void> {
+	const ms = Math.ceil(seconds * 1000)
+	if (ms <= 0 || (await redis.pttl(PAUSE_KEY)) >= ms) return
+	await redis.set(PAUSE_KEY, '1', 'PX', ms)
+	logger.warn({ pause_seconds: seconds }, 'scraper.insis_paused')
+}
+
+/**
  * Waits until this process is allowed to send one request to InSIS.
  *
  * Resolves when the request may be sent - immediately if the bucket has a token, after a real
  * async delay otherwise. Throws InSISRateLimitWaitError if a token would not arrive within the
- * configured cap, or if the limiter cannot be consulted at all.
+ * configured cap, or if the limiter cannot be consulted at all, and InSISRateLimitError while InSIS wants no requests.
  *
  * Callers say only "let me make a request"; the bucket, the Redis key and the Lua script stay in
  * here. The single call site is the axios request interceptor in InSISHTTPClientService.
@@ -118,9 +132,12 @@ export async function acquireInSISRequestSlot(): Promise<void> {
 	const { requestsPerSecond, burst, maxWaitMs } = Config.insis.rateLimit
 
 	let waitMs: number
+	let pausedMs: number
 
 	try {
-		waitMs = await client.insisRateLimitAcquire(BUCKET_KEY, String(requestsPerSecond), String(burst), String(maxWaitMs), String(REQUEST_COST))
+		pausedMs = await redis.pttl(PAUSE_KEY)
+		waitMs =
+			pausedMs > 0 ? 0 : await client.insisRateLimitAcquire(BUCKET_KEY, String(requestsPerSecond), String(burst), String(maxWaitMs), String(REQUEST_COST))
 	} catch (error) {
 		// Fail closed. The ceiling exists to protect a third-party system we do not own, and a
 		// limiter we cannot consult is a limiter that is not protecting anything - so an
@@ -134,6 +151,8 @@ export async function acquireInSISRequestSlot(): Promise<void> {
 
 		throw new InSISRateLimitWaitError('limiter_unavailable', 'InSIS rate limiter is unavailable - refusing to send an unpaced request')
 	}
+
+	if (pausedMs > 0) throw new InSISRateLimitError(Math.ceil(pausedMs / 1000))
 
 	if (waitMs < 0) {
 		throw new InSISRateLimitWaitError('wait_cap_exceeded', `InSIS rate limit: no slot available within ${maxWaitMs}ms at ${requestsPerSecond} rps`)

@@ -14,7 +14,7 @@ export class InSISParseError extends Error {
 	}
 }
 
-/** Rate-limit response (HTTP 429) - retryable via BullMQ delayed set, not standard retry */
+/** InSIS asked for a break (429, or 503 with Retry-After) - the job is delayed and keeps its attempts */
 export class InSISRateLimitError extends Error {
 	constructor(public readonly retryAfterSeconds: number) {
 		super(`InSIS rate limited: retry after ${retryAfterSeconds}s`)

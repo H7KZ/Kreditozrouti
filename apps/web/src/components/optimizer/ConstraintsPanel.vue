@@ -16,6 +16,9 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 
+/** An emptied number field holds an empty string, not null. */
+const isNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value)
+
 const creditMin = ref<number | null>(props.modelValue.credit_min ?? null)
 const creditMax = ref<number | null>(props.modelValue.credit_max ?? null)
 const preferredDays = ref<Day[]>([...(props.modelValue.preferred_days ?? [])])
@@ -45,30 +48,19 @@ const newBlackoutDays = ref<Day[]>([])
 const newBlackoutFrom = ref('09:15')
 const newBlackoutTo = ref('14:15')
 
-// Auto-fill credits from basket when user hasn't set them
-watch(
-	() => props.basketEcts,
-	ects => {
-		if (ects == null) return
-		if (creditMin.value == null) creditMin.value = ects
-		if (creditMax.value == null) creditMax.value = ects
-	},
-	{ immediate: true }
-)
-
 const creditWarning = computed(() => {
 	if (props.basketEcts == null) return false
-	return creditMax.value != null && creditMax.value < props.basketEcts
+	return isNumber(creditMax.value) && creditMax.value < props.basketEcts
 })
 
-const creditRangeInvalid = computed(() => creditMin.value != null && creditMax.value != null && creditMin.value > creditMax.value)
+const creditRangeInvalid = computed(() => isNumber(creditMin.value) && isNumber(creditMax.value) && creditMin.value > creditMax.value)
 
 function emitValue() {
 	const constraints: SolverConstraints = {}
-	if (creditMin.value != null && !isNaN(creditMin.value)) constraints.credit_min = creditMin.value
-	if (creditMax.value != null && !isNaN(creditMax.value)) constraints.credit_max = creditMax.value
+	if (isNumber(creditMin.value)) constraints.credit_min = creditMin.value
+	if (isNumber(creditMax.value)) constraints.credit_max = creditMax.value
 	if (preferredDays.value.length > 0) constraints.preferred_days = [...preferredDays.value]
-	if (maxConsecutiveHours.value != null && !isNaN(maxConsecutiveHours.value)) constraints.max_consecutive_minutes = maxConsecutiveHours.value * 60
+	if (isNumber(maxConsecutiveHours.value)) constraints.max_consecutive_minutes = maxConsecutiveHours.value * 60
 	if (blackoutWindows.value.length > 0)
 		constraints.blackout_windows = blackoutWindows.value.map(w => ({
 			day: w.day,
@@ -108,9 +100,9 @@ function addBlackout() {
 
 <template>
 	<div class="flex flex-col gap-6 p-4">
-		<h3 class="text-sm font-semibold text-(--insis-text)">
+		<h2 class="text-sm font-semibold text-(--insis-text)">
 			{{ t('components.optimizer.ConstraintsPanel.title') }}
-		</h3>
+		</h2>
 
 		<!-- Credit range -->
 		<fieldset>
@@ -120,12 +112,12 @@ function addBlackout() {
 			<div class="flex items-end gap-3">
 				<label class="flex flex-col gap-1">
 					<span class="text-xs text-(--insis-text-3)">{{ t('components.optimizer.ConstraintsPanel.creditMin') }}</span>
-					<input v-model.number="creditMin" type="number" min="0" class="insis-input w-24" />
+					<input v-model.number="creditMin" type="number" min="0" :placeholder="basketEcts?.toString()" class="insis-input w-24" />
 				</label>
 				<span class="mb-2 text-sm text-(--insis-text-3)">–</span>
 				<label class="flex flex-col gap-1">
 					<span class="text-xs text-(--insis-text-3)">{{ t('components.optimizer.ConstraintsPanel.creditMax') }}</span>
-					<input v-model.number="creditMax" type="number" min="0" class="insis-input w-24" />
+					<input v-model.number="creditMax" type="number" min="0" :placeholder="basketEcts?.toString()" class="insis-input w-24" />
 				</label>
 				<span v-if="basketEcts != null" class="mb-2 text-xs text-(--insis-text-3)">
 					{{ t('components.optimizer.ConstraintsPanel.basketTotal', { n: basketEcts }) }}

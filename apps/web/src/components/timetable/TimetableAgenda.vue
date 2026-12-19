@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { MergedUnit } from '@web/composables'
-import { isMergedUnit, useCourseLabels, useScheduleExport, useShareTimetable, useSlotMerging } from '@web/composables'
+import { isMergedUnit, useCourseLabels, useScheduleExport, useShareTimetable, useSlotMerging, useTimetableUndo } from '@web/composables'
 import type { SelectedCourseUnit } from '@web/types'
 import type { Day } from '@kreditozrouti/types'
 import { computed, ref } from 'vue'
@@ -8,7 +8,7 @@ import { useI18n } from 'vue-i18n'
 import TimetableCoursePanel from '@web/components/timetable/TimetableCoursePanel.vue'
 import ICalExportDialog from '@web/components/timetable/ICalExportDialog.vue'
 import { WEEKDAYS } from '@web/constants/timetable'
-import { useAlertsStore, useTimetableStore } from '@web/stores'
+import { useTimetableStore } from '@web/stores'
 import IconCalendarDown from '~icons/lucide/calendar-arrow-down'
 import IconDownload from '~icons/lucide/download'
 import IconLoaderCircle from '~icons/lucide/loader-circle'
@@ -26,24 +26,16 @@ const props = withDefaults(
 )
 
 const { t } = useI18n()
-const { getDayLabel } = useCourseLabels()
+const { getDayLabel, getUnitCourseTitle } = useCourseLabels()
+const { withUndo } = useTimetableUndo()
 const timetableStore = useTimetableStore()
-const alertsStore = useAlertsStore()
 
 const agendaRef = ref<HTMLElement | null>(null)
 const { exportSchedule, exporting } = useScheduleExport(agendaRef)
 const { sharing, shareTimetable } = useShareTimetable()
 const showICalDialog = ref(false)
 
-async function handleShare() {
-	const units = props.units ?? timetableStore.selectedUnits
-	const url = await shareTimetable(units)
-	if (url) {
-		alertsStore.addAlert({ type: 'success', title: t('components.timetable.TimetableGrid.shareCopied'), timeout: 4000 })
-	} else if (!sharing.value) {
-		alertsStore.addAlert({ type: 'error', title: t('components.timetable.TimetableGrid.shareError'), timeout: 6000 })
-	}
-}
+const handleShare = () => shareTimetable(props.units ?? timetableStore.selectedUnits)
 
 const { mergedUnitsByDay } = useSlotMerging(
 	computed(() => {
@@ -118,53 +110,32 @@ function closePanel() {
 }
 
 function removeFromTimetable(unit: SelectedCourseUnit | MergedUnit) {
-	if (window.innerWidth < 1024) {
-		if (!window.confirm(t('components.timetable.TimetableAgenda.confirmRemove'))) return
-	}
-	if (isMergedUnit(unit)) {
-		unit.originalUnits.forEach(u => timetableStore.removeUnit(u.unitId))
-	} else {
-		timetableStore.removeUnit(unit.unitId)
-	}
+	withUndo(t('common.announcements.courseRemoved', { code: unit.courseIdent }), () => {
+		const unitIds = isMergedUnit(unit) ? unit.originalUnits.map(u => u.unitId) : [unit.unitId]
+		for (const unitId of unitIds) timetableStore.removeUnit(unitId)
+	})
 }
 </script>
 
 <template>
-	<div ref="agendaRef" class="px-4 py-3">
+	<div ref="agendaRef" class="py-3">
 		<!-- Toolbar: share + export -->
-		<div v-if="hasAnyCourses && (showShare || showExport)" class="mb-3 flex justify-end gap-2">
+		<div v-if="hasAnyCourses && (showShare || showExport)" class="mb-4 flex flex-wrap gap-2">
 			<!-- Share button -->
-			<button
-				v-if="showShare"
-				type="button"
-				:disabled="sharing"
-				class="flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium text-(--insis-blue) ring-1 ring-(--insis-blue)/30 transition hover:bg-(--insis-blue)/8 disabled:cursor-not-allowed disabled:opacity-50"
-				@click="handleShare"
-			>
+			<button v-if="showShare" type="button" :disabled="sharing" class="insis-btn insis-btn-secondary" @click="handleShare">
 				<IconShare2 v-if="!sharing" class="h-3.5 w-3.5" aria-hidden="true" />
 				<IconLoaderCircle v-else class="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
 				{{ sharing ? $t('components.timetable.TimetableGrid.sharing') : $t('components.timetable.TimetableGrid.share') }}
 			</button>
 			<!-- Export to image button -->
-			<button
-				v-if="showExport"
-				type="button"
-				:disabled="exporting"
-				class="flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium text-(--insis-blue) ring-1 ring-(--insis-blue)/30 transition hover:bg-(--insis-blue)/8 disabled:cursor-not-allowed disabled:opacity-50"
-				@click="exportSchedule"
-			>
+			<button v-if="showExport" type="button" :disabled="exporting" class="insis-btn insis-btn-secondary" @click="exportSchedule">
 				<IconDownload v-if="!exporting" class="h-3.5 w-3.5" aria-hidden="true" />
 				<IconLoaderCircle v-else class="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
 				{{ exporting ? $t('components.timetable.TimetableAgenda.exporting') : $t('components.timetable.TimetableAgenda.saveAsImage') }}
 			</button>
 
 			<!-- Export to calendar button -->
-			<button
-				v-if="showExport"
-				type="button"
-				class="flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium text-(--insis-blue) ring-1 ring-(--insis-blue)/30 transition hover:bg-(--insis-blue)/8"
-				@click="showICalDialog = true"
-			>
+			<button v-if="showExport" type="button" class="insis-btn insis-btn-secondary" @click="showICalDialog = true">
 				<IconCalendarDown class="h-3.5 w-3.5" aria-hidden="true" />
 				{{ $t('components.timetable.TimetableAgenda.exportToCalendar') }}
 			</button>
@@ -184,7 +155,7 @@ function removeFromTimetable(unit: SelectedCourseUnit | MergedUnit) {
 		<template v-else>
 			<div v-for="dayData in agendaDays" :key="dayData.day" class="mb-5">
 				<div class="mb-2 flex items-center gap-2">
-					<span class="text-xs font-bold tracking-wide uppercase" :class="dayData.hasUnits ? 'text-(--insis-blue)' : 'text-(--insis-text-3)'">
+					<span class="text-xs font-bold tracking-wide uppercase" :class="dayData.hasUnits ? 'text-(--insis-link)' : 'text-(--insis-text-3)'">
 						{{ dayLabel(dayData.day) }}
 					</span>
 					<div class="h-px flex-1 bg-(--insis-border)" />
@@ -211,7 +182,7 @@ function removeFromTimetable(unit: SelectedCourseUnit | MergedUnit) {
 							@click="enableCourseModal && openPanel(unit)"
 						>
 							<div class="min-w-0 flex-1">
-								<div class="truncate text-sm font-semibold text-(--insis-text)">{{ unit.courseTitle }}</div>
+								<div class="line-clamp-2 text-sm font-semibold text-(--insis-text)">{{ getUnitCourseTitle(unit) }}</div>
 								<div class="mt-0.5 text-xs text-(--insis-text-3)">
 									{{ formatTime(unit.timeFrom) }} – {{ formatTime(unit.timeTo) }}
 									<template v-if="unit.location"> · {{ unit.location }}</template>
@@ -219,11 +190,8 @@ function removeFromTimetable(unit: SelectedCourseUnit | MergedUnit) {
 							</div>
 							<div class="flex shrink-0 flex-col items-end gap-1 pt-0.5">
 								<span
-									class="rounded-full px-2 py-0.5 text-xs font-medium"
-									:style="{
-										color: borderColor(unit),
-										background: `color-mix(in srgb, ${borderColor(unit)} 18%, transparent)`
-									}"
+									class="rounded-full px-2 py-0.5 text-xs font-medium text-(--insis-text)"
+									:style="{ background: `color-mix(in srgb, ${borderColor(unit)} 35%, transparent)` }"
 								>
 									{{ $t(`unitTypes.${unit.unitType}`, unit.unitType) }}
 								</span>
@@ -235,11 +203,11 @@ function removeFromTimetable(unit: SelectedCourseUnit | MergedUnit) {
 						<button
 							v-if="enableCourseModal"
 							type="button"
-							class="flex shrink-0 items-start px-2 pt-2.5 text-(--insis-text-3) hover:text-(--insis-text)"
+							class="flex w-10 shrink-0 cursor-pointer items-center justify-center text-(--insis-text-3) hover:bg-(--insis-danger-light) hover:text-(--insis-danger)"
 							:aria-label="$t('common.remove')"
 							@click="removeFromTimetable(unit)"
 						>
-							<IconX class="h-3.5 w-3.5" aria-hidden="true" />
+							<IconX class="h-4 w-4" aria-hidden="true" />
 						</button>
 					</div>
 				</div>

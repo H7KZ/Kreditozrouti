@@ -11,9 +11,9 @@ Kreditožrouti ti pomůžou najít předměty VŠE a naplánovat rozvrh. Předm�
 
 1. **Vyber fakultu a rok nástupu.** Průvodce podle nich najde odpovídající studijní plány.
 2. **Zvol studijní plán.** Pokud je to potřeba, můžeš vybrat více plánů.
-3. **Označ splněné předměty.** Tento volitelný krok ti pomůže skrýt předměty, které už máš za sebou.
-4. **Procházej a filtruj.** Hledej podle názvu či kódu nebo omez nabídku podle fakulty, jazyka, kategorie, času a dalších údajů. Více v části [Filtry](/docs/cs/features/filters).
-5. **Vyber rozvrhové akce.** Rozbal předmět a zvol přednášku, cvičení nebo seminář. Vyber všechny požadované typy výuky. Více v části [Rozvrh](/docs/cs/features/timetable).
+3. **Označ dokončené předměty.** Tento volitelný krok skryje předměty, které už máš za sebou. Mezi kroky se můžeš vracet, volby ti zůstanou.
+4. **Procházej a filtruj.** Zkontroluj nahoře semestr a hledej podle názvu či kódu nebo omez nabídku podle fakulty, kampusu, času a dalších údajů. Více v části [Filtry](/docs/cs/features/filters).
+5. **Vyber termíny.** Rozbal předmět a zvol přednášku, cvičení nebo seminář. Vyber všechny požadované typy výuky. Více v části [Rozvrh](/docs/cs/features/timetable).
 6. **Vyřeš kolize.** Aplikace upozorní na překryv časů, krátký přejezd mezi areály a chybějící typ výuky. Můžeš porovnat uložené rozvrhy nebo použít [Optimalizátor](/docs/cs/features/optimizer).
 
 Rozvrh a nastavení se ukládají v tomto prohlížeči. Před zápisem si v InSISu ověř aktuální údaje o předmětech a volná místa.

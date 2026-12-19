@@ -7,11 +7,9 @@ import { loadFromStorage, saveToStorage } from '@web/utils/localstorage'
 
 export function useOptimizer() {
 	const loading = ref(false)
-	const error = ref<string | null>(null)
 
 	async function optimize(request: OptimizeRequest): Promise<OptimizeResponseDTO> {
 		loading.value = true
-		error.value = null
 		try {
 			const response = await postOptimize(request)
 			analytics.track('timetable_optimized', {
@@ -19,9 +17,6 @@ export function useOptimizer() {
 				candidate_count: response.full_candidates?.length ?? 0
 			})
 			return response
-		} catch (e) {
-			error.value = e instanceof Error ? e.message : 'Failed to optimize timetable'
-			throw e
 		} finally {
 			loading.value = false
 		}
@@ -35,5 +30,5 @@ export function useOptimizer() {
 		return loadFromStorage<SolverConstraints>(STORAGE_KEYS.OPTIMIZER_CONSTRAINTS) ?? {}
 	}
 
-	return { loading, error, optimize, saveConstraints, loadConstraints }
+	return { loading, optimize, saveConstraints, loadConstraints }
 }

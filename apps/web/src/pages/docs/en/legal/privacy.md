@@ -6,7 +6,7 @@ order: 1
 
 # Privacy policy
 
-_Updated October 31, 2026_
+_Updated December 19, 2026_
 
 Kreditožrouti is an independent student project. You can use it without an account. It reads VŠE's public InSIS catalog, including lecturer names associated with courses. Names are personal data even when publicly available. The app does not access your InSIS account, grades, or enrollment record.
 
@@ -16,17 +16,18 @@ The project maintainers operate the service and decide how data is processed (th
 
 ## Information used by the service
 
-| Purpose                             | Information                                                         | Storage and retention                                                                                        |
-| ----------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Course browsing                     | Public course, timetable, study plan, faculty, and lecturer data    | Application database; refreshed from InSIS                                                                   |
-| Draft planning                      | Wizard choices, completed-course marks, schedules, and preferences  | Your browser's local storage; clear browser data to remove them                                              |
-| Shared timetable and calendar links | Selected units (including lecturer names) and calendar settings     | Redis; links expire after 180 days without a view, and viewing renews that period                            |
-| Usage analytics                     | Page views, referrers, and feature events                           | Self-hosted Umami; scheduled deletion after 13 months                                                        |
-| Optional feedback                   | Your rating and any comment you submit                              | Umami event data; scheduled deletion after 12 months                                                         |
-| Error diagnosis                     | JavaScript errors, page address, and Web Vitals                     | Self-hosted Grafana Faro and Loki; logs retained for up to 7 days                                            |
-| Security and abuse protection       | IP address, request path, and status of requests to the API and MCP | Rate-limit counters and recent error entries in Redis (up to 24 hours); server logs in Loki for up to 7 days |
+| Purpose                             | Information                                                                          | Storage and retention                                                                                        |
+| ----------------------------------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| Course browsing                     | Public course, timetable, study plan, faculty, and lecturer data                     | Application database; refreshed from InSIS                                                                   |
+| Draft planning                      | Wizard choices, completed-course marks, schedules, and preferences                   | Your browser's local storage; clear browser data to remove them                                              |
+| Shared timetable and calendar links | Selected units (including lecturer names) and calendar settings                      | Redis; links expire after 180 days without a view, and viewing renews that period                            |
+| Usage analytics                     | Page views, referrers, and feature events                                            | Self-hosted Umami; scheduled deletion after 13 months                                                        |
+| Optional feedback                   | Your rating and any comment you submit                                               | Umami event data; scheduled deletion after 12 months                                                         |
+| Bug reports                         | The text you send and the page you send it from (without the share-link ID or query) | A private Discord channel of the team; kept until we delete it; sooner on request                            |
+| Error diagnosis                     | JavaScript errors, page address, and Web Vitals                                      | Self-hosted Grafana Faro and Loki; logs retained for up to 7 days                                            |
+| Security and abuse protection       | IP address, request path, and status of requests to the API and MCP                  | Rate-limit counters and recent error entries in Redis (up to 24 hours); server logs in Loki for up to 7 days |
 
-Feedback comments are free text. Please do not include personal details. A comment may itself contain personal data even though the form asks you to avoid it. We send feedback only when you submit it. A share link lets anyone holding it view the selected timetable; share it accordingly.
+Feedback comments are free text. Please do not include personal details. A comment may itself contain personal data even though the form asks you to avoid it. We send feedback and bug reports only when you submit them. Before a bug report leaves our server, it removes e-mail addresses, phone numbers, IP addresses, and share-link IDs from the text; we do not attach your IP address. A share link lets anyone holding it view the selected timetable; share it accordingly.
 
 ## Cookies and tracking
 
@@ -42,11 +43,11 @@ The project offers an MCP server that lets AI assistants you choose search cours
 
 ## Recipients and transfers
 
-Cloudflare delivers and protects the site and may process data outside the EEA under its [data processing terms](https://www.cloudflare.com/cloudflare-customer-dpa/). Application services run on Contabo infrastructure in France. Our server loads course ratings from Studolog and sends it only the course code, never data about you. Analytics, error diagnosis, and logs are self-hosted; we do not sell data or use it for advertising or profiling.
+Cloudflare delivers and protects the site and may process data outside the EEA under its [data processing terms](https://www.cloudflare.com/cloudflare-customer-dpa/). Application services run on Contabo infrastructure in France. Our server loads course ratings from Studolog and sends it only the course code, never data about you. Our server passes bug reports to Discord (Discord Netherlands B.V. and Discord Inc., USA), which processes them under its [privacy policy](https://discord.com/privacy). Analytics, error diagnosis, and logs are self-hosted; we do not sell data or use it for advertising or profiling.
 
 ## Legal basis
 
-We rely on legitimate interests (Art. 6(1)(f) GDPR) to operate, secure, and improve the service, to provide public course information, and to protect it from abuse. Optional feedback is submitted by your own choice. Technical request information, including your IP address, is processed when you access the service.
+We rely on legitimate interests (Art. 6(1)(f) GDPR) to operate, secure, and improve the service, to provide public course information, and to protect it from abuse. Optional feedback and bug reports are submitted by your own choice. Technical request information, including your IP address, is processed when you access the service.
 
 ## Your rights
 

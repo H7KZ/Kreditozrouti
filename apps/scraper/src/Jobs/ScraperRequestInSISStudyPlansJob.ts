@@ -28,7 +28,7 @@ export default async function ScraperRequestInSISStudyPlansJob(data: ScraperInSI
 	const initialResult = await client.get<string>(Config.insis.studyPlansUrl)
 
 	if (!initialResult.success) {
-		if (initialResult.status === 429) throw new InSISRateLimitError(initialResult.retryAfter ?? 60)
+		if (initialResult.retryAfter !== undefined) throw new InSISRateLimitError(initialResult.retryAfter)
 		throw new InSISNetworkError('Study plan faculty list could not be fetched')
 	}
 

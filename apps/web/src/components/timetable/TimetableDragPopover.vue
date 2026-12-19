@@ -99,21 +99,21 @@ const durationFormatted = computed(() => {
 			<!-- Selected time info -->
 			<div class="mb-3 space-y-1 text-sm">
 				<div class="flex items-center justify-between">
-					<span class="text-(--insis-gray-500)">{{ $t('common.day') }}:</span>
+					<span class="text-(--insis-text-3)">{{ $t('common.day') }}:</span>
 					<span class="font-medium text-(--insis-text)">{{ dayLabel }}</span>
 				</div>
 				<div class="flex items-center justify-between">
-					<span class="text-(--insis-gray-500)">{{ $t('common.time') }}:</span>
+					<span class="text-(--insis-text-3)">{{ $t('common.time') }}:</span>
 					<span class="font-medium text-(--insis-text)">{{ timeRange }}</span>
 				</div>
 				<div class="flex items-center justify-between">
-					<span class="text-(--insis-gray-500)">{{ $t('common.duration') }}:</span>
-					<span class="text-(--insis-gray-600)">{{ durationFormatted }}</span>
+					<span class="text-(--insis-text-3)">{{ $t('common.duration') }}:</span>
+					<span class="text-(--insis-text-2)">{{ durationFormatted }}</span>
 				</div>
 			</div>
 
 			<!-- Description -->
-			<p class="mb-3 text-xs text-(--insis-gray-500)">{{ $t('components.timetable.TimetableDragPopover.description') }}</p>
+			<p class="mb-3 text-xs text-(--insis-text-3)">{{ $t('components.timetable.TimetableDragPopover.description') }}</p>
 
 			<!-- Actions -->
 			<div class="flex items-center justify-end gap-2">

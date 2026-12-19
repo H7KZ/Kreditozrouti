@@ -37,7 +37,7 @@ const scraperRequestQueue = new Queue<ScraperRequestJob>(ScraperRequestQueue, {
 		attempts: 3,
 		backoff: { type: 'exponential', delay: 10_000 },
 		removeOnComplete: { count: 100 },
-		removeOnFail: { age: 86_400 }
+		removeOnFail: { age: 86_400, count: 5000 }
 	}
 }) as Queue<ScraperRequestJob, unknown, string, ScraperRequestJob, unknown, string>
 
@@ -80,7 +80,12 @@ instrumentWorker(scraperResponseWorker)
 instrumentWorker(partnerUsageWorker)
 
 /** The response queue has no default attempts, and one database error must not cost a day's scrape. */
-const scheduledResponseOptions = { attempts: 3, backoff: { type: 'exponential', delay: 60_000 }, removeOnComplete: true, removeOnFail: { age: 86_400 } }
+const scheduledResponseOptions = {
+	attempts: 3,
+	backoff: { type: 'exponential', delay: 60_000 },
+	removeOnComplete: true,
+	removeOnFail: { age: 86_400, count: 5000 }
+}
 
 // Exported BullMQ Object
 
@@ -122,7 +127,7 @@ const scraper = {
 				data: {
 					type: 'InSIS:AcademicSchedules' as const
 				},
-				opts: { removeOnComplete: true, removeOnFail: { age: 86400 } }
+				opts: { removeOnComplete: true, removeOnFail: { age: 86_400, count: 5000 } }
 			}
 		)
 
@@ -161,7 +166,7 @@ const scraper = {
 				data: {
 					type: 'InSIS:FacultyTimetables' as const
 				},
-				opts: { removeOnComplete: true, removeOnFail: { age: 86400 } }
+				opts: { removeOnComplete: true, removeOnFail: { age: 86_400, count: 5000 } }
 			}
 		)
 
@@ -181,7 +186,7 @@ const scraper = {
 		await partnerUsageQueue.upsertJobScheduler(
 			PartnerUsageFlushScheduler,
 			{ pattern: '5 * * * *' },
-			{ name: 'Partner usage flush (hourly at :05)', data: {}, opts: { removeOnComplete: true, removeOnFail: { age: 86400 } } }
+			{ name: 'Partner usage flush (hourly at :05)', data: {}, opts: { removeOnComplete: true, removeOnFail: { age: 86_400, count: 5000 } } }
 		)
 
 		logger.info('bullmq.schedulers_configured')

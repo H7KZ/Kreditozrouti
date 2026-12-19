@@ -111,6 +111,26 @@ export const useScheduleSlotsStore = defineStore('schedule-slots', () => {
 		return newSlot
 	}
 
+	/**
+	 * Frees the timetable for other contents without losing the current ones: a saved schedule is let go of, anything
+	 * else is saved first. Returns false, and changes nothing, when there is no room to save it.
+	 */
+	function setAside(name: string, units: SelectedCourseUnit[]): boolean {
+		if (!activeSlotId.value && units.length > 0 && !saveCurrentAsSlot(name, units)) return false
+		clearActiveSlot()
+		return true
+	}
+
+	function snapshot(): PersistedScheduleSlotsState {
+		return JSON.parse(JSON.stringify({ slots: slots.value, activeSlotId: activeSlotId.value }))
+	}
+
+	function restore(state: PersistedScheduleSlotsState) {
+		slots.value = state.slots
+		activeSlotId.value = state.activeSlotId
+		persist()
+	}
+
 	function clearActiveSlot() {
 		activeSlotId.value = null
 		persist()
@@ -147,6 +167,9 @@ export const useScheduleSlotsStore = defineStore('schedule-slots', () => {
 		syncActiveSlot,
 		duplicateSlot,
 		clearActiveSlot,
+		setAside,
+		snapshot,
+		restore,
 		persist,
 		hydrate
 	}

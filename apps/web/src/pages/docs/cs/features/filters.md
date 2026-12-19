@@ -6,7 +6,11 @@ order: 1
 
 # Filtry
 
-Postranní panel zužuje seznam předmětů. Filtry se kombinují; **Vymazat vše** je resetuje. Jednotlivé sekce lze sbalit a panel ukazuje počet aktivních filtrů.
+Postranní panel zužuje seznam předmětů; na telefonu ho otevřeš záložkou **Filtry** dole. Filtry se kombinují. Zapnuté filtry vidíš nad seznamem a každý můžeš zrušit kliknutím. Jednotlivé sekce lze sbalit.
+
+## Vyber semestr
+
+**Semestr** určuje, pro který semestr plánuješ. Na začátku je nastavený ten nejbližší, do kterého se budou předměty zapisovat. Když máš v rozvrhu předměty z jiného semestru, aplikace tě na to upozorní.
 
 ## Najdi předmět
 
@@ -15,14 +19,18 @@ Postranní panel zužuje seznam předmětů. Filtry se kombinují; **Vymazat vš
 - **Fakulty, úrovně studia, jazyky, skupiny a kategorie** omezují nabídku podle údajů o předmětu. Dostupné možnosti závisejí na aktuálních výsledcích.
 - **ECTS, způsob zakončení, metody hodnocení a vyučující** umožňují přesnější výběr.
 
+## Najdi kampus
+
+**Kampus** ponechá předměty, které mají aspoň jeden termín na Žižkově nebo na Jižním Městě. Snadno tak najdeš předměty, které zvládneš na jednom místě. Když přidáš i časové okno, musí obojímu vyhovět stejný termín. Předměty bez zveřejněného rozvrhu a výuka online nebo mimo oba kampusy se nezobrazí.
+
 ## Najdi vhodný čas
 
-**Časové omezení** ponechá předměty s rozvrhovou akcí ve zvoleném dni a časovém okně. Můžeš přidat více oken. Okno lze vytvořit také [tažením v rozvrhu](/docs/cs/features/timetable#tažení-k-filtrování).
+**Časové omezení** ponechá předměty s termínem ve zvoleném dni a časovém okně. Můžeš přidat více oken. Okno lze vytvořit také [tažením v rozvrhu](/docs/cs/features/timetable#tažení-k-filtrování).
 
-**Skrýt konfliktní předměty** skryje předměty, jejichž dostupné časy všechny kolidují s vybraným rozvrhem. Předmět s alespoň jedním volným časem zůstane viditelný.
+**Bez kolizí** skryje předměty, jejichž všechny termíny kolidují s tvým rozvrhem. Předmět s alespoň jedním volným termínem zůstane viditelný.
 
-**Pasuje do mého rozvrhu** seřadí předměty podle vhodnosti a skryje ty bez vhodného času. Odznak označí předmět, který vyplní mezeru nebo je v den, kdy už máš výuku. Možnost se zpřístupní po přidání první rozvrhové akce.
+**Pasuje do rozvrhu** označí předměty, které vyplní mezeru nebo jsou v den, kdy už máš výuku. Obě volby se zpřístupní, až budeš mít v rozvrhu první termín.
 
-## Splněné předměty
+## Dokončené předměty
 
-Přepínač **Zobrazit splněné předměty** přidá do seznamu předměty označené jako splněné. Označit je můžeš v průvodci nebo v rozbaleném řádku předmětu. Více v části [Rozvrh](/docs/cs/features/timetable#označit-jako-splněný).
+Volba **I dokončené** přidá do seznamu předměty, které máš označené jako dokončené. Označit je můžeš v průvodci nebo v rozbaleném řádku předmětu. Více v části [Rozvrh](/docs/cs/features/timetable#označit-jako-dokončený).

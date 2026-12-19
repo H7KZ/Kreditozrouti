@@ -4,12 +4,15 @@ export interface AlertButton {
 	action: () => void
 }
 
-export interface Alert {
-	customId?: string
+export interface AlertOptions {
 	type: 'info' | 'success' | 'warning' | 'error'
 	title?: string
 	description?: string
 	buttons?: AlertButton[]
+	/** Milliseconds until it goes away by itself. Without it the visitor closes it. */
 	timeout?: number
-	_timeout?: ReturnType<typeof setTimeout> | number | null
+}
+
+export interface Alert extends AlertOptions {
+	id: number
 }

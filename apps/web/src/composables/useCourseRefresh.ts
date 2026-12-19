@@ -112,8 +112,7 @@ export function useCourseRefresh(courseId: number) {
 				state.value = 'rate_limited'
 				startCountdown()
 			} else {
-				const message = err instanceof Error ? err.message : null
-				errorMessage.value = message ?? t('components.courses.CourseRefreshButton.unknownError')
+				errorMessage.value = t('components.courses.CourseRefreshButton.unknownError')
 				state.value = 'error'
 			}
 		}
@@ -150,12 +149,7 @@ export function useCourseRefresh(courseId: number) {
 			if (event instanceof MessageEvent && event.data) {
 				// Server-sent named 'error' event (e.g. TIMEOUT)
 				closeSSE()
-				try {
-					const data = JSON.parse(event.data) as { message?: string }
-					errorMessage.value = data.message ?? t('components.courses.CourseRefreshButton.timeoutError')
-				} catch {
-					errorMessage.value = t('components.courses.CourseRefreshButton.timeoutError')
-				}
+				errorMessage.value = t('components.courses.CourseRefreshButton.timeoutError')
 				state.value = 'error'
 			} else if (state.value === 'streaming') {
 				// Connection-level error

@@ -43,7 +43,7 @@ export default async function ScraperRequestInSISCourseJob(data: ScraperInSISCou
 	const csResult = await client.get<string>(withCzechLang(data.url))
 
 	if (!csResult.success) {
-		if (csResult.status === 429) throw new InSISRateLimitError(csResult.retryAfter ?? 60)
+		if (csResult.retryAfter !== undefined) throw new InSISRateLimitError(csResult.retryAfter)
 		throw new InSISNetworkError(`HTTP request failed for course ${courseId} at ${data.url}`)
 	}
 
@@ -54,6 +54,7 @@ export default async function ScraperRequestInSISCourseJob(data: ScraperInSISCou
 	let enHash: string | null = null
 
 	const enResult = await client.get<string>(withEnglishJazyk(withCzechLang(data.url)))
+	if (!enResult.success && enResult.retryAfter !== undefined) throw new InSISRateLimitError(enResult.retryAfter)
 	if (enResult.success) {
 		enHtml = enResult.data
 		enHash = contentHash(enHtml)
