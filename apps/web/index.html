@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="cs">
 	<head>
+		<meta charset="UTF-8" />
 		<script>
 			;(function () {
 				try {
@@ -17,11 +18,14 @@
 			;(function () {
 				var KEY = 'kreditozrouti:asset-recovery'
 				var assets = location.origin + '/assets/'
+				var PROBE = '/favicon/favicon.svg'
 				var isRunning = false
 
 				function download(url, triesLeft, options) {
 					return fetch(url, options)
 						.then(function (response) {
+							// An old file that is gone (404) is no reason to stay: the reload brings the new version.
+							if (response.status >= 500) throw new Error('HTTP ' + response.status)
 							return response.arrayBuffer()
 						})
 						.catch(function (error) {
@@ -56,14 +60,21 @@
 						})
 					}, Promise.resolve())
 						.then(function () {
+							// The files may all come from the cache. Offline, a reload would replace a working page with an error.
+							return download(PROBE, 4, { cache: 'no-store' })
+						})
+						.then(function () {
 							// A server that breaks every second request would break the reload, so this one takes its place.
-							return download('/favicon/favicon.svg', 0, { cache: 'no-store' }).catch(function () {})
+							return download(PROBE, 0, { cache: 'no-store' }).catch(function () {})
 						})
 						.then(
 							function () {
+								dispatchEvent(new Event('asset-recovery:reload'))
 								location.reload()
 							},
-							function () {}
+							function () {
+								isRunning = false
+							}
 						)
 				}
 
@@ -85,7 +96,6 @@
 				addEventListener('vite:preloadError', start)
 			})()
 		</script>
-		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 
 		<!-- Primary meta -->

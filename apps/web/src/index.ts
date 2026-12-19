@@ -22,11 +22,11 @@ const router = createRouter({
 })
 
 // The inline script in index.html reloads after a page's files were lost; this makes it open the page that was asked for.
-window.addEventListener('vite:preloadError', () => {
-	const stop = router.onError((_error, to) => {
-		stop()
-		history.replaceState(history.state, '', to.fullPath)
-	})
+let failedTarget: string | undefined
+router.onError((_error, to) => (failedTarget = to.fullPath))
+router.afterEach(() => (failedTarget = undefined))
+window.addEventListener('asset-recovery:reload', () => {
+	if (failedTarget) history.replaceState(history.state, '', failedTarget)
 })
 
 const pinia = createPinia()
