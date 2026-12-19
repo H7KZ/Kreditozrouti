@@ -183,20 +183,7 @@ export function useCourseUnitSelection(options: UseCourseUnitSelectionOptions) {
 		const course = getCourse()
 		if (!course || !unit.slots) return false
 
-		// Identify types in this unit
-		const typesInUnit = getUnitTypes(unit)
-
-		// Find existing selected units that clash with these types
-		const unitsToRemove: number[] = []
-		for (const type of typesInUnit) {
-			const existing = selectedUnits.value.find(u => u.unitType === type)
-			if (existing) {
-				unitsToRemove.push(existing.unitId)
-			}
-		}
-
-		// Remove conflicting units first
-		for (const id of unitsToRemove) timetableStore.removeUnit(id)
+		for (const id of replacedUnitIds(unit)) timetableStore.removeUnit(id)
 
 		// Add all slots from this unit
 		let allSuccess = true
@@ -243,13 +230,18 @@ export function useCourseUnitSelection(options: UseCourseUnitSelectionOptions) {
 		}
 	}
 
-	/** Drops what `handleAddUnit` would take out of the timetable first, since a replaced unit cannot clash. */
+	/** Selected units of this course that make room when the given one is added: a course needs one unit of each type. */
+	function replacedUnitIds(unit: Pick<CourseUnitDTO, 'slots'>): Set<number> {
+		const types = getUnitTypes(unit)
+		return new Set(selectedUnits.value.filter(u => types.includes(u.unitType)).map(u => u.unitId))
+	}
+
+	/** A unit that would be replaced cannot clash. A unit that is already selected replaces nothing. */
 	function withoutReplaced(slot: CourseUnitSlotDTO, conflicts: SelectedCourseUnit[]): SelectedCourseUnit[] {
-		const course = getCourse()
-		const unit = course?.units?.find(u => u.id === slot.unit_id)
-		if (!course || !unit) return conflicts
-		const replacedTypes = getUnitTypes(unit)
-		return conflicts.filter(c => c.courseId !== course.id || !replacedTypes.includes(c.unitType))
+		const unit = getCourse()?.units?.find(u => u.id === slot.unit_id)
+		if (!unit || isUnitSelected(unit.id)) return conflicts
+		const replaced = replacedUnitIds(unit)
+		return conflicts.filter(c => !replaced.has(c.unitId))
 	}
 
 	function getSlotConflicts(slot: CourseUnitSlotDTO): SelectedCourseUnit[] {

@@ -40,6 +40,26 @@ describe('clashes shown for the units of an opened course', () => {
 		expect(unitHasConflicts(lecture)).toBe(true)
 	})
 
+	it('leave out a whole combined unit, also where only its other type overlaps', () => {
+		const combined = {
+			id: 4,
+			slots: [...unit(4, 'exercise', 900).slots, { ...unit(4, 'lecture', 555).slots[0]!, id: 5 }]
+		} as unknown as CourseUnitWithSlots
+		const { handleAddUnit, unitHasConflicts } = useCourseUnitSelection({ course: course(1, [combined, overlapping]) })
+		handleAddUnit(combined)
+
+		expect(unitHasConflicts(overlapping)).toBe(false)
+		handleAddUnit(overlapping)
+		expect(useTimetableStore().selectedUnits.map(u => u.unitId)).toEqual([2])
+	})
+
+	it('keep a clash between two parallels that a shared timetable holds at once', () => {
+		const both = course(1, [early, overlapping])
+		const timetable = useTimetableStore()
+		for (const u of [early, overlapping]) timetable.addUnit(both, u, u.slots[0]!)
+		expect(useCourseUnitSelection({ course: both }).unitHasConflicts(overlapping)).toBe(true)
+	})
+
 	it('keep a clash with another course', () => {
 		useCourseUnitSelection({ course: course(2, [unit(9, 'exercise', 555)]) }).handleAddUnit(unit(9, 'exercise', 555))
 		const { getSlotConflicts } = useCourseUnitSelection({ course: course(1, [early, overlapping]) })
