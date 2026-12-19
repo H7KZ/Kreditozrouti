@@ -32,3 +32,5 @@ Slot `time_from` and `time_to` are integer minutes from midnight: `08:00` is `48
 ## Schema changes
 
 Add a Kysely migration in `apps/api/src/Database/migrations/` and update the matching table interface in `packages/types/src/db.ts`. Keep the API query and response projections in sync. See [engineering setup](../engineering/SETUP.md) for local MySQL.
+
+A release also starts on a database that a newer release has migrated: `rollbackSafeMigrations` passes over executed migrations it has no file for. That holds only while migrations expand the schema.

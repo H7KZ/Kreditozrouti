@@ -3,6 +3,7 @@ import * as path from 'path'
 import { pathToFileURL } from 'url'
 import { FileMigrationProvider, Migrator } from 'kysely/migration'
 import { mysql } from '@api/clients'
+import { rollbackSafeMigrations } from '@api/Database/rollbackSafeMigrations'
 import { Paths } from '@api/paths'
 
 /**
@@ -23,12 +24,15 @@ export class SQLService {
 		const migrator = new Migrator({
 			db: mysql,
 			allowUnorderedMigrations: false,
-			provider: new FileMigrationProvider({
-				fs,
-				// ESM on Windows rejects bare C:\ paths - join must return a file:// URL
-				path: { join: (...args: string[]) => pathToFileURL(path.join(...args)).href },
-				migrationFolder: Paths.Database.migrations
-			})
+			provider: await rollbackSafeMigrations(
+				mysql,
+				new FileMigrationProvider({
+					fs,
+					// ESM on Windows rejects bare C:\ paths - join must return a file:// URL
+					path: { join: (...args: string[]) => pathToFileURL(path.join(...args)).href },
+					migrationFolder: Paths.Database.migrations
+				})
+			)
 		})
 
 		const { results, error } = await migrator.migrateToLatest()
