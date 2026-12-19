@@ -1,6 +1,6 @@
 import { createHash } from 'crypto'
 import type { ScraperInSISCourse, ScraperInSISCourseRequestJob } from '@kreditozrouti/types'
-import { extractSemester, extractYear } from '@kreditozrouti/core/utils'
+import { extractYear } from '@kreditozrouti/core/utils'
 import LoggerJobContext from '@scraper/Context/LoggerJobContext'
 import { InSISNetworkError, InSISParseError, InSISRateLimitError } from '@scraper/Errors/InSISErrors'
 import ExtractInSISCourseService, { COURSE_EXTRACTOR_VERSION } from '@scraper/Services/ExtractInSISCourseService'
@@ -16,11 +16,12 @@ function contentHash(html: string): string {
  * Names the fields every course has, so a page whose labels changed fails loudly instead of overwriting a good row
  * with nulls. A login or maintenance page answered with 200 lands here as well, hence the retry.
  */
-function missingRequiredFields(course: ScraperInSISCourse): string[] {
+export function missingRequiredFields(course: ScraperInSISCourse): string[] {
 	const missing: string[] = []
 	if (!course.ident) missing.push('ident')
 	if (!course.faculty?.ident) missing.push('faculty')
-	if (!extractSemester(course.period) || !extractYear(course.period)) missing.push('period')
+	// Some courses run for a whole year, so a period without a semester is complete.
+	if (!extractYear(course.period)) missing.push('period')
 	if (course.timetable === null) missing.push('timetable')
 	return missing
 }

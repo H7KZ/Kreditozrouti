@@ -135,12 +135,17 @@ const ENGLISH_PAGE_FIELDS: ReadonlySet<string> = new Set([
 	'content_hash_en'
 ])
 
+/**
+ * @param storedEnglish English names by Czech name. Pass it when the English page could not be fetched: its hash stays
+ * stored, so nothing would ever restore the names.
+ */
 export function buildAssessmentRows(
-	methods: ScraperInSISCourseAssessmentMethod[]
+	methods: ScraperInSISCourseAssessmentMethod[],
+	storedEnglish?: ReadonlyMap<string | null, string | null>
 ): { method: string | null; method_en: string | null; weight: number | null }[] {
 	return [...new Map(methods.map(m => [m.method, m])).values()].map(m => ({
 		method: m.method,
-		method_en: m.method_en ?? null,
+		method_en: m.method_en ?? storedEnglish?.get(m.method) ?? null,
 		weight: m.weight != null ? parseFloat(m.weight) : null
 	}))
 }
@@ -242,7 +247,7 @@ export default async function ScraperResponseInSISCourseJob(data: ScraperInSISCo
 
 		await trx.insertInto(CourseTable._table).values(coursePayload).onDuplicateKeyUpdate(updatePayload).execute()
 
-		await syncAssessmentMethods(trx, course.id, course.assessment_methods ?? [])
+		if (course.assessment_methods) await syncAssessmentMethods(trx, course.id, course.assessment_methods, Boolean(course.content_hash_en))
 		if (course.timetable) await syncTimetable(trx, course.id, course.timetable)
 	})
 
@@ -306,10 +311,20 @@ async function syncLecturers(courseId: number, refs: ScraperInSISCourseLecturer[
 /**
  * Reconciles assessment methods.
  */
-async function syncAssessmentMethods(trx: Transaction<Database>, courseId: number, incomingMethods: ScraperInSISCourseAssessmentMethod[]): Promise<void> {
+async function syncAssessmentMethods(
+	trx: Transaction<Database>,
+	courseId: number,
+	incomingMethods: ScraperInSISCourseAssessmentMethod[],
+	hasEnglishPage: boolean
+): Promise<void> {
+	const stored = hasEnglishPage
+		? []
+		: await trx.selectFrom(CourseAssessmentTable._table).select(['method', 'method_en']).where('course_id', '=', courseId).execute()
+	const storedEnglish = new Map(stored.map(row => [row.method, row.method_en]))
+
 	await trx.deleteFrom(CourseAssessmentTable._table).where('course_id', '=', courseId).execute()
 
-	const rows = buildAssessmentRows(incomingMethods).map(r => ({ course_id: courseId, ...r }))
+	const rows = buildAssessmentRows(incomingMethods, storedEnglish).map(r => ({ course_id: courseId, ...r }))
 
 	if (rows.length > 0) {
 		await trx.insertInto(CourseAssessmentTable._table).values(rows).execute()
@@ -377,16 +392,18 @@ async function syncStudyPlansFromCourse(courseId: number, courseIdent: string, c
 
 	if (planEntries.length === 0) return 0
 
-	const links = await mysql
-		.selectFrom(`${StudyPlanCourseTable._table} as spc`)
-		.innerJoin(`${CourseTable._table} as ec`, 'ec.id', 'spc.course_id')
-		.select(['spc.study_plan_id', 'spc.course_id', 'ec.year', 'ec.semester'])
-		.where('spc.course_ident', '=', courseIdent)
-		.execute()
+	const readLinks = () =>
+		mysql
+			.selectFrom(`${StudyPlanCourseTable._table} as spc`)
+			.innerJoin(`${CourseTable._table} as ec`, 'ec.id', 'spc.course_id')
+			.select(['spc.study_plan_id', 'spc.course_id', 'ec.year', 'ec.semester'])
+			.where('spc.course_ident', '=', courseIdent)
+			.execute()
 
-	const linkByPlan = new Map(links.map(l => [l.study_plan_id, l]))
+	let links = await readLinks()
+	const linkedPlans = new Set(links.map(l => l.study_plan_id))
 
-	const unlinked = planEntries.filter(entry => !linkByPlan.has(entry.study_plan_id))
+	const unlinked = planEntries.filter(entry => !linkedPlans.has(entry.study_plan_id))
 	if (unlinked.length > 0) {
 		await mysql
 			.insertInto(StudyPlanCourseTable._table)
@@ -401,14 +418,17 @@ async function syncStudyPlansFromCourse(courseId: number, courseIdent: string, c
 				}))
 			)
 			.execute()
+
+		// Another job may have linked the other semester of this course meanwhile, and the insert then did nothing.
+		links = await readLinks()
 	}
 
 	if (courseYear !== null) {
 		const score = periodScore(courseYear, courseSemester)
-		const outdated = planEntries
-			.map(entry => linkByPlan.get(entry.study_plan_id))
-			.filter(link => link !== undefined && link.course_id !== courseId && score >= periodScore(link.year, link.semester))
-			.map(link => link!.study_plan_id)
+		const listingPlans = new Set(planEntries.map(entry => entry.study_plan_id))
+		const outdated = links
+			.filter(link => listingPlans.has(link.study_plan_id) && link.course_id !== courseId && score >= periodScore(link.year, link.semester))
+			.map(link => link.study_plan_id)
 
 		if (outdated.length > 0) {
 			await mysql

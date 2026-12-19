@@ -79,6 +79,9 @@ collectQueueCounts([scraperRequestQueue, scraperResponseQueue, partnerUsageQueue
 instrumentWorker(scraperResponseWorker)
 instrumentWorker(partnerUsageWorker)
 
+/** The response queue has no default attempts, and one database error must not cost a day's scrape. */
+const scheduledResponseOptions = { attempts: 3, backoff: { type: 'exponential', delay: 60_000 }, removeOnComplete: true, removeOnFail: { age: 86_400 } }
+
 // Exported BullMQ Object
 
 const scraper = {
@@ -135,7 +138,7 @@ const scraper = {
 			{
 				name: 'InSIS Study Plans Scrape Check (daily at 2 AM)',
 				data: { type: 'InSIS:RegistrationScrape' as const, target: 'study_plans' as const },
-				opts: { removeOnComplete: true, removeOnFail: { age: 86400 } }
+				opts: scheduledResponseOptions
 			}
 		)
 
@@ -145,7 +148,7 @@ const scraper = {
 			{
 				name: 'InSIS Catalog Scrape Check (daily at 3 AM)',
 				data: { type: 'InSIS:RegistrationScrape' as const, target: 'catalog' as const },
-				opts: { removeOnComplete: true, removeOnFail: { age: 86400 } }
+				opts: scheduledResponseOptions
 			}
 		)
 
@@ -170,7 +173,7 @@ const scraper = {
 			{
 				name: 'InSIS Gap Sweep (at 0:00, 4:00, 8:00, 12:00, 16:00, 20:00)',
 				data: { type: 'InSIS:GapSweep' as const },
-				opts: { removeOnComplete: true, removeOnFail: { age: 86400 } }
+				opts: scheduledResponseOptions
 			}
 		)
 

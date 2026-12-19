@@ -40,8 +40,8 @@ Both run in the API, so their payload is computed when they run. A payload store
 
 ### Data that is never overwritten by a bad page
 
-- A study plan without courses, a calendar without events, or a course page without a timetable section keeps what is stored.
-- Without the English version of a course page, the stored English texts stay.
+- A study plan without courses, a calendar without events, or a course page without a timetable or assessment section keeps what is stored.
+- Without the English version of a course page, the stored English texts and assessment names stay.
 - A plan links each course code to its newest row (LS follows ZS in the same academic year). Links are checked on every scrape, also for unchanged courses.
 
 Development scrapes use [operator commands](ENDPOINTS.md#operator-routes).
