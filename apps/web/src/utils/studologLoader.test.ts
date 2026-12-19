@@ -51,6 +51,22 @@ describe('createStudologLoader', () => {
 		expect(started).toEqual(['A1', 'D4', 'C3'])
 	})
 
+	it('keeps the request of an opened course when its row leaves the screen', async () => {
+		const fetchStats = vi.fn().mockRejectedValueOnce(new Error('429')).mockResolvedValue(RATING)
+		const loader = createStudologLoader({ fetchStats, pauseMs: 1000 })
+		loader.request('A1')
+		await vi.advanceTimersByTimeAsync(0)
+		loader.cancel('A1')
+
+		loader.request('4IT101')
+		loader.request('4IT101', true)
+		loader.cancel('4IT101')
+		await vi.advanceTimersByTimeAsync(1000)
+
+		expect(fetchStats.mock.calls).toEqual([['A1'], ['4IT101']])
+		expect(loader.ratings.get('4IT101')).toEqual(RATING)
+	})
+
 	it('pauses after a failure, then tries again, and gives up after three attempts', async () => {
 		const fetchStats = vi.fn().mockRejectedValue(new Error('429'))
 		const loader = createStudologLoader({ fetchStats, pauseMs: 1000 })

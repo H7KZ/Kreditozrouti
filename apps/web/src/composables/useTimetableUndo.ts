@@ -1,3 +1,5 @@
+import type { SelectedCourseUnit } from '@web/types'
+import { watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAlertsStore } from '@web/stores/alerts.store'
 import { useScheduleSlotsStore } from '@web/stores/schedule-slots.store'
@@ -12,13 +14,23 @@ export function useTimetableUndo() {
 	const timetableStore = useTimetableStore()
 	const slotsStore = useScheduleSlotsStore()
 
+	/** What the visitor has chosen and saved, without details the app fills in by itself. */
+	function contents(): string {
+		const slotIds = (units: SelectedCourseUnit[]) => units.map(unit => unit.slotId)
+		return JSON.stringify([
+			slotIds(timetableStore.selectedUnits),
+			slotsStore.activeSlotId,
+			slotsStore.slots.map(slot => [slot.id, slot.name, slotIds(slot.units)])
+		])
+	}
+
 	function withUndo(title: string, change: () => void) {
 		const units = [...timetableStore.selectedUnits]
 		const schedules = slotsStore.snapshot()
 
 		change()
 
-		alertsStore.addAlert({
+		const alertId = alertsStore.addAlert({
 			type: 'info',
 			title,
 			timeout: UNDO_MS,
@@ -32,6 +44,16 @@ export function useTimetableUndo() {
 				}
 			]
 		})
+
+		// Undo puts everything back as it was, so the next change ends the offer instead of being lost with it.
+		const stop = watch(
+			contents,
+			() => {
+				stop()
+				alertsStore.removeAlert(alertId)
+			},
+			{ flush: 'sync' }
+		)
 	}
 
 	return { withUndo }

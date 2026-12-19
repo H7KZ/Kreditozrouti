@@ -470,6 +470,7 @@ export const useTimetableStore = defineStore('timetable', () => {
 		removeFromStorage(STORAGE_KEYS.TIMETABLE)
 		const scheduleSlotsStore = useScheduleSlotsStore()
 		scheduleSlotsStore.syncActiveSlot([])
+		syncCoursesStoreExclusion()
 	}
 
 	return {

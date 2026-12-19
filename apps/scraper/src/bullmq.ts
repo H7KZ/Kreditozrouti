@@ -68,7 +68,8 @@ const scraper = {
 
 	init(): void {
 		scraper.worker.request.on('failed', (job, err) => {
-			if (!job || job.attemptsMade < (job.opts.attempts ?? 1)) return
+			// Set only once BullMQ gives up. Attempts left say nothing: a job that stalled too often fails with some to spare.
+			if (!job?.finishedOn) return
 			logger.error({ job_id: job.id, job_name: job.name, err }, 'scraper.job_permanently_failed')
 
 			// Somebody may be watching this course refresh; see the status stream in the API.

@@ -25,6 +25,8 @@ export function createStudologLoader({ fetchStats, concurrency = 2, pauseMs = 30
 	const loadedAt = new Map<string, number>()
 	const attempts = new Map<string, number>()
 	const loading = new Set<string>()
+	/** How many places on the page want a course: its row and its opened detail ask separately. */
+	const wanted = new Map<string, number>()
 	let queue: string[] = []
 	let pausedUntil = 0
 	let timer: ReturnType<typeof setTimeout> | undefined
@@ -58,24 +60,30 @@ export function createStudologLoader({ fetchStats, concurrency = 2, pauseMs = 30
 			pausedUntil = Date.now() + pauseMs
 			const tried = (attempts.get(ident) ?? 0) + 1
 			attempts.set(ident, tried)
-			if (tried < MAX_ATTEMPTS) queue.push(ident)
+			if (tried < MAX_ATTEMPTS && wanted.has(ident)) queue.push(ident)
 		} finally {
 			loading.delete(ident)
 			pump()
 		}
 	}
 
-	/** Asks for a rating. `urgent` goes first: the visitor opened that course. */
+	/** Asks for a rating. `urgent` goes first: the visitor opened that course. Every request is withdrawn with `cancel`. */
 	function request(ident: string, urgent = false) {
+		wanted.set(ident, (wanted.get(ident) ?? 0) + 1)
 		if (isFresh(ident) || loading.has(ident)) return
-		queue = queue.filter(queued => queued !== ident)
-		if (urgent) queue.unshift(ident)
-		else queue.push(ident)
+		if (urgent) queue = [ident, ...queue.filter(queued => queued !== ident)]
+		else if (!queue.includes(ident)) queue.push(ident)
 		pump()
 	}
 
-	/** Withdraws a request that has not started. */
+	/** Withdraws one request. A course leaves the queue once nobody wants it. */
 	function cancel(ident: string) {
+		const others = (wanted.get(ident) ?? 0) - 1
+		if (others > 0) {
+			wanted.set(ident, others)
+			return
+		}
+		wanted.delete(ident)
 		queue = queue.filter(queued => queued !== ident)
 	}
 
