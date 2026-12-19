@@ -35,7 +35,7 @@
     "special_requirements": "Poplatek za semestrální studium předmětu: 1 500 Kč.",
     "literature_required": null,
     "literature_recommended": "Tilbury A, English unlimited. B1 pre-intermedie, Coursebook, Cambridge: Cambridge University Press, 2013. ISBN 978-0-521-69777-4",
-    "assessment_methods": null,
+    "assessment_methods": [],
     "timetable": [
         {
             "lecturer": "PhDr. Zuzana Míšková",

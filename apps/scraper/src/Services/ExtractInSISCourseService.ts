@@ -97,7 +97,7 @@ export default class ExtractInSISCourseService {
 			guarantors: people.guarantors,
 			lecturer_refs: people.refs,
 			...syllabus,
-			assessment_methods: assessmentMethods.length > 0 ? assessmentMethods : null,
+			assessment_methods: assessmentMethods,
 			timetable,
 			study_plans: plans,
 			study_load: studyLoad.length > 0 ? studyLoad : null,
@@ -315,14 +315,19 @@ export default class ExtractInSISCourseService {
 		}
 	}
 
-	private static extractAssessmentMethods($: CheerioAPI): ScraperInSISCourseAssessmentMethod[] {
+	/**
+	 * Null means the section could not be read. InSIS closes the table with a total even when it lists no methods, so an
+	 * empty list is only reported when that row is there.
+	 */
+	private static extractAssessmentMethods($: CheerioAPI): ScraperInSISCourseAssessmentMethod[] | null {
 		const methods: ScraperInSISCourseAssessmentMethod[] = []
+		let hasTotal = false
 
 		const headerRow = $('td')
 			.filter((_, el) => cleanText($(el).text()).includes('Způsoby a kritéria hodnocení'))
 			.parent('tr')
 
-		if (!headerRow.length) return methods
+		if (!headerRow.length) return null
 
 		const table = headerRow.next('tr').find('table')
 		table.find('tbody tr').each((_, row) => {
@@ -332,7 +337,9 @@ export default class ExtractInSISCourseService {
 			const method = cleanText($(cols[0]).text()) || cleanText($(cols[1]).text())
 			const valText = cleanText($(cols).last().text())
 
-			if (method && valText && !method.toLowerCase().includes('celkem')) {
+			if (method.toLowerCase().includes('celkem')) {
+				hasTotal = true
+			} else if (method && valText) {
 				methods.push({
 					method: serializeValue(method),
 					method_en: null,
@@ -341,7 +348,7 @@ export default class ExtractInSISCourseService {
 			}
 		})
 
-		return methods
+		return methods.length > 0 || hasTotal ? methods : null
 	}
 
 	/**

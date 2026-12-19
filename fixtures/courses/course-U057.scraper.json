@@ -35,7 +35,7 @@
     "special_requirements": "Poplatek za semestrální studium předmětu: 1 000 Kč.",
     "literature_required": null,
     "literature_recommended": null,
-    "assessment_methods": null,
+    "assessment_methods": [],
     "timetable": [
         {
             "lecturer": "Ing. Hana Krohová",
