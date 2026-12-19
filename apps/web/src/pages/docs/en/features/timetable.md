@@ -56,7 +56,7 @@ When InSIS provides prerequisite data, the expanded course row groups it as requ
 
 ## Student ratings
 
-The **Studolog** column and the expanded course row show a course's rating and difficulty from [Studolog](https://studolog.cz) when students have rated it there. Students write the ratings on Studolog; Kreditožrouti only displays them. Ratings load for the courses on your screen, so they can appear a moment after the list. Studolog does not allow sorting or filtering by them.
+The **Studolog** column and the expanded course row show a course's rating and difficulty from [Studolog](https://studolog.cz) when students have rated it there. Students write the ratings on Studolog; Kreditožrouti only displays them. We refresh the ratings about once a week. Click the column header to sort by rating; unrated courses always come last. You can also [filter](/docs/en/features/filters#choose-by-rating) by rating and difficulty.
 
 ## Mark as completed
 

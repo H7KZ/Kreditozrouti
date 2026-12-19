@@ -1,7 +1,7 @@
 import type { CoursesFilter, Database, InSISDay, KnownCampus } from '@kreditozrouti/types'
 import type { Kysely, RawBuilder } from 'kysely'
 import { AliasedExpression, Nullable, SelectQueryBuilder, sql } from 'kysely'
-import { CourseAssessmentTable, CourseTable, CourseUnitSlotTable, CourseUnitTable, StudyPlanCourseTable } from '@kreditozrouti/types'
+import { CourseAssessmentTable, CourseTable, CourseUnitSlotTable, CourseUnitTable, StudologRatingTable, StudyPlanCourseTable } from '@kreditozrouti/types'
 import { ASSESSMENT_BUCKETS } from '../domain/assessment.js'
 import { INSIS_DAY_DENORM, LANGUAGE_DENORM, LEVEL_DENORM, MODE_OF_COMPLETION_DENORM } from '../domain/constants.js'
 import { CAMPUS_LOCATION_PREFIXES } from '../domain/timetable.js'
@@ -298,6 +298,21 @@ export class CourseFilterBuilder {
 			)
 		}
 
+		// Rounded like the score people see, so a course shown with 4.5 passes a minimum of 4.5. Without the cast MySQL
+		// rounds the binary value, and 4.45 becomes 4.4.
+		if (filters.studolog_min_score !== undefined && ignore !== 'studolog_min_score') {
+			const rated = db
+				.selectFrom(`${StudologRatingTable._table} as sr`)
+				.select('sr.ident')
+				.where(sql<number>`ROUND(CAST(sr.score AS DECIMAL(20, 15)), 1)`, '>=', filters.studolog_min_score)
+			query = query.where('c1.ident', 'in', rated)
+		}
+
+		if (filters.studolog_difficulties?.length && ignore !== 'studolog_difficulties') {
+			const rated = db.selectFrom(`${StudologRatingTable._table} as sr`).select('sr.ident').where('sr.difficulty', 'in', filters.studolog_difficulties)
+			query = query.where('c1.ident', 'in', rated)
+		}
+
 		// Availability filters
 		if (filters.completed_course_idents?.length && !['completed_course_idents'].includes(ignore!)) {
 			query = query.where('c1.ident', 'not in', filters.completed_course_idents)
@@ -378,8 +393,8 @@ export class CourseFilterBuilder {
 
 	/**
 	 * @param {CoursesFilter} filters - The full filter object for the current request.
-	 * @returns {boolean} true when any filter that requires table joins (times, lecturers, study
-	 *   plan) is active.
+	 * @returns {boolean} true when any filter that reads other tables (times, lecturers, study
+	 *   plan, ratings) is active.
 	 */
 	public static filtersRequireJoins(filters: CoursesFilter): boolean {
 		return (
@@ -391,6 +406,8 @@ export class CourseFilterBuilder {
 			!!filters.groups?.length ||
 			!!filters.categories?.length ||
 			!!filters.assessment_methods?.length ||
+			filters.studolog_min_score !== undefined ||
+			!!filters.studolog_difficulties?.length ||
 			!!filters.search?.trim()
 		)
 	}

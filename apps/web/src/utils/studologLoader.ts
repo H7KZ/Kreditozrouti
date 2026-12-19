@@ -7,19 +7,19 @@ interface Options {
 	concurrency?: number
 	/** How long to leave the API alone after a failed request. */
 	pauseMs?: number
-	/** How long a rating may be shown before it is read again. Matches Studolog's `Cache-Control`. */
+	/** How long a rating may be shown before it is read again. The server itself refreshes a rating about once a week. */
 	ttlMs?: number
 }
 
 const MAX_ATTEMPTS = 3
 
 /**
- * Loads Studolog ratings one course at a time, only for courses somebody is looking at.
- * Studolog has no bulk endpoint and does not allow bulk reading, so rows ask when they come into view and withdraw when
- * they leave; a failure pauses the queue. Only a broken connection is
- * tried again at once, by the client; a refusal from Studolog never is.
+ * Ratings for the course list. Most come with the courses; this loads the ones the server has not looked up yet, one
+ * course at a time and only for courses somebody is looking at, because each costs a request of Studolog's small quota.
+ * Rows ask when they come into view and withdraw when they leave. A failure pauses the queue. Only a broken connection
+ * is tried again at once, by the client; a refusal from Studolog never is.
  */
-export function createStudologLoader({ fetchStats, concurrency = 2, pauseMs = 30_000, ttlMs = 300_000 }: Options) {
+export function createStudologLoader({ fetchStats, concurrency = 2, pauseMs = 30_000, ttlMs = 3_600_000 }: Options) {
 	/** Loaded ratings by course code. Null is a course without a rating; a missing key is not loaded yet. */
 	const ratings = shallowReactive(new Map<string, StudologStatsDTO | null>())
 
@@ -68,6 +68,13 @@ export function createStudologLoader({ fetchStats, concurrency = 2, pauseMs = 30
 		}
 	}
 
+	/** Stores a rating that arrived some other way, so nobody asks for it. */
+	function keep(ident: string, stats: StudologStatsDTO | null) {
+		ratings.set(ident, stats)
+		loadedAt.set(ident, Date.now())
+		queue = queue.filter(queued => queued !== ident)
+	}
+
 	/** Asks for a rating. `urgent` goes first: the visitor opened that course. Every request is withdrawn with `cancel`. */
 	function request(ident: string, urgent = false) {
 		wanted.set(ident, (wanted.get(ident) ?? 0) + 1)
@@ -88,5 +95,5 @@ export function createStudologLoader({ fetchStats, concurrency = 2, pauseMs = 30
 		queue = queue.filter(queued => queued !== ident)
 	}
 
-	return { ratings, request, cancel }
+	return { ratings, keep, request, cancel }
 }

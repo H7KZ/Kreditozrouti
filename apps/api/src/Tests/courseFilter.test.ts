@@ -34,6 +34,23 @@ describe('campus filter', () => {
 	})
 })
 
+describe('rating filters', () => {
+	it('compare the rounded score, because that is the one people see', () => {
+		expect(sqlFor({ studolog_min_score: 4 })).toMatch(/`ident` in \(select .*ROUND\(CAST\(sr\.score AS DECIMAL\(20, 15\)\), 1\) >= \?\)/)
+	})
+
+	it('leave the difficulty out when the difficulty facet is computed, but not the score', () => {
+		const sql = sqlFor({ studolog_min_score: 4, studolog_difficulties: ['lehké'] }, 'studolog_difficulties')
+		expect(sql).not.toContain('`sr`.`difficulty`')
+		expect(sql).toContain('ROUND')
+	})
+
+	it('are not ignored by the simple facets', () => {
+		expect(CourseFilterBuilder.filtersRequireJoins({ studolog_min_score: 4, limit: 20, offset: 0 })).toBe(true)
+		expect(CourseFilterBuilder.filtersRequireJoins({ studolog_difficulties: ['lehké'], limit: 20, offset: 0 })).toBe(true)
+	})
+})
+
 describe('study plan filter', () => {
 	it('follows the linked rows when no period is given', () => {
 		const sql = sqlFor({ study_plan_ids: [1] })

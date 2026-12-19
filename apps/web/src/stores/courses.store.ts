@@ -1,6 +1,7 @@
 import type { CoursesFilter, CoursesResponseDTO, CourseWithRelationsDTO } from '@kreditozrouti/types'
 import { computed, ref, watch } from 'vue'
 import { defineStore } from 'pinia'
+import { keepStudologStats } from '@web/composables/useStudologStats'
 import { i18n } from '@web/i18n'
 import { fetchCourses as fetchCoursesFromService } from '@web/services/courseService'
 import { useAnnouncerStore } from '@web/stores/announcer.store'
@@ -31,6 +32,7 @@ export const useCoursesStore = defineStore('courses', () => {
 		ects: [],
 		modes_of_completion: [],
 		assessment_methods: [],
+		studolog_difficulties: [],
 		time_range: { min_time: 420, max_time: 1200 }
 	})
 	const pagination = ref({ limit: 50, offset: 0, count: 0, total: 0 })
@@ -76,12 +78,14 @@ export const useCoursesStore = defineStore('courses', () => {
 				mode_of_completions: f.mode_of_completions?.length ? f.mode_of_completions : undefined,
 				mode_of_deliveries: f.mode_of_deliveries?.length ? f.mode_of_deliveries : undefined,
 				assessment_methods: f.assessment_methods?.length ? f.assessment_methods : undefined,
-				completed_course_idents: f.completed_course_idents?.length ? f.completed_course_idents : undefined
+				completed_course_idents: f.completed_course_idents?.length ? f.completed_course_idents : undefined,
+				studolog_difficulties: f.studolog_difficulties?.length ? f.studolog_difficulties : undefined
 			}
 
 			const data = await fetchCoursesFromService(payload)
 			// A newer filter change is already on its way; this answer would put the list out of step with the filters.
 			if (request !== latestRequest) return
+			keepStudologStats(data.data)
 			courses.value = data.data
 			facets.value = data.facets
 			pagination.value = data.meta

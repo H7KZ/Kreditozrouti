@@ -26,7 +26,11 @@ export interface CoursesFilter {
 	mode_of_deliveries?: string[]
 	assessment_methods?: string[]
 	completed_course_idents?: string[]
-	sort_by?: 'ident' | 'title' | 'ects' | 'faculty' | 'year' | 'semester'
+	/** Courses rated at least this well on Studolog, 1 to 5. Unrated courses never match. */
+	studolog_min_score?: number
+	/** Difficulties as Studolog writes them, for example `lehké`. Unrated courses never match. */
+	studolog_difficulties?: string[]
+	sort_by?: 'ident' | 'title' | 'ects' | 'faculty' | 'year' | 'semester' | 'studolog'
 	sort_dir?: 'asc' | 'desc'
 	limit: number
 	offset: number
@@ -185,6 +189,8 @@ export interface CourseWithRelationsDTO extends CourseDTO {
 	units: CourseUnitDTO[]
 	assessments: CourseAssessmentDTO[]
 	study_plans: StudyPlanCourseDTO[]
+	/** Null is a course without a rating. Missing means it was not looked up yet: ask `GET /courses/:ident/studolog`. */
+	studolog?: StudologStatsDTO | null
 }
 
 /** Study plan as returned by the search API, mapped from the scraped InSIS plan. */
@@ -226,6 +232,7 @@ export interface CoursesResponseDTO {
 		ects: FacetItem[]
 		modes_of_completion: FacetItem[]
 		assessment_methods: FacetItem[]
+		studolog_difficulties: FacetItem[]
 		time_range: { min_time: number; max_time: number }
 	}
 	meta: PaginationMeta

@@ -389,6 +389,18 @@ export class ApiUsageHourlyTable {
 export type ApiUsageHourly = Selectable<ApiUsageHourlyTable>
 export type NewApiUsageHourly = Insertable<Omit<ExcludeMethods<ApiUsageHourlyTable>, 'id'>>
 
+/** Kysely table `studolog_ratings`: our copy of the student rating of one course code. Score and difficulty are both null when Studolog has none. */
+export class StudologRatingTable {
+	static readonly _table = 'studolog_ratings' as const
+
+	ident!: string
+
+	score!: number | null
+	difficulty!: string | null
+
+	checked_at!: ColumnType<Date, Date | undefined, Date | undefined>
+}
+
 type AllTableClasses =
 	| typeof CourseTable
 	| typeof CourseAssessmentTable
@@ -406,6 +418,7 @@ type AllTableClasses =
 	| typeof ApiConsumerTable
 	| typeof ApiKeyTable
 	| typeof ApiUsageHourlyTable
+	| typeof StudologRatingTable
 
 /** Kysely schema map: each MySQL table name (`_table`) maps to the instance type of its table class. Used as the type argument of `Kysely<Database>`. */
 export type Database = {

@@ -5,6 +5,8 @@ import { computed, ref } from 'vue'
 export interface UseFacetFilteringOptions {
 	/** Maximum visible items before "show more" */
 	maxVisible?: number
+	/** The values have an order of their own: show all of them in it, instead of selected and frequent ones first. */
+	ordered?: boolean
 	/** Initial search query */
 	initialSearch?: string
 }
@@ -25,7 +27,7 @@ export interface UseFacetFilteringOptions {
  * ```
  */
 export function useFacetFiltering(facets: Ref<FacetItem[]>, selected: Ref<string[]>, options: UseFacetFilteringOptions = {}) {
-	const { maxVisible = 5, initialSearch = '' } = options
+	const { maxVisible = 5, ordered = false, initialSearch = '' } = options
 
 	const searchQuery = ref(initialSearch)
 	const listExpanded = ref(false)
@@ -52,6 +54,7 @@ export function useFacetFiltering(facets: Ref<FacetItem[]>, selected: Ref<string
 	 * Sorted facets: selected items first, then by count descending.
 	 */
 	const sortedFacets = computed(() => {
+		if (ordered) return combinedFacets.value
 		return [...combinedFacets.value].sort((a, b) => {
 			const aSelected = selected.value.includes(String(a.value))
 			const bSelected = selected.value.includes(String(b.value))
@@ -94,7 +97,7 @@ export function useFacetFiltering(facets: Ref<FacetItem[]>, selected: Ref<string
 	 */
 	function getVisibleFacets(filteredFacets: Ref<FacetItem[]>) {
 		return computed(() => {
-			if (listExpanded.value) return filteredFacets.value
+			if (ordered || listExpanded.value) return filteredFacets.value
 
 			const selectedItems = filteredFacets.value.filter(f => selected.value.includes(String(f.value)))
 			const nonSelectedItems = filteredFacets.value.filter(f => !selected.value.includes(String(f.value)))

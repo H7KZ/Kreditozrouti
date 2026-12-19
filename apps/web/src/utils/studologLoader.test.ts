@@ -12,6 +12,20 @@ describe('createStudologLoader', () => {
 		vi.useRealTimers()
 	})
 
+	it('does not ask for a rating that came with the courses, even if it was already waiting', async () => {
+		const fetchStats = vi.fn().mockReturnValue(new Promise(() => undefined))
+		const loader = createStudologLoader({ fetchStats, concurrency: 1 })
+
+		loader.keep('A', null)
+		for (const ident of ['A', 'B', 'C']) loader.request(ident)
+		loader.keep('C', RATING)
+		await vi.advanceTimersByTimeAsync(0)
+
+		expect(fetchStats.mock.calls).toEqual([['B']])
+		expect(loader.ratings.get('A')).toBeNull()
+		expect(loader.ratings.get('C')).toEqual(RATING)
+	})
+
 	it('asks once per course while the rating is fresh, and again afterwards', async () => {
 		const fetchStats = vi.fn().mockResolvedValue(RATING)
 		const loader = createStudologLoader({ fetchStats, ttlMs: 1000 })

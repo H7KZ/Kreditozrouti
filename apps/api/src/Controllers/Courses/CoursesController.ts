@@ -5,6 +5,7 @@ import * as z from 'zod'
 import LoggerAPIContext from '@api/Context/LoggerAPIContext'
 import { Errors } from '@api/Errors'
 import CourseService from '@api/Services/CourseService'
+import StudologService from '@api/Services/StudologService'
 import { SemesterSchema, TimeSelectionSchema } from '@api/Validations'
 
 const CoursesFilterSchema = z.object({
@@ -42,11 +43,15 @@ const CoursesFilterSchema = z.object({
 	mode_of_deliveries: z.array(z.string()).optional(),
 	assessment_methods: z.array(z.string()).optional(),
 
+	// Student Rating Filters
+	studolog_min_score: z.number().min(1).max(5).optional(),
+	studolog_difficulties: z.array(z.string().max(64)).max(20).optional(),
+
 	// Availability Filters
 	completed_course_idents: z.array(z.coerce.string()).optional(),
 
 	// Sorting
-	sort_by: z.enum(['ident', 'title', 'ects', 'faculty', 'year', 'semester']).optional(),
+	sort_by: z.enum(['ident', 'title', 'ects', 'faculty', 'year', 'semester', 'studolog']).optional(),
 	sort_dir: z.enum(['asc', 'desc']).optional(),
 
 	// Pagination
@@ -64,6 +69,7 @@ export type { CoursesFilter } from '@kreditozrouti/types'
  * - Timetable units and slots
  * - Assessment methods
  * - Study plan associations (when filtering by study_plan_id)
+ * - Studolog rating, unless it was not looked up yet
  *
  * @param req - Express request object containing the filter payload.
  * @param res - Express response object.
@@ -85,6 +91,8 @@ export default async function CoursesController(req: Request, res: Response) {
 		CourseService.getCourseFacets(filter)
 	])
 
+	const ratings = await StudologService.getKnownStats(courses.map(course => course.ident))
+
 	LoggerAPIContext.add({
 		courses_count: courses.length,
 		total_count: total,
@@ -93,7 +101,7 @@ export default async function CoursesController(req: Request, res: Response) {
 
 	// 3. Response Assembly
 	const response = {
-		data: courses,
+		data: courses.map(course => ({ ...course, studolog: ratings.get(course.ident) })),
 		facets,
 		meta: {
 			limit: filter.limit ?? 20,

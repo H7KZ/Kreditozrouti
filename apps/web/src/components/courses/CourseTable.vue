@@ -35,7 +35,7 @@ const columns = computed(() => [
 	{ key: 'faculty', label: t('components.courses.CourseTable.columns.faculty'), sortable: true },
 	{ key: 'ects', label: t('components.courses.CourseTable.columns.ects'), sortable: true },
 	{ key: 'completion', label: t('components.courses.CourseTable.columns.completion'), sortable: false },
-	{ key: 'studolog', label: 'Studolog', hint: t('components.courses.CourseTable.studologHint'), sortable: false },
+	{ key: 'studolog', label: 'Studolog', hint: t('components.courses.CourseTable.studologHint'), sortable: true },
 	{ key: 'schedule', label: t('components.courses.CourseTable.columns.schedule'), sortable: false },
 	{ key: 'actions', label: t('components.courses.CourseTable.columns.actions'), sortable: false }
 ])
@@ -49,16 +49,18 @@ function sortState(key: string): 'ascending' | 'descending' | undefined {
 }
 
 function handleSort(key: CourseSortBy) {
+	// The best rated courses are what people look for first.
+	const first = key === 'studolog' ? 'desc' : 'asc'
 	if (key === filtersStore.filters.sort_by) {
-		if (filtersStore.filters.sort_dir === 'asc') {
-			filtersStore.filters.sort_dir = 'desc'
+		if (filtersStore.filters.sort_dir === first) {
+			filtersStore.filters.sort_dir = first === 'asc' ? 'desc' : 'asc'
 		} else {
 			filtersStore.filters.sort_by = undefined
 			filtersStore.filters.sort_dir = undefined
 		}
 	} else {
 		filtersStore.filters.sort_by = key
-		filtersStore.filters.sort_dir = 'asc'
+		filtersStore.filters.sort_dir = first
 	}
 	coursesStore.fetchCourses()
 }

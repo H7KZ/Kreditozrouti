@@ -8,7 +8,7 @@ Technical details are in [PUBLIC_API.md](PUBLIC_API.md).
 
 # Podmínky partnerského přístupu k API Kreditožrouti
 
-Verze 1, 13. 11. 2026
+Verze 1, 13. 11. 2026, dodatek k bodu 6 z 19. 12. 2026
 
 **Strany:** projekt Kreditožrouti (kreditozrouti.cz), provozovaný Janem Komínkem („my"), a Studolog s.r.o. („partner").
 
@@ -58,6 +58,10 @@ Verze 1, 13. 11. 2026
 
 Hodnocení ze Studologu zobrazujeme podle podmínek Studologu: klíč držíme na serveru, data čteme po jednotlivých
 předmětech, hromadně je nestahujeme a uvádíme Studolog jako zdroj.
+
+Dodatek z 19. 12. 2026 nahrazuje čtení po jednotlivých předmětech a zákaz hromadného stažení výše: každé hodnocení smíme držet na našem serveru až 7 dní a jednou týdně
+postupně, po malých dávkách, obnovit hodnocení všech předmětů aktuálního a příštího semestru. Podle hodnocení a obtížnosti
+smíme předměty také řadit a filtrovat.
 
 ## 7. Platnost a ukončení
 

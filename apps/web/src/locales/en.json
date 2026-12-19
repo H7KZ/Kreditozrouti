@@ -117,6 +117,13 @@
 		"presentation": "Presentation / defence",
 		"activity": "Activity / attendance"
 	},
+	"studologDifficulties": {
+		"dávačka": "Giveaway",
+		"lehké": "Easy",
+		"střední": "Medium",
+		"těžké": "Hard",
+		"mordor": "Mordor"
+	},
 	"campuses": {
 		"zizkov": "Žižkov",
 		"jizni-mesto": "Jižní Město"
@@ -367,12 +374,6 @@
 			"CourseRowExpanded": {
 				"studologScore": "Average student rating",
 				"studologSource": "Ratings from Studolog",
-				"studologDifficulty": {
-					"giveaway": "Giveaway",
-					"easy": "Easy",
-					"medium": "Medium",
-					"hard": "Hard"
-				},
 				"faculty": "Faculty",
 				"ectsCredits": "ECTS credits",
 				"completion": "Completion",
@@ -448,7 +449,13 @@
 				"description": "Filters apply as soon as you change them.",
 				"show": "Show {count} course | Show {count} courses"
 			},
+			"FilterMinRating": {
+				"title": "Studolog rating",
+				"atLeast": "Rated at least {score}",
+				"hint": "Unrated courses are hidden. Source: Studolog."
+			},
 			"FilterPanel": {
+				"studologDifficulty": "Difficulty by Studolog",
 				"semester": "Semester",
 				"allSemesters": "All semesters",
 				"campus": "Campus",

@@ -24,6 +24,7 @@ interface Props {
 	selected: string[]
 	searchable?: boolean
 	maxVisible?: number
+	ordered?: boolean
 	defaultCollapsed?: boolean
 }
 
@@ -44,7 +45,8 @@ const { searchQuery, listExpanded, filterBySearch, getVisibleFacets, getHiddenCo
 	toRef(props, 'facets'),
 	toRef(props, 'selected'),
 	{
-		maxVisible: props.maxVisible
+		maxVisible: props.maxVisible,
+		ordered: props.ordered
 	}
 )
 
