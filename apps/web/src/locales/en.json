@@ -434,7 +434,7 @@
 				"countdownMinutes": "{minutes}m {seconds}s",
 				"countdownSeconds": "{seconds}s",
 				"unknownError": "An unknown error occurred",
-				"timeoutError": "Timed out - InSIS may be slow, try again later.",
+				"timeoutError": "InSIS could not be read, try again later.",
 				"connectionError": "Connection lost"
 			}
 		},

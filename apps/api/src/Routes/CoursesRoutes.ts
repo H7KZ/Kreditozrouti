@@ -5,7 +5,7 @@ import { CourseScraperController } from '@api/Controllers/Scraper/CourseScraperC
 import { withCache } from '@api/Middlewares/CacheMiddleware'
 import LoggerMiddleware from '@api/Middlewares/LoggerMiddleware'
 import { ParserJSONMiddleware } from '@api/Middlewares/ParserMiddleware'
-import { scraperRateLimit, studologRateLimit } from '@api/Middlewares/RateLimitMiddleware'
+import { scraperRateLimit, scrapeStatusRateLimit, studologRateLimit } from '@api/Middlewares/RateLimitMiddleware'
 
 /**
  * Router definition for course endpoints.
@@ -20,6 +20,6 @@ CoursesRoutes.post('/', ParserJSONMiddleware, LoggerMiddleware, withCache(300), 
 CoursesRoutes.get('/:ident/studolog', withCache(300, 'studolog'), studologRateLimit, (req, res) => StudologController.stats(req, res))
 
 CoursesRoutes.post('/:id/scrape', scraperRateLimit(), (req, res) => CourseScraperController.trigger(req, res))
-CoursesRoutes.get('/:id/scrape/status', (req, res) => CourseScraperController.status(req, res))
+CoursesRoutes.get('/:id/scrape/status', scrapeStatusRateLimit, (req, res) => CourseScraperController.status(req, res))
 
 export default CoursesRoutes

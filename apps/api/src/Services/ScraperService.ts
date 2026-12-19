@@ -173,7 +173,7 @@ export default class ScraperService {
 			},
 			{
 				deduplication: {
-					id: 'InSIS:StudyPlan:ManualRun',
+					id: `InSIS:StudyPlan:ManualRun:${url}`,
 					ttl: 1000 // 1 second
 				}
 			}

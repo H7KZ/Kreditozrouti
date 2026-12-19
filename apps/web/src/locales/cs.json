@@ -434,7 +434,7 @@
 				"countdownMinutes": "{minutes}m {seconds}s",
 				"countdownSeconds": "{seconds}s",
 				"unknownError": "Nastala neznámá chyba",
-				"timeoutError": "InSIS neodpověděl včas, zkus to znovu.",
+				"timeoutError": "InSIS se nepodařilo načíst, zkus to později.",
 				"connectionError": "Ztraceno připojení"
 			}
 		},
