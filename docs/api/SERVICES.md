@@ -14,7 +14,7 @@ The search logic lives in [`packages/core/src/course-search/`](../../packages/co
 | `slotConflict`                  | Time-conflict predicates used by `exclude_times`                     |
 | `CourseCacheService` (API only) | Caches facet results in Redis; core cannot import Redis              |
 
-The batched relation queries avoid a query per course. `exclude_times` retains a course when at least one available slot avoids the excluded time; courses without slots also remain. `campuses` matches slot locations by the prefixes in `CAMPUS_LOCATION_PREFIXES` (the ones `getCampus` uses) on the same joined slot as `include_times`, so both must hold for one slot. `completed_course_idents` applies prerequisite and exclusion rules parsed by `PrerequisiteParser.ts`. When plan IDs are selected, the plan linkage determines membership, so course year and semester filters are skipped.
+The batched relation queries avoid a query per course. `exclude_times` retains a course when at least one available slot avoids the excluded time; courses without slots also remain. `campuses` matches slot locations by the prefixes in `CAMPUS_LOCATION_PREFIXES` (the ones `getCampus` uses) on the same joined slot as `include_times`, so both must hold for one slot. `completed_course_idents` applies prerequisite and exclusion rules parsed by `PrerequisiteParser.ts`. A study plan links each course code to its newest row. With plan IDs alone, those linked rows are the result; with plan IDs and a semester or year, the rows of that period are matched by course code.
 
 ## Study plan search
 

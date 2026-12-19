@@ -60,10 +60,14 @@ export class CourseFilterBuilder {
 			if (filters.study_plan_ids?.length) {
 				// derived table picks the best-priority (group, category) per course
 				// across the selected plans so each course has exactly one spc1 row.
+				const inPeriod = this.isPeriodScoped(filters)
 				query = query.leftJoin(
-					this.buildBestSpcSubquery(filters.study_plan_ids) as unknown as AliasedExpression<StudyPlanCourseTable, 'spc1'>,
-					'c1.id',
-					'spc1.course_id'
+					this.buildBestSpcSubquery(filters.study_plan_ids, inPeriod ? 'course_ident' : 'course_id') as unknown as AliasedExpression<
+						StudyPlanCourseTable,
+						'spc1'
+					>,
+					inPeriod ? 'c1.ident' : 'c1.id',
+					inPeriod ? 'spc1.course_ident' : 'spc1.course_id'
 				)
 			} else {
 				query = query.leftJoin(`${StudyPlanCourseTable._table} as spc1`, 'c1.id', 'spc1.course_id')
@@ -119,6 +123,14 @@ export class CourseFilterBuilder {
 	}
 
 	/**
+	 * True when a search names study plans and a period. A plan lists course codes and links each to its newest course
+	 * row, which may belong to another semester, so the rows of a period are then found by code instead of by link.
+	 */
+	public static isPeriodScoped(filters: Partial<CoursesFilter>): boolean {
+		return !!filters.study_plan_ids?.length && (!!filters.semesters?.length || !!filters.years?.length)
+	}
+
+	/**
 	 * Sanitizes a raw user search string into a boolean-mode MySQL FULLTEXT query string.
 	 * Special characters are stripped, words are prefixed with `+` and `*` wildcard.
 	 *
@@ -163,11 +175,11 @@ export class CourseFilterBuilder {
 		}
 
 		// Academic period filters
-		if (filters.semesters?.length && !['semester', 'semesters'].includes(ignore!) && !filters.study_plan_ids?.length) {
+		if (filters.semesters?.length && !['semester', 'semesters'].includes(ignore!)) {
 			query = query.where('c1.semester', 'in', filters.semesters)
 		}
 
-		if (filters.years?.length && !['year', 'years'].includes(ignore!) && !filters.study_plan_ids?.length) {
+		if (filters.years?.length && !['year', 'years'].includes(ignore!)) {
 			query = query.where('c1.year', 'in', filters.years)
 		}
 
@@ -238,7 +250,7 @@ export class CourseFilterBuilder {
 		}
 
 		if (filters.study_plan_ids?.length && ignore !== 'study_plan_ids') {
-			query = query.where('spc1.course_id', 'is not', null)
+			query = query.where('spc1.course_ident', 'is not', null)
 		}
 
 		if (filters.groups?.length && !['groups'].includes(ignore!)) {
@@ -325,17 +337,17 @@ export class CourseFilterBuilder {
 
 	/**
 	 * Returns a Kysely raw SQL fragment for a derived table that yields the single best
-	 * (group, category) row per course_id across the given study plans.
+	 * (group, category) row per course across the given study plans, keyed the way the caller joins it.
 	 * Used as the spc1 join target so all downstream predicates see one row per course.
 	 */
-	private static buildBestSpcSubquery(studyPlanIds: number[]) {
+	private static buildBestSpcSubquery(studyPlanIds: number[], key: 'course_id' | 'course_ident') {
 		const idList = sql.join(studyPlanIds.map(id => sql.lit(id)))
-		return sql<{ course_id: number; group: string; category: string }>`(
-			SELECT course_id, \`group\`, category
+		return sql<{ course_id: number; course_ident: string; group: string; category: string }>`(
+			SELECT course_id, course_ident, \`group\`, category
 			FROM (
-				SELECT course_id, \`group\`, category,
+				SELECT course_id, course_ident, \`group\`, category,
 					ROW_NUMBER() OVER (
-						PARTITION BY course_id
+						PARTITION BY ${sql.ref(key)}
 						ORDER BY (
 							CASE \`group\`
 								WHEN 'field_specific_bachelor' THEN 0

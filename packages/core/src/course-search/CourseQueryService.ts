@@ -236,12 +236,16 @@ export class CourseQueryService {
 	 * @returns study_plan_course rows linking the given courses to the given study plans, deduplicated to best row per course_id.
 	 */
 	static async fetchStudyPlanCoursesByCourseIds(db: Kysely<Database>, courseIds: number[], studyPlanIds: number[]) {
-		const rows = await db
-			.selectFrom(`${StudyPlanCourseTable._table} as spc1`)
+		// By code, like the period-scoped search: the plan may link the same course in another semester.
+		const links = await db
+			.selectFrom(`${CourseTable._table} as c1`)
+			.innerJoin(`${StudyPlanCourseTable._table} as spc1`, 'spc1.course_ident', 'c1.ident')
 			.selectAll('spc1')
-			.where('spc1.course_id', 'in', courseIds)
+			.select('c1.id as matched_course_id')
+			.where('c1.id', 'in', courseIds)
 			.where('spc1.study_plan_id', 'in', studyPlanIds)
 			.execute()
+		const rows = links.map(({ matched_course_id, ...link }) => ({ ...link, course_id: matched_course_id }))
 
 		// Keep only the best-priority row per course_id so CourseInfo.vue shows one badge.
 		const best = new Map<number, (typeof rows)[number]>()

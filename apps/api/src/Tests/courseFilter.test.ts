@@ -34,6 +34,22 @@ describe('campus filter', () => {
 	})
 })
 
+describe('study plan filter', () => {
+	it('follows the linked rows when no period is given', () => {
+		const sql = sqlFor({ study_plan_ids: [1] })
+		expect(sql).toContain('`c1`.`id` = `spc1`.`course_id`')
+		expect(sql).not.toContain('`c1`.`semester`')
+	})
+
+	it('matches by course code within a period, because the link may point at another semester', () => {
+		const sql = sqlFor({ study_plan_ids: [1], semesters: ['LS'], years: [2026] })
+		expect(sql).toContain('`c1`.`ident` = `spc1`.`course_ident`')
+		expect(sql).toContain('PARTITION BY `course_ident`')
+		expect(sql).toContain('`c1`.`semester` in')
+		expect(sql).toContain('`c1`.`year` in')
+	})
+})
+
 describe('getCampus', () => {
 	it.each([
 		['RB 101', 'zizkov'],
