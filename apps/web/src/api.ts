@@ -3,6 +3,7 @@ import axios from 'axios'
 import { i18n } from '@web/index.ts'
 import { useAlertsStore } from '@web/stores'
 import { getApiErrorKind } from '@web/utils/apiError'
+import { withNetworkRetry } from '@web/utils/networkRetry'
 
 const clientConfig = {
 	baseURL: import.meta.env.VITE_API_URL ?? '/api',
@@ -10,7 +11,8 @@ const clientConfig = {
 		'Content-Type': 'application/json',
 		Accept: 'application/json'
 	},
-	timeout: 10000
+	timeout: 10000,
+	adapter: withNetworkRetry(axios.getAdapter(axios.defaults.adapter))
 }
 
 const api: AxiosInstance = axios.create(clientConfig)

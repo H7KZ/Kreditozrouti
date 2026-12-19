@@ -1,4 +1,4 @@
-import type { CourseWithRelationsDTO } from '@kreditozrouti/types'
+import type { CourseUnitDTO, CourseUnitSlotDTO, CourseWithRelationsDTO } from '@kreditozrouti/types'
 import type { Ref } from 'vue'
 import { computed } from 'vue'
 import { useTimetableStore } from '@web/stores'
@@ -43,7 +43,7 @@ export function useCourseUnitSelection(options: UseCourseUnitSelectionOptions) {
 	/**
 	 * Get unique sorted unit types present in a unit's slots.
 	 */
-	function getUnitTypes(unit: CourseUnitWithSlots): CourseUnitType[] {
+	function getUnitTypes(unit: Pick<CourseUnitDTO, 'slots'>): CourseUnitType[] {
 		const types = new Set<CourseUnitType>()
 		for (const slot of unit.slots ?? []) {
 			types.add(getSlotType(slot))
@@ -243,6 +243,31 @@ export function useCourseUnitSelection(options: UseCourseUnitSelectionOptions) {
 		}
 	}
 
+	/** Drops what `handleAddUnit` would take out of the timetable first, since a replaced unit cannot clash. */
+	function withoutReplaced(slot: CourseUnitSlotDTO, conflicts: SelectedCourseUnit[]): SelectedCourseUnit[] {
+		const course = getCourse()
+		const unit = course?.units?.find(u => u.id === slot.unit_id)
+		if (!course || !unit) return conflicts
+		const replacedTypes = getUnitTypes(unit)
+		return conflicts.filter(c => c.courseId !== course.id || !replacedTypes.includes(c.unitType))
+	}
+
+	function getSlotConflicts(slot: CourseUnitSlotDTO): SelectedCourseUnit[] {
+		return withoutReplaced(slot, timetableStore.getSlotConflicts(slot))
+	}
+
+	function getSlotCampusConflicts(slot: CourseUnitSlotDTO): SelectedCourseUnit[] {
+		return withoutReplaced(slot, timetableStore.getSlotCampusConflicts(slot))
+	}
+
+	function unitHasConflicts(unit: CourseUnitDTO): boolean {
+		return (unit.slots ?? []).some(slot => getSlotConflicts(slot).length > 0)
+	}
+
+	function unitHasCampusConflictsOnly(unit: CourseUnitDTO): boolean {
+		return !unitHasConflicts(unit) && (unit.slots ?? []).some(slot => getSlotCampusConflicts(slot).length > 0)
+	}
+
 	return {
 		// Computed state
 		unitsByGroup,
@@ -258,6 +283,10 @@ export function useCourseUnitSelection(options: UseCourseUnitSelectionOptions) {
 		isUnitSelected,
 		isSlotSelected,
 		isGroupSatisfied,
+		getSlotConflicts,
+		getSlotCampusConflicts,
+		unitHasConflicts,
+		unitHasCampusConflictsOnly,
 
 		// Actions
 		handleAddUnit,
