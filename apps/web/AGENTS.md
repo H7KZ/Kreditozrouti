@@ -43,6 +43,9 @@ to the API, and anything that needs dates uses the period stored in the timetabl
 **Look:** colors only from the `--insis-*` tokens in `packages/style/vars.css`; `theme.test.ts` checks their contrast in both
 themes. Reuse the `insis-*` classes in `src/styles/insis.css`. Every page has one `<h1>` and `<main id="main-content">`.
 
+**Scroll areas** (`overflow-*-auto`) need `relative`: hidden `sr-only` labels are absolutely positioned and otherwise stretch the
+whole page.
+
 **Copy:** both locales hold the same keys and placeholders, Czech addresses the student informally (`locales.test.ts`).
 
 **`mergedExcludeTimes`** = manual `exclude_times` + `timetableExcludeTimes` (only when **No conflicts** is on).

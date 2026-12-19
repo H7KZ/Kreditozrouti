@@ -121,7 +121,7 @@ function handleExploreApply(result: import('@kreditozrouti/types').ExploreResult
 
 		<!-- Setup panel - two-column layout -->
 		<template v-if="optimizerState === 'setup' || optimizerState === 'generating'">
-			<div class="overflow-y-auto">
+			<div class="relative overflow-y-auto">
 				<div class="grid grid-cols-1 gap-0 sm:grid-cols-[1fr_1fr]">
 					<!-- Left: basket + generate -->
 					<div class="flex flex-col border-b border-(--insis-border) sm:border-r sm:border-b-0">
@@ -151,7 +151,7 @@ function handleExploreApply(result: import('@kreditozrouti/types').ExploreResult
 		</template>
 
 		<!-- Results panel -->
-		<div v-else-if="optimizerState === 'results' && results" class="flex-1 overflow-y-auto">
+		<div v-else-if="optimizerState === 'results' && results" class="relative flex-1 overflow-y-auto">
 			<ResultsGrid
 				:full-candidates="results.fullCandidates"
 				:removal-candidates="results.removalCandidates"

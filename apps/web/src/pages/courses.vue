@@ -197,11 +197,12 @@ async function turnPage(turn: () => void) {
 					class="flex-1 overflow-hidden pb-[calc(3.5rem+max(0.5rem,env(safe-area-inset-bottom)))] lg:pb-0"
 				/>
 
+				<!-- Positioned, or the hidden labels inside it escape its scrolling and stretch the whole page. -->
 				<div
 					v-else
 					id="main-content"
 					ref="content"
-					class="flex-1 overflow-y-auto p-4 pb-[calc(3.5rem+max(0.5rem,env(safe-area-inset-bottom)))] lg:pb-[max(1rem,env(safe-area-inset-bottom))]"
+					class="relative flex-1 overflow-y-auto p-4 pb-[calc(3.5rem+max(0.5rem,env(safe-area-inset-bottom)))] lg:pb-[max(1rem,env(safe-area-inset-bottom))]"
 					:aria-busy="coursesStore.loading"
 				>
 					<TimetablePeriodNotice />

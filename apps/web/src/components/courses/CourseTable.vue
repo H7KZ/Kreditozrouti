@@ -94,7 +94,7 @@ function getMobileBorderClass(course: CourseWithRelationsDTO): string {
 <template>
 	<div>
 		<!-- Desktop table - hidden on mobile -->
-		<div class="hidden overflow-x-auto sm:block">
+		<div class="relative hidden overflow-x-auto sm:block">
 			<table class="insis-table">
 				<thead>
 					<tr>
