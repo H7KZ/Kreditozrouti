@@ -1,9 +1,10 @@
-import type { CoursesFilter, Database, InSISDay } from '@kreditozrouti/types'
-import type { Kysely } from 'kysely'
+import type { CoursesFilter, Database, InSISDay, KnownCampus } from '@kreditozrouti/types'
+import type { Kysely, RawBuilder } from 'kysely'
 import { AliasedExpression, Nullable, SelectQueryBuilder, sql } from 'kysely'
 import { CourseAssessmentTable, CourseTable, CourseUnitSlotTable, CourseUnitTable, StudyPlanCourseTable } from '@kreditozrouti/types'
 import { ASSESSMENT_BUCKETS } from '../domain/assessment.js'
 import { INSIS_DAY_DENORM, LANGUAGE_DENORM, LEVEL_DENORM, MODE_OF_COMPLETION_DENORM } from '../domain/constants.js'
+import { CAMPUS_LOCATION_PREFIXES } from '../domain/timetable.js'
 import { buildSlotConflictConditions } from './slotConflict.js'
 
 type QueryBuilder = SelectQueryBuilder<
@@ -88,10 +89,20 @@ export class CourseFilterBuilder {
 	/**
 	 * @param {Partial<CoursesFilter>} filters - Active filter criteria.
 	 * @param {string} [ignore] - Filter key to skip (used for cross-filtering).
-	 * @returns {boolean} true when include_times or exclude_times filter is active and not ignored.
+	 * @returns {boolean} true when a campus, include_times or exclude_times filter is active and not ignored.
 	 */
 	public static requiresSlotsJoin(filters: Partial<CoursesFilter>, ignore?: string): boolean {
-		return (!!filters.include_times?.length && ignore !== 'include_times') || (!!filters.exclude_times?.length && ignore !== 'exclude_times')
+		return (
+			(!!filters.campuses?.length && ignore !== 'campuses') ||
+			(!!filters.include_times?.length && ignore !== 'include_times') ||
+			(!!filters.exclude_times?.length && ignore !== 'exclude_times')
+		)
+	}
+
+	/** Pattern for the joined slot's location, matching what `getCampus` does with the same prefixes. */
+	public static campusLocationPattern(campuses: readonly KnownCampus[]): RawBuilder<string> {
+		const prefixes = campuses.flatMap(campus => CAMPUS_LOCATION_PREFIXES[campus])
+		return sql.lit(`^[[:space:]]*(${prefixes.join('|')})([.[:space:]-]|$)`)
 	}
 
 	/**
@@ -173,6 +184,10 @@ export class CourseFilterBuilder {
 		if (filters.languages?.length && !['language', 'languages'].includes(ignore!)) {
 			const rawLanguages = filters.languages.map(v => LANGUAGE_DENORM[v] ?? v)
 			query = query.where(eb => eb.or(rawLanguages.map((v: string) => eb('c1.languages', 'like', `%${v}%`))))
+		}
+
+		if (filters.campuses?.length && ignore !== 'campuses') {
+			query = query.where(sql<boolean>`cus1.location REGEXP ${this.campusLocationPattern(filters.campuses)}`)
 		}
 
 		// Time filters (only applied when slots join exists)
@@ -356,6 +371,7 @@ export class CourseFilterBuilder {
 	 */
 	public static filtersRequireJoins(filters: CoursesFilter): boolean {
 		return (
+			!!filters.campuses?.length ||
 			!!filters.include_times?.length ||
 			!!filters.exclude_times?.length ||
 			!!filters.lecturers?.length ||

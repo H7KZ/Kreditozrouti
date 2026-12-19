@@ -110,6 +110,10 @@
 		"presentation": "Prezentace / obhajoba",
 		"activity": "Aktivita / účast"
 	},
+	"campuses": {
+		"zizkov": "Žižkov",
+		"jizni-mesto": "Jižní Město"
+	},
 	"courseLanguages": {
 		"czech": "Čeština",
 		"english": "Angličtina",
@@ -358,6 +362,8 @@
 				"sortLabel": "Seřadit podle {column}",
 				"rowLabel": "Předmět {code}: {title}. Klikněte pro zobrazení detailů.",
 				"optimizerToggle": "Přidat/odebrat z optimalizátoru",
+				"studologHint": "Hodnocení a obtížnost od studentů na Studologu",
+				"studologNone": "Na Studologu zatím bez hodnocení",
 				"fitChip": {
 					"fills_gap": "Vyplní mezeru",
 					"same_day": "Stejný den"
@@ -443,6 +449,8 @@
 		},
 		"filters": {
 			"FilterPanel": {
+				"campus": "Kampus",
+				"campusHint": "Předměty, které mají na vybraném kampusu aspoň jeden termín. Předměty bez zveřejněného rozvrhu se nezobrazí.",
 				"searchLabel": "Hledat",
 				"searchPlaceholder": "Hledat pomocí názvu nebo kódu...",
 				"faculties": "Fakulty",
@@ -492,11 +500,7 @@
 			"CampusConflict": {
 				"campusConflict": "Kampusová kolize",
 				"campusConflictTooltip": "Nedostatek času na cestu mezi kampusy Jižní Město a Žižkov (potřeba 40+ min)",
-				"campusConflictTag": "Kampusová kolize",
-				"campusNames": {
-					"jizni-mesto": "Jižní Město",
-					"zizkov": "Žižkov"
-				}
+				"campusConflictTag": "Kampusová kolize"
 			}
 		},
 		"optimizer": {

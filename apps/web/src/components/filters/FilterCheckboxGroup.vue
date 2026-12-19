@@ -18,6 +18,7 @@ const { getLabel } = useCourseLabels()
 
 interface Props {
 	label: string
+	hint?: string
 	facets: FacetItem[]
 	translations?: string
 	selected: string[]
@@ -108,6 +109,8 @@ const isFiltering = computed(() => props.selected.length > 0)
 
 		<!-- Collapsible content -->
 		<div v-show="!isCollapsed" class="mt-2 space-y-3">
+			<p v-if="hint" class="text-xs text-(--insis-text-3)">{{ hint }}</p>
+
 			<button v-if="isFiltering" type="button" class="cursor-pointer text-xs text-(--insis-blue) hover:underline" @click="clearFilter">
 				{{ $t('common.clearFilter') }}
 			</button>

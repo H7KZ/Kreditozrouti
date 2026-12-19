@@ -110,6 +110,10 @@
 		"presentation": "Presentation / defence",
 		"activity": "Activity / attendance"
 	},
+	"campuses": {
+		"zizkov": "Žižkov",
+		"jizni-mesto": "Jižní Město"
+	},
 	"courseLanguages": {
 		"czech": "Czech",
 		"english": "English",
@@ -358,6 +362,8 @@
 				"sortLabel": "Sort by {column}",
 				"rowLabel": "Course {code}: {title}. Click to view details.",
 				"optimizerToggle": "Toggle in optimizer basket",
+				"studologHint": "Student rating and difficulty from Studolog",
+				"studologNone": "Not rated on Studolog yet",
 				"fitChip": {
 					"fills_gap": "Fills a gap",
 					"same_day": "Same day"
@@ -443,6 +449,8 @@
 		},
 		"filters": {
 			"FilterPanel": {
+				"campus": "Campus",
+				"campusHint": "Courses with at least one slot on the selected campus. Courses without a published timetable are left out.",
 				"searchLabel": "Search",
 				"searchPlaceholder": "Search by name or code...",
 				"faculties": "Faculties",
@@ -492,11 +500,7 @@
 			"CampusConflict": {
 				"campusConflict": "Campus conflict",
 				"campusConflictTooltip": "Not enough travel time between Jižní Město and Žižkov campuses (need 40+ min)",
-				"campusConflictTag": "Campus conflict",
-				"campusNames": {
-					"jizni-mesto": "Jižní Město",
-					"zizkov": "Žižkov"
-				}
+				"campusConflictTag": "Campus conflict"
 			}
 		},
 		"optimizer": {

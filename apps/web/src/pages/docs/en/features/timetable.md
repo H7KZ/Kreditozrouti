@@ -26,7 +26,7 @@ Click a timetable block to inspect its time, room, lecturer, and course details.
 | **Incomplete**      | A required unit type, such as an exercise, has not been selected.      |
 | **Selected**        | No detected issue.                                                     |
 
-The app recognizes Žižkov rooms starting `RB`, `NB`, `IB`, or `SB`, and Jižní Město rooms starting `JM`. It cannot warn about a campus transfer when a room's campus is unknown. Check the final timetable in InSIS before enrolling.
+The app recognizes Žižkov rooms starting `RB`, `NB`, `IB`, or `SB` (plus Vencovského aula and Likešova aula), and Jižní Město rooms starting `JM`. It cannot warn about a campus transfer when a room's campus is unknown. Check the final timetable in InSIS before enrolling.
 
 ## Drag-to-filter
 
@@ -56,7 +56,7 @@ When InSIS provides prerequisite data, the expanded course row groups it as requ
 
 ## Student ratings
 
-The expanded course row shows a course's rating and difficulty from [Studolog](https://studolog.cz) when students have rated it there. Students write the ratings on Studolog; Kreditožrouti only displays them.
+The **Studolog** column and the expanded course row show a course's rating and difficulty from [Studolog](https://studolog.cz) when students have rated it there. Students write the ratings on Studolog; Kreditožrouti only displays them. Ratings load for the courses on your screen, so they can appear a moment after the list. Studolog does not allow sorting or filtering by them.
 
 ## Mark as completed
 

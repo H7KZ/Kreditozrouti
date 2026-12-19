@@ -67,6 +67,16 @@ const debouncedFetchSyllabusSearch = useDebouncedFn(() => {
 // Facet configuration for dynamic rendering
 const facetConfig = computed(() => [
 	{
+		key: 'campuses',
+		label: t('components.filters.FilterPanel.campus'),
+		hint: t('components.filters.FilterPanel.campusHint'),
+		facets: coursesStore.facets.campuses,
+		translations: 'campuses',
+		selected: filtersStore.filters.campuses,
+		setter: (campuses: string[]) => filtersStore.setFilter('campuses', campuses as CoursesFilter['campuses']),
+		defaultCollapsed: false
+	},
+	{
 		key: 'groups',
 		label: t('components.filters.FilterPanel.courseGroups'),
 		facets: coursesStore.facets.groups,
@@ -400,6 +410,7 @@ function handleCloseMobileFilter() {
 		<div v-for="facet in visibleFacets" :key="facet.key" class="mb-3 border-b border-(--insis-border-light) pb-3 last:mb-0 last:border-b-0">
 			<FilterCheckboxGroup
 				:label="facet.label"
+				:hint="facet.hint"
 				:facets="facet.facets"
 				:translations="facet.translations"
 				:selected="facet.selected?.map(String) ?? []"

@@ -15,6 +15,10 @@ Postranní panel zužuje seznam předmětů. Filtry se kombinují; **Vymazat vš
 - **Fakulty, úrovně studia, jazyky, skupiny a kategorie** omezují nabídku podle údajů o předmětu. Dostupné možnosti závisejí na aktuálních výsledcích.
 - **ECTS, způsob zakončení, metody hodnocení a vyučující** umožňují přesnější výběr.
 
+## Najdi kampus
+
+**Kampus** ponechá předměty, které mají aspoň jeden termín na Žižkově nebo na Jižním Městě. Snadno tak najdeš předměty, které zvládneš na jednom místě. Když přidáš i časové okno, musí obojímu vyhovět stejný termín. Předměty bez zveřejněného rozvrhu a výuka online nebo mimo oba kampusy se nezobrazí.
+
 ## Najdi vhodný čas
 
 **Časové omezení** ponechá předměty s rozvrhovou akcí ve zvoleném dni a časovém okně. Můžeš přidat více oken. Okno lze vytvořit také [tažením v rozvrhu](/docs/cs/features/timetable#tažení-k-filtrování).

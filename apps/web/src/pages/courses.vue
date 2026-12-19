@@ -83,6 +83,13 @@ watch(
 	{ deep: true }
 )
 watch(
+	() => filtersStore.filters.campuses,
+	val => {
+		if (val?.length) analytics.track('filter_used', { filter_type: 'campus' })
+	},
+	{ deep: true }
+)
+watch(
 	() => filtersStore.filters.languages,
 	val => {
 		if (val?.length) analytics.track('filter_used', { filter_type: 'language' })

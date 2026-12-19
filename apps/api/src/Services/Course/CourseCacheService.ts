@@ -27,6 +27,8 @@ export class CourseCacheService {
 			mode_of_completions: filters.mode_of_completions?.sort(),
 			mode_of_deliveries: filters.mode_of_deliveries?.sort(),
 			languages: filters.languages?.sort(),
+			assessment_methods: filters.assessment_methods?.sort(),
+			campuses: filters.campuses?.sort(),
 			study_plan_ids: filters.study_plan_ids?.sort(),
 			lecturers: filters.lecturers?.sort(),
 			groups: filters.groups?.sort(),

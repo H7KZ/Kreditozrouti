@@ -1,7 +1,7 @@
 import type { Course, CoursesFilter, Database, ExcludeMethods, FacetItem } from '@kreditozrouti/types'
 import type { Kysely } from 'kysely'
 import { sql } from 'kysely'
-import { CourseTable } from '@kreditozrouti/types'
+import { CourseTable, KnownCampusValues } from '@kreditozrouti/types'
 import { ASSESSMENT_BUCKETS } from '../domain/assessment.js'
 import {
 	INSIS_DAY_NORM,
@@ -46,6 +46,7 @@ export class CourseFacetService {
 		const [
 			faculties,
 			days,
+			campuses,
 			lecturersRaw,
 			languagesRaw,
 			levelsRaw,
@@ -60,6 +61,7 @@ export class CourseFacetService {
 		] = await Promise.all([
 			this.getSimpleFacet(db, filters, 'faculty_id'),
 			this.getDayFacet(db, filters),
+			this.getCampusFacet(db, filters),
 			this.getLecturerFacet(db, filters),
 			this.getLanguageFacet(db, filters),
 			this.getSimpleFacet(db, filters, 'level'),
@@ -82,6 +84,7 @@ export class CourseFacetService {
 		return {
 			faculties,
 			days: this.normalizeFacet(days, INSIS_DAY_NORM),
+			campuses,
 			lecturers,
 			languages,
 			levels,
@@ -181,6 +184,19 @@ export class CourseFacetService {
 			.groupBy('cus1.day')
 			.orderBy('value')
 			.execute()
+	}
+
+	/** Courses per campus. One with slots on both campuses counts for each; online and unknown rooms count for none. */
+	static async getCampusFacet(db: Kysely<Database>, filters: CoursesFilter): Promise<FacetItem[]> {
+		const items = await Promise.all(
+			KnownCampusValues.map(async campus => {
+				const row = await CourseFilterBuilder.buildFilterQuery(db, { ...filters, campuses: [campus] })
+					.select(eb => eb.fn.count<number>('c1.id').distinct().as('count'))
+					.executeTakeFirst()
+				return { value: campus, count: Number(row?.count ?? 0) }
+			})
+		)
+		return items.filter(item => item.count > 0)
 	}
 
 	/**

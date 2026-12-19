@@ -1,5 +1,5 @@
 import type { CoursesFilter } from '@kreditozrouti/types'
-import { InSISStudyPlanCourseCategoryValues, InSISStudyPlanCourseGroupValues } from '@kreditozrouti/types'
+import { InSISStudyPlanCourseCategoryValues, InSISStudyPlanCourseGroupValues, KnownCampusValues } from '@kreditozrouti/types'
 import { Request, Response } from 'express'
 import * as z from 'zod'
 import LoggerAPIContext from '@api/Context/LoggerAPIContext'
@@ -23,7 +23,8 @@ const CoursesFilterSchema = z.object({
 	levels: z.array(z.string()).optional(),
 	languages: z.array(z.string()).optional(),
 
-	// Time Filters
+	// Time and place filters
+	campuses: z.array(z.enum(KnownCampusValues)).optional(),
 	include_times: z.array(TimeSelectionSchema).optional(),
 	exclude_times: z.array(TimeSelectionSchema).optional(),
 

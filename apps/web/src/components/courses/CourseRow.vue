@@ -6,6 +6,7 @@ import type { CourseWithRelationsDTO } from '@kreditozrouti/types'
 import { computed } from 'vue'
 import CourseRowExpanded from '@web/components/courses/CourseRowExpanded.vue'
 import CourseStatusIndicator from '@web/components/courses/CourseStatusIndicator.vue'
+import StudologRating from '@web/components/courses/StudologRating.vue'
 import { useCourseLabels, useOptimizerBasket, useScheduleSummary } from '@web/composables'
 import { useCoursesStore, useTimetableStore } from '@web/stores'
 import IconCalendarCheck from '~icons/lucide/calendar-check'
@@ -105,6 +106,11 @@ function handleRowClick() {
 		<!-- Completion -->
 		<td class="text-[12px] text-(--insis-text-2)">
 			{{ course.mode_of_completion ? getCompletionLabel(course.mode_of_completion) : '-' }}
+		</td>
+
+		<!-- Studolog rating -->
+		<td class="text-[12px] text-(--insis-text-2)">
+			<StudologRating :ident="course.ident" placeholder />
 		</td>
 
 		<!-- Schedule -->

@@ -26,7 +26,7 @@ Kliknutím na blok v rozvrhu zobrazíš čas, místnost, vyučujícího a detail
 | **Neúplný**           | Chybí požadovaný typ výuky, například cvičení.                 |
 | **Vybrán**            | Aplikace nezjistila problém.                                   |
 
-Aplikace rozpoznává žižkovské místnosti začínající `RB`, `NB`, `IB` nebo `SB` a místnosti na Jižním Městě začínající `JM`. Když areál místnosti nepozná, na přejezd neupozorní. Před zápisem zkontroluj konečný rozvrh v InSISu.
+Aplikace rozpoznává žižkovské místnosti začínající `RB`, `NB`, `IB` nebo `SB` (a také Vencovského a Likešovu aulu) a místnosti na Jižním Městě začínající `JM`. Když areál místnosti nepozná, na přejezd neupozorní. Před zápisem zkontroluj konečný rozvrh v InSISu.
 
 ## Tažení k filtrování
 
@@ -56,7 +56,7 @@ Pokud InSIS uvádí předpoklady, detail předmětu je rozděluje na povinné, v
 
 ## Hodnocení studentů
 
-Rozbalený řádek ukazuje hodnocení a obtížnost předmětu ze [Studologu](https://studolog.cz), pokud je předmět na Studologu hodnocený. Hodnocení přidávají studenti na Studologu, Kreditožrouti je jen zobrazují.
+Sloupec **Studolog** a rozbalený řádek ukazují hodnocení a obtížnost předmětu ze [Studologu](https://studolog.cz), pokud je předmět na Studologu hodnocený. Hodnocení přidávají studenti na Studologu, Kreditožrouti je jen zobrazují. Hodnocení se načítá pro předměty, které máš na obrazovce, takže se může objevit chvíli po seznamu. Řadit ani filtrovat podle něj Studolog nedovoluje.
 
 ## Označit jako splněný
 

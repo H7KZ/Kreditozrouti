@@ -14,6 +14,7 @@ function createDefaultFilters(): CoursesFilter {
 		faculty_ids: [],
 		levels: [],
 		languages: [],
+		campuses: [],
 		include_times: [],
 		exclude_times: [],
 		lecturers: [],
@@ -52,6 +53,7 @@ export const useFiltersStore = defineStore('filters', () => {
 		if (f.faculty_ids?.length) count++
 		if (f.levels?.length) count++
 		if (f.languages?.length) count++
+		if (f.campuses?.length) count++
 		if (f.lecturers?.length) count++
 		if (f.groups?.length) count++
 		if (f.categories?.length) count++

@@ -1,4 +1,4 @@
-import type { CourseUnitType, Day, InSISSemester, InSISStudyPlanCourseCategory, InSISStudyPlanCourseGroup, TimeSelection } from './domain.js'
+import type { CourseUnitType, Day, InSISSemester, InSISStudyPlanCourseCategory, InSISStudyPlanCourseGroup, KnownCampus, TimeSelection } from './domain.js'
 
 // Filters
 
@@ -16,6 +16,8 @@ export interface CoursesFilter {
 	include_times?: TimeSelection[]
 	exclude_times?: TimeSelection[]
 	lecturers?: string[]
+	/** Courses with at least one slot on any of these campuses. Combined with `include_times`, the same slot must match both. */
+	campuses?: KnownCampus[]
 	study_plan_ids?: number[]
 	groups?: InSISStudyPlanCourseGroup[]
 	categories?: InSISStudyPlanCourseCategory[]
@@ -213,6 +215,7 @@ export interface CoursesResponseDTO {
 	facets: {
 		faculties: FacetItem[]
 		days: FacetItem[]
+		campuses: FacetItem[]
 		lecturers: FacetItem[]
 		languages: FacetItem[]
 		levels: FacetItem[]

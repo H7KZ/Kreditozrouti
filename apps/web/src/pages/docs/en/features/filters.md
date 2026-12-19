@@ -15,6 +15,10 @@ Use the sidebar to narrow the course list. Filters work together; **Clear all** 
 - **Faculties, study levels, languages, groups, and categories** narrow the catalog by its course attributes. Available choices depend on current results.
 - **ECTS, completion mode, assessment methods, and lecturers** provide more specific choices.
 
+## Find a campus
+
+**Campus** keeps courses with at least one slot at Žižkov or Jižní Město, so you can pick the courses you can finish in one place. With a time window as well, the same slot must match both. Courses without a published timetable, and classes held online or outside both campuses, are left out.
+
 ## Find a time
 
 **Time restriction** keeps courses with a slot in a selected day and time window. Add more than one window if needed. You can also [drag across the timetable grid](/docs/en/features/timetable#drag-to-filter) to create a window.

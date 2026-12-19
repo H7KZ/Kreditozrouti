@@ -6,13 +6,10 @@ export async function fetchCourses(filters: Partial<CoursesFilter>): Promise<Cou
 	return response.data
 }
 
+/** Null means Studolog has no rating. Rejects when it could not be asked, for example over the rate limit. */
 export async function fetchStudologStats(ident: string): Promise<StudologStatsDTO | null> {
-	try {
-		const response = await quietApi.get<StudologStatsResponseDTO>(`/courses/${encodeURIComponent(ident)}/studolog`)
-		return response.data.stats
-	} catch {
-		return null
-	}
+	const response = await quietApi.get<StudologStatsResponseDTO>(`/courses/${encodeURIComponent(ident)}/studolog`)
+	return response.data.stats
 }
 
 export class RateLimitedError extends Error {

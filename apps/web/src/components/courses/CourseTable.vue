@@ -6,6 +6,7 @@ import { useI18n } from 'vue-i18n'
 import CourseRow from '@web/components/courses/CourseRow.vue'
 import CourseRowExpanded from '@web/components/courses/CourseRowExpanded.vue'
 import CourseStatusIndicator from '@web/components/courses/CourseStatusIndicator.vue'
+import StudologRating from '@web/components/courses/StudologRating.vue'
 import { useCourseLabels, useScheduleSummary } from '@web/composables'
 
 import { useCoursesStore, useFiltersStore, useTimetableStore } from '@web/stores'
@@ -32,6 +33,7 @@ const columns = computed(() => [
 	{ key: 'faculty', label: t('components.courses.CourseTable.columns.faculty'), sortable: true },
 	{ key: 'ects', label: t('components.courses.CourseTable.columns.ects'), sortable: true },
 	{ key: 'completion', label: t('components.courses.CourseTable.columns.completion'), sortable: false },
+	{ key: 'studolog', label: 'Studolog', hint: t('components.courses.CourseTable.studologHint'), sortable: false },
 	{ key: 'schedule', label: t('components.courses.CourseTable.columns.schedule'), sortable: false },
 	{ key: 'actions', label: '', sortable: false }
 ])
@@ -87,6 +89,7 @@ function getMobileBorderClass(course: (typeof coursesStore.courses)[number]): st
 							col.key === 'ects' && 'w-16 text-center',
 							col.key === 'actions' && 'w-10'
 						]"
+						:title="col.hint"
 						:role="col.sortable ? 'button' : undefined"
 						:tabindex="col.sortable ? 0 : undefined"
 						:aria-label="col.sortable ? $t('components.courses.CourseTable.sortLabel', { column: col.label }) : undefined"
@@ -179,9 +182,10 @@ function getMobileBorderClass(course: (typeof coursesStore.courses)[number]): st
 								<template v-if="course.mode_of_completion && (course.faculty_id || course.ects)"> ·</template>
 								<span v-if="course.mode_of_completion">{{ getCompletionLabel(course.mode_of_completion) }}</span>
 							</div>
-							<!-- Schedule -->
-							<div v-if="getCourseScheduleSummary(course)" class="mt-0.5 text-xs text-(--insis-text-3)">
-								{{ getCourseScheduleSummary(course) }}
+							<!-- Schedule and rating -->
+							<div class="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-(--insis-text-3)">
+								<span v-if="getCourseScheduleSummary(course)">{{ getCourseScheduleSummary(course) }}</span>
+								<StudologRating :ident="course.ident" :title="$t('components.courses.CourseTable.studologHint')" />
 							</div>
 						</div>
 						<!-- Status badges + chevron -->

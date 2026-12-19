@@ -1,9 +1,17 @@
-import type { Campus, CourseUnitType, ScheduledCourseUnit, ScheduledUnit, TimeSelection } from '@kreditozrouti/types'
-import { DayValues } from '@kreditozrouti/types'
+import type { Campus, CourseUnitType, KnownCampus, ScheduledCourseUnit, ScheduledUnit, TimeSelection } from '@kreditozrouti/types'
+import { DayValues, KnownCampusValues } from '@kreditozrouti/types'
 import { getDayFromDate } from './day.js'
 
 /** Minimum travel time in minutes required between the two VŠE campuses. */
 export const CAMPUS_TRAVEL_MINUTES = 40
+
+/**
+ * First word of a room location per campus: building codes, and the two assembly halls InSIS writes by name.
+ */
+export const CAMPUS_LOCATION_PREFIXES: Record<KnownCampus, readonly string[]> = {
+	'jizni-mesto': ['JM'],
+	zizkov: ['RB', 'NB', 'IB', 'SB', 'VENCOVSKÉHO', 'LIKEŠOVA']
+}
 
 /**
  * Determine which VŠE campus a room location string belongs to.
@@ -11,8 +19,9 @@ export const CAMPUS_TRAVEL_MINUTES = 40
 export function getCampus(location: string | null | undefined): Campus {
 	if (!location) return 'unknown'
 	const prefix = (location.trim().split(/[.\-\s]/)[0] ?? '').toUpperCase()
-	if (['JM'].includes(prefix)) return 'jizni-mesto'
-	if (['RB', 'NB', 'IB', 'SB'].includes(prefix)) return 'zizkov'
+	for (const campus of KnownCampusValues) {
+		if (CAMPUS_LOCATION_PREFIXES[campus].includes(prefix)) return campus
+	}
 	return 'unknown'
 }
 

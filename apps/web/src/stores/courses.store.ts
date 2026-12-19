@@ -20,6 +20,7 @@ export const useCoursesStore = defineStore('courses', () => {
 	const facets = ref<CoursesResponseDTO['facets']>({
 		faculties: [],
 		days: [],
+		campuses: [],
 		lecturers: [],
 		languages: [],
 		levels: [],
@@ -61,6 +62,7 @@ export const useCoursesStore = defineStore('courses', () => {
 				faculty_ids: f.faculty_ids?.length ? f.faculty_ids : undefined,
 				levels: f.levels?.length ? f.levels : undefined,
 				languages: f.languages?.length ? f.languages : undefined,
+				campuses: f.campuses?.length ? f.campuses : undefined,
 				include_times: f.include_times?.length ? f.include_times : undefined,
 				exclude_times: mergedExclude.length ? mergedExclude : undefined,
 				lecturers: f.lecturers?.length ? f.lecturers : undefined,
