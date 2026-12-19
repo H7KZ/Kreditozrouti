@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import type { CourseUnitWithSlots, SelectedCourseUnit } from '@web/types'
-import type { CourseUnitDTO, CourseUnitSlotDTO, CourseWithRelationsDTO } from '@kreditozrouti/types'
+import type { CourseUnitWithSlots } from '@web/types'
+import type { CourseUnitSlotDTO, CourseWithRelationsDTO } from '@kreditozrouti/types'
 import { computed, ref, toRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useCourseLabels, useCourseUnitSelection, useSlotFormatting, useSlotSorting, useTimeFilterMatching } from '@web/composables'
@@ -33,6 +33,10 @@ const {
 	missingUnitTypes,
 	isUnitSelected,
 	isGroupSatisfied,
+	getSlotConflicts,
+	getSlotCampusConflicts,
+	unitHasConflicts,
+	unitHasCampusConflictsOnly,
 	handleAddUnit,
 	handleRemoveUnit,
 	handleRemoveCourse
@@ -49,22 +53,6 @@ function describeUnit(unit: CourseUnitWithSlots): string {
 	return sortSlots(unit.slots)
 		.map(slot => [slot.type && te(`unitTypes.${slot.type}`) ? t(`unitTypes.${slot.type}`) : slot.type, formatSlotInfo(slot)].filter(Boolean).join(' '))
 		.join(', ')
-}
-
-function getSlotConflicts(slot: CourseUnitSlotDTO): SelectedCourseUnit[] {
-	return timetableStore.getSlotConflicts(slot)
-}
-
-function getSlotCampusConflicts(slot: CourseUnitSlotDTO): SelectedCourseUnit[] {
-	return timetableStore.getSlotCampusConflicts(slot)
-}
-
-function unitHasConflicts(unit: CourseUnitDTO): boolean {
-	return timetableStore.unitHasConflicts(unit)
-}
-
-function unitHasCampusConflictsOnly(unit: CourseUnitDTO): boolean {
-	return !timetableStore.unitHasConflicts(unit) && timetableStore.unitHasCampusConflicts(unit)
 }
 
 function hiddenConflictCount(units: CourseUnitWithSlots[]): number {

@@ -16,7 +16,8 @@ const MAX_ATTEMPTS = 3
 /**
  * Loads Studolog ratings one course at a time, only for courses somebody is looking at.
  * Studolog has no bulk endpoint and does not allow bulk reading, so rows ask when they come into view and withdraw when
- * they leave; a failure pauses the queue instead of retrying at once.
+ * they leave; a failure pauses the queue. Only a broken connection is
+ * tried again at once, by the client; a refusal from Studolog never is.
  */
 export function createStudologLoader({ fetchStats, concurrency = 2, pauseMs = 30_000, ttlMs = 300_000 }: Options) {
 	/** Loaded ratings by course code. Null is a course without a rating; a missing key is not loaded yet. */

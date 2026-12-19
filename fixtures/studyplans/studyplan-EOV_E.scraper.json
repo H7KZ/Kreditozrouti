@@ -1,0 +1,297 @@
+{
+    "id": -1,
+    "url": "",
+    "ident": "EOV_E",
+    "title": "Ekonometrie",
+    "faculty": {
+        "ident": "FIS",
+        "title": "Fakulta informatiky a statistiky"
+    },
+    "semester": "ZS",
+    "year": 2026,
+    "level": "magisterský navazující",
+    "mode_of_study": "prezenční",
+    "study_length": null,
+    "courses": [
+        {
+            "id": 205556,
+            "url": "https://insis.vse.cz/katalog/../katalog/syllabus.pl?predmet=205556;aktualni=1;poc_obdobi=1265;lang=cz",
+            "ident": "4EK461",
+            "group": "field_specific_master",
+            "category": "compulsory"
+        },
+        {
+            "id": 205566,
+            "url": "https://insis.vse.cz/katalog/../katalog/syllabus.pl?predmet=205566;aktualni=1;poc_obdobi=1265;lang=cz",
+            "ident": "4EK661",
+            "group": "field_specific_master",
+            "category": "compulsory"
+        },
+        {
+            "id": 205560,
+            "url": "https://insis.vse.cz/katalog/../katalog/syllabus.pl?predmet=205560;aktualni=1;poc_obdobi=1265;lang=cz",
+            "ident": "4EK465",
+            "group": "field_specific_master",
+            "category": "compulsory"
+        },
+        {
+            "id": 205559,
+            "url": "https://insis.vse.cz/katalog/../katalog/syllabus.pl?predmet=205559;aktualni=1;poc_obdobi=1265;lang=cz",
+            "ident": "4EK464",
+            "group": "field_specific_master",
+            "category": "compulsory"
+        },
+        {
+            "id": 205568,
+            "url": "https://insis.vse.cz/katalog/../katalog/syllabus.pl?predmet=205568;aktualni=1;poc_obdobi=1265;lang=cz",
+            "ident": "4EK664",
+            "group": "field_specific_master",
+            "category": "compulsory"
+        },
+        {
+            "id": 205558,
+            "url": "https://insis.vse.cz/katalog/../katalog/syllabus.pl?predmet=205558;aktualni=1;poc_obdobi=1265;lang=cz",
+            "ident": "4EK463",
+            "group": "field_specific_master",
+            "category": "compulsory"
+        },
+        {
+            "id": 205557,
+            "url": "https://insis.vse.cz/katalog/../katalog/syllabus.pl?predmet=205557;aktualni=1;poc_obdobi=1265;lang=cz",
+            "ident": "4EK462",
+            "group": "field_specific_master",
+            "category": "compulsory"
+        },
+        {
+            "id": 205567,
+            "url": "https://insis.vse.cz/katalog/../katalog/syllabus.pl?predmet=205567;aktualni=1;poc_obdobi=1265;lang=cz",
+            "ident": "4EK662",
+            "group": "field_specific_master",
+            "category": "compulsory"
+        },
+        {
+            "id": 222160,
+            "url": "https://insis.vse.cz/katalog/../katalog/syllabus.pl?predmet=222160;aktualni=1;poc_obdobi=1265;lang=cz",
+            "ident": "4EK483",
+            "group": "field_specific_master",
+            "category": "elective"
+        },
+        {
+            "id": 205768,
+            "url": "https://insis.vse.cz/katalog/../katalog/syllabus.pl?predmet=205768;aktualni=1;poc_obdobi=1265;lang=cz",
+            "ident": "4EK472",
+            "group": "field_specific_master",
+            "category": "elective"
+        },
+        {
+            "id": 167050,
+            "url": "https://insis.vse.cz/katalog/../katalog/syllabus.pl?predmet=167050;aktualni=1;poc_obdobi=1265;lang=cz",
+            "ident": "4ST651",
+            "group": "field_specific_master",
+            "category": "elective"
+        },
+        {
+            "id": 205630,
+            "url": "https://insis.vse.cz/katalog/../katalog/syllabus.pl?predmet=205630;aktualni=1;poc_obdobi=1265;lang=cz",
+            "ident": "4ST609",
+            "group": "field_specific_master",
+            "category": "elective"
+        },
+        {
+            "id": 185132,
+            "url": "https://insis.vse.cz/katalog/../katalog/syllabus.pl?predmet=185132;aktualni=1;poc_obdobi=1265;lang=cz",
+            "ident": "4EK420",
+            "group": "field_specific_master",
+            "category": "elective"
+        },
+        {
+            "id": 205623,
+            "url": "https://insis.vse.cz/katalog/../katalog/syllabus.pl?predmet=205623;aktualni=1;poc_obdobi=1265;lang=cz",
+            "ident": "4ST442",
+            "group": "field_specific_master",
+            "category": "elective"
+        },
+        {
+            "id": 205564,
+            "url": "https://insis.vse.cz/katalog/../katalog/syllabus.pl?predmet=205564;aktualni=1;poc_obdobi=1265;lang=cz",
+            "ident": "4EK475",
+            "group": "field_specific_master",
+            "category": "elective"
+        },
+        {
+            "id": 205561,
+            "url": "https://insis.vse.cz/katalog/../katalog/syllabus.pl?predmet=205561;aktualni=1;poc_obdobi=1265;lang=cz",
+            "ident": "4EK471",
+            "group": "field_specific_master",
+            "category": "elective"
+        },
+        {
+            "id": 208722,
+            "url": "https://insis.vse.cz/katalog/../katalog/syllabus.pl?predmet=208722;aktualni=1;poc_obdobi=1265;lang=cz",
+            "ident": "4EK671",
+            "group": "field_specific_master",
+            "category": "elective"
+        },
+        {
+            "id": 3045,
+            "url": "https://insis.vse.cz/katalog/../katalog/syllabus.pl?predmet=3045;aktualni=1;poc_obdobi=1265;lang=cz",
+            "ident": "3MI411",
+            "group": "field_specific_master",
+            "category": "elective"
+        },
+        {
+            "id": 3002,
+            "url": "https://insis.vse.cz/katalog/../katalog/syllabus.pl?predmet=3002;aktualni=1;poc_obdobi=1265;lang=cz",
+            "ident": "4IZ552",
+            "group": "field_specific_master",
+            "category": "elective"
+        },
+        {
+            "id": 205976,
+            "url": "https://insis.vse.cz/katalog/../katalog/syllabus.pl?predmet=205976;aktualni=1;poc_obdobi=1265;lang=cz",
+            "ident": "4ES434",
+            "group": "field_specific_master",
+            "category": "elective"
+        },
+        {
+            "id": 109932,
+            "url": "https://insis.vse.cz/katalog/../katalog/syllabus.pl?predmet=109932;aktualni=1;poc_obdobi=1265;lang=cz",
+            "ident": "4EK611",
+            "group": "field_specific_master",
+            "category": "elective"
+        },
+        {
+            "id": 205703,
+            "url": "https://insis.vse.cz/katalog/../katalog/syllabus.pl?predmet=205703;aktualni=1;poc_obdobi=1265;lang=cz",
+            "ident": "4IZ457",
+            "group": "field_specific_master",
+            "category": "elective"
+        },
+        {
+            "id": 205659,
+            "url": "https://insis.vse.cz/katalog/../katalog/syllabus.pl?predmet=205659;aktualni=1;poc_obdobi=1265;lang=cz",
+            "ident": "4EK553",
+            "group": "field_specific_master",
+            "category": "elective"
+        },
+        {
+            "id": 205652,
+            "url": "https://insis.vse.cz/katalog/../katalog/syllabus.pl?predmet=205652;aktualni=1;poc_obdobi=1265;lang=cz",
+            "ident": "44F402",
+            "group": "field_specific_master",
+            "category": "elective"
+        },
+        {
+            "id": 205762,
+            "url": "https://insis.vse.cz/katalog/../katalog/syllabus.pl?predmet=205762;aktualni=1;poc_obdobi=1265;lang=cz",
+            "ident": "4EK481",
+            "group": "field_specific_master",
+            "category": "elective"
+        },
+        {
+            "id": 205763,
+            "url": "https://insis.vse.cz/katalog/../katalog/syllabus.pl?predmet=205763;aktualni=1;poc_obdobi=1265;lang=cz",
+            "ident": "4EK666",
+            "group": "field_specific_master",
+            "category": "elective"
+        },
+        {
+            "id": 165047,
+            "url": "https://insis.vse.cz/katalog/../katalog/syllabus.pl?predmet=165047;aktualni=1;poc_obdobi=1265;lang=cz",
+            "ident": "44F401",
+            "group": "field_specific_master",
+            "category": "elective"
+        },
+        {
+            "id": 205626,
+            "url": "https://insis.vse.cz/katalog/../katalog/syllabus.pl?predmet=205626;aktualni=1;poc_obdobi=1265;lang=cz",
+            "ident": "4ST614",
+            "group": "field_specific_master",
+            "category": "elective"
+        },
+        {
+            "id": 205697,
+            "url": "https://insis.vse.cz/katalog/../katalog/syllabus.pl?predmet=205697;aktualni=1;poc_obdobi=1265;lang=cz",
+            "ident": "4IZ435",
+            "group": "field_specific_master",
+            "category": "elective"
+        },
+        {
+            "id": 205563,
+            "url": "https://insis.vse.cz/katalog/../katalog/syllabus.pl?predmet=205563;aktualni=1;poc_obdobi=1265;lang=cz",
+            "ident": "4EK474",
+            "group": "field_specific_master",
+            "category": "elective"
+        },
+        {
+            "id": 205709,
+            "url": "https://insis.vse.cz/katalog/../katalog/syllabus.pl?predmet=205709;aktualni=1;poc_obdobi=1265;lang=cz",
+            "ident": "4IZ582",
+            "group": "field_specific_master",
+            "category": "elective"
+        },
+        {
+            "id": 205761,
+            "url": "https://insis.vse.cz/katalog/../katalog/syllabus.pl?predmet=205761;aktualni=1;poc_obdobi=1265;lang=cz",
+            "ident": "4EK482",
+            "group": "field_specific_master",
+            "category": "elective"
+        },
+        {
+            "id": 227295,
+            "url": "https://insis.vse.cz/katalog/../katalog/syllabus.pl?predmet=227295;aktualni=1;poc_obdobi=1265;lang=cz",
+            "ident": "4EK484",
+            "group": "field_specific_master",
+            "category": "elective"
+        },
+        {
+            "id": 227296,
+            "url": "https://insis.vse.cz/katalog/../katalog/syllabus.pl?predmet=227296;aktualni=1;poc_obdobi=1265;lang=cz",
+            "ident": "4EK684",
+            "group": "field_specific_master",
+            "category": "elective"
+        },
+        {
+            "id": 205562,
+            "url": "https://insis.vse.cz/katalog/../katalog/syllabus.pl?predmet=205562;aktualni=1;poc_obdobi=1265;lang=cz",
+            "ident": "4EK473",
+            "group": "field_specific_master",
+            "category": "elective"
+        },
+        {
+            "id": 198505,
+            "url": "https://insis.vse.cz/katalog/../katalog/syllabus.pl?predmet=198505;aktualni=1;poc_obdobi=1265;lang=cz",
+            "ident": "4IZ559",
+            "group": "field_specific_master",
+            "category": "elective"
+        },
+        {
+            "id": 205629,
+            "url": "https://insis.vse.cz/katalog/../katalog/syllabus.pl?predmet=205629;aktualni=1;poc_obdobi=1265;lang=cz",
+            "ident": "4ST603",
+            "group": "field_specific_master",
+            "category": "elective"
+        },
+        {
+            "id": 207016,
+            "url": "https://insis.vse.cz/katalog/../katalog/syllabus.pl?predmet=207016;aktualni=1;poc_obdobi=1265;lang=cz",
+            "ident": "4ES432",
+            "group": "field_specific_master",
+            "category": "elective"
+        },
+        {
+            "id": 205706,
+            "url": "https://insis.vse.cz/katalog/../katalog/syllabus.pl?predmet=205706;aktualni=1;poc_obdobi=1265;lang=cz",
+            "ident": "4IZ541",
+            "group": "field_specific_master",
+            "category": "elective"
+        },
+        {
+            "id": 205771,
+            "url": "https://insis.vse.cz/katalog/../katalog/syllabus.pl?predmet=205771;aktualni=1;poc_obdobi=1265;lang=cz",
+            "ident": "4EOV_E",
+            "group": "field_specific_master",
+            "category": "state_exam"
+        }
+    ]
+}
