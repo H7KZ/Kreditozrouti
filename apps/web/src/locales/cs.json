@@ -715,5 +715,25 @@
 		"commentPlaceholder": "Napište nám, co vám vyhovovalo nebo co ne",
 		"piiHint": "Prosím neuváděj žádné osobní údaje.",
 		"submit": "Odeslat zpětnou vazbu"
+	},
+	"bugReport": {
+		"open": "Nahlásit chybu",
+		"title": "Nahlásit chybu",
+		"description": "Popiš, co nefunguje. Zprávu dostane přímo tým Kreditožroutů.",
+		"messageLabel": "Co se stalo?",
+		"messagePlaceholder": "Např. filtr podle dne nic nenajde, i když předmět v pondělí je.",
+		"privacyHint": "Neuváděj osobní údaje. Pošle se jen tento text a stránka {page}.",
+		"send": "Odeslat",
+		"sending": "Odesílám...",
+		"sentTitle": "Díky, chyba je nahlášená",
+		"sentDescription": "Podíváme se na ni co nejdřív.",
+		"errors": {
+			"invalid": "Zprávu se nepodařilo zpracovat. Zkrať ji, nebo nám napiš na",
+			"rate-limited": "Posíláš hlášení příliš rychle za sebou. Zkus to za pár minut, nebo napiš na",
+			"daily-budget": "Dnes už přišlo příliš mnoho hlášení. Zkus to zítra, nebo napiš na",
+			"disabled": "Hlášení chyb teď není dostupné. Napiš nám prosím na",
+			"delivery-failed": "Zprávu se nepodařilo doručit. Zkus to znovu, nebo napiš na",
+			"offline": "Nepodařilo se spojit se serverem. Zkontroluj připojení, nebo napiš na"
+		}
 	}
 }

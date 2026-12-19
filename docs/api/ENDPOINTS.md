@@ -17,6 +17,7 @@ The route declarations in `apps/api/src/Routes/` and schemas beside their contro
 | `GET /share/:id`                 | Load selected units                           | `{ units }`                                               |
 | `POST /ical`                     | Save units, slot settings, and semester dates | `201 { id }`                                              |
 | `GET /ical/:id`                  | Download calendar                             | `text/calendar`                                           |
+| `POST /bug-report`               | Send a bug report to the maintainers' Discord | `BugReportRequest` to `BugReportResponse`                 |
 | `GET /health`                    | Health check                                  | `200` `{status, version, commit}`                         |
 
 The three search routes use a 300-second Redis cache. Search filters use `limit` and `offset`, not page numbers. The course filter supports text, faculty, period, language, lecturer, study plan, ECTS, delivery/completion mode, assessment, and included/excluded times. See [`packages/types/src/http.ts`](../../packages/types/src/http.ts) for exact fields. Times are minutes from midnight.
@@ -26,6 +27,8 @@ The three search routes use a 300-second Redis cache. Search filters use `limit`
 `GET /courses/:ident/studolog` proxies `https://api.studolog.cz/api/v1/subjects/:ident/stats` so the partner key stays on the server and visitors' IP addresses never reach Studolog. It answers `{ stats: null }` when `API_STUDOLOG_KEY` is empty, the subject is unknown or unrated, or it is an International Week subject (the ident is reused for a different topic each run). These answers are cached for 300 seconds, matching Studolog's `Cache-Control`, and only uncached lookups count toward the limit of 30 per minute per IP. Studolog allows 60 requests per minute per key. When it fails, returns 429, or takes longer than 3 seconds, the route answers an uncached 429 and pauses all lookups for `Retry-After` or 30 seconds, so a blip does not show rated courses as unrated for five minutes. Studolog has no bulk endpoint, so ratings are read on demand and never stored, sorted, or filtered on.
 
 The scrape trigger allows 3 requests per 10 minutes per IP and 1 per course. Its status stream sends `progress`, then `complete` after the database update or `error` after a five-minute timeout. Share and iCal records expire after 180 days of inactivity; reading a record renews its expiry.
+
+`POST /bug-report` posts `{ message, path }` to a Discord webhook and answers `202 { ok: true }` or `{ ok: false, code }` with `invalid` (422), `rate-limited` or `daily-budget` (429), `disabled` (404, no webhook configured), or `delivery-failed` (424, not a 5xx, because a Discord outage is not ours). One address may send 5 reports per 10 minutes, and all visitors together 100 per day. The payload holds only the text, the page path, and the API version. The server removes share and calendar ids, e-mail addresses, phone numbers, and IP addresses from it, and mentions cannot ping anyone (`Services/BugReport/BugReportPayload.ts`).
 
 ## Operator routes
 

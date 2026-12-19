@@ -15,6 +15,7 @@ import { metricsHandler, metricsMiddleware } from '@api/metrics'
 import LoggerMiddleware from '@api/Middlewares/LoggerMiddleware'
 import { Paths } from '@api/paths'
 import AdminRoutes from '@api/Routes/AdminRoutes'
+import BugReportRoutes from '@api/Routes/BugReportRoutes'
 import CommandsRoutes from '@api/Routes/CommandsRoutes'
 import CoursesRoutes from '@api/Routes/CoursesRoutes'
 import ICalRoutes from '@api/Routes/ICalRoutes'
@@ -99,6 +100,7 @@ app.use('/optimize', OptimizeRoutes)
 app.use('/study_plans', StudyPlansRoutes)
 app.use('/share', ShareRoutes)
 app.use('/ical', ICalRoutes)
+app.use('/bug-report', BugReportRoutes)
 app.use('/commands', CommandsRoutes)
 app.use('/admin', AdminRoutes)
 app.use('/v1', V1Routes)

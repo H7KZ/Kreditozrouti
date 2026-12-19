@@ -1,6 +1,9 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
+import BugReportDialog from '@web/components/common/BugReportDialog.vue'
+import IconBug from '~icons/lucide/bug'
 import IconExternalLink from '~icons/lucide/external-link'
 import IconFileText from '~icons/lucide/file-text'
 import IconFingerPrintPattern from '~icons/lucide/fingerprint-pattern'
@@ -11,6 +14,7 @@ import IconMail from '~icons/lucide/mail'
 
 const { t, locale } = useI18n()
 
+const bugReportOpen = ref(false)
 const currentYear = new Date().getFullYear()
 const appVersion = APP_VERSION
 </script>
@@ -108,6 +112,14 @@ const appVersion = APP_VERSION
 						<IconMail class="h-4 w-4 shrink-0" aria-hidden="true" />
 						support@kreditozrouti.cz
 					</a>
+					<button
+						type="button"
+						class="mt-2 flex cursor-pointer items-center gap-2 text-left text-sm text-(--insis-gray-700) transition-colors hover:text-(--insis-blue)"
+						@click="bugReportOpen = true"
+					>
+						<IconBug class="h-4 w-4 shrink-0" aria-hidden="true" />
+						{{ t('bugReport.open') }}
+					</button>
 				</div>
 			</div>
 
@@ -135,5 +147,6 @@ const appVersion = APP_VERSION
 				</div>
 			</div>
 		</div>
+		<BugReportDialog v-model:open="bugReportOpen" />
 	</footer>
 </template>

@@ -69,6 +69,22 @@
 		@apply underline;
 	}
 
+	/* Icon-only button; 32px keeps the target usable by touch. */
+	.insis-icon-btn {
+		@apply inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-[3px] border-0 bg-transparent text-(--insis-text-2);
+		transition:
+			background 0.12s,
+			color 0.12s;
+	}
+
+	.insis-icon-btn:hover {
+		@apply bg-(--insis-surface-2) text-(--insis-text);
+	}
+
+	.insis-icon-btn:focus-visible {
+		@apply outline-2 outline-offset-1 outline-(--insis-blue);
+	}
+
 	/* INPUTS */
 	.insis-input,
 	.insis-select {

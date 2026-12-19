@@ -715,5 +715,25 @@
 		"commentPlaceholder": "Tell us what worked or what didn't",
 		"piiHint": "Please don't include personal information.",
 		"submit": "Send feedback"
+	},
+	"bugReport": {
+		"open": "Report a bug",
+		"title": "Report a bug",
+		"description": "Tell us what is not working. The message goes straight to the Kreditožrouti team.",
+		"messageLabel": "What happened?",
+		"messagePlaceholder": "E.g. the day filter finds nothing, although the course runs on Monday.",
+		"privacyHint": "Please leave out personal details. Only this text and the page {page} are sent.",
+		"send": "Send",
+		"sending": "Sending...",
+		"sentTitle": "Thanks, the bug is reported",
+		"sentDescription": "We will look at it as soon as we can.",
+		"errors": {
+			"invalid": "We could not process the message. Shorten it, or write to",
+			"rate-limited": "You are sending reports too quickly. Try again in a few minutes, or write to",
+			"daily-budget": "Too many reports came in today. Try again tomorrow, or write to",
+			"disabled": "Bug reports are not available right now. Please write to",
+			"delivery-failed": "The message could not be delivered. Try again, or write to",
+			"offline": "We could not reach the server. Check your connection, or write to"
+		}
 	}
 }

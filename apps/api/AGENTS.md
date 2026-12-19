@@ -12,12 +12,12 @@ apps/api/src/
 ├── metrics.ts      # prom-client: request histogram, bullmq_job_count, worker metrics, proxy-guarded /metrics
 ├── clients/        # mysql, redis, i18n, mailer
 ├── Config/         # Config.ts - env vars
-├── Controllers/    # Courses, StudyPlans, Scraper, Commands, Optimize, Share, ICal, Admin, V1 (partner API)
+├── Controllers/    # BugReport, Courses, StudyPlans, Scraper, Commands, Optimize, Share, ICal, Admin, V1 (partner API)
 ├── Services/       # Course, study-plan, scraper, optimization, and calendar logic; Partner/ (key auth, Redis/MySQL adapters), V1/ (public catalogue)
 ├── Database/       # types.ts + migrations/
 ├── Jobs/           # Scraper response jobs, gap sweep, daily registration scrape check
 ├── Handlers/       # ScraperResponseHandler, ErrorHandler, ProblemHandler (/v1 problem+json)
-├── Routes/         # Courses, StudyPlans, Share, Optimize, ICal, Commands, Admin, V1
+├── Routes/         # BugReport, Courses, StudyPlans, Share, Optimize, ICal, Commands, Admin, V1
 ├── Middlewares/    # CacheMiddleware, RateLimitMiddleware, CommandMiddleware, LoggerMiddleware, PartnerAuthMiddleware
 ├── Errors/         # ApiError + Errors factory
 ├── Scripts/        # partnerKeys.ts - operator CLI for partner consumers and API keys
@@ -74,6 +74,8 @@ erases the stored one, and a missing course is deleted only on a second report.
 - Issue keys only through `Scripts/partnerKeys.ts` (stored as SHA-256 plus lookup prefix).
 
 **Studolog ratings** go through `GET /courses/:ident/studolog` so `API_STUDOLOG_KEY` never reaches the browser. On upstream failure answer an uncached 429, not a 5xx, so a Studolog outage never breaks a course row or our availability alerts. Read on demand; never sync ratings into MySQL (their terms forbid bulk downloading).
+
+**Bug reports** (`POST /bug-report`) go to Discord from the server, so the webhook URL never reaches the browser or a log line. `buildBugReportPayload` is the only place that decides what leaves; add nothing that identifies the visitor. Failures answer a `BugReportErrorCode`, never prose.
 
 **Metrics are a contract with deployment/observability.** `http_server_request_duration_seconds`, `bullmq_job_count`,
 `worker_*` and `app_build_info` are queried by promtool-tested rules and dashboards, and the Ohlidame stack uses the same

@@ -2,7 +2,7 @@
 
 ## Configuration
 
-`apps/api/src/Config/Config.ts` reads the root or package `.env`. Common settings are `API_PORT` (default 40080), `API_ALLOWED_ORIGINS`, `API_COMMAND_TOKEN`, `API_SESSION_SECRET`, `MYSQL_URI`, and `REDIS_URI`. Production requires `API_SESSION_SECRET`; local runs get an ephemeral secret. `API_CACHE_DISABLED=true` bypasses the response cache. `API_STUDOLOG_KEY` enables the Studolog course ratings. Email also needs `GOOGLE_USER` and `GOOGLE_APP_PASSWORD`.
+`apps/api/src/Config/Config.ts` reads the root or package `.env`. Common settings are `API_PORT` (default 40080), `API_ALLOWED_ORIGINS`, `API_COMMAND_TOKEN`, `API_SESSION_SECRET`, `MYSQL_URI`, and `REDIS_URI`. Production requires `API_SESSION_SECRET`; local runs get an ephemeral secret. `API_CACHE_DISABLED=true` bypasses the response cache. `API_STUDOLOG_KEY` enables the Studolog course ratings. `DISCORD_BUG_WEBHOOK_URL` enables bug reports; anything but an https Discord webhook URL is ignored with a warning. Email also needs `GOOGLE_USER` and `GOOGLE_APP_PASSWORD`.
 
 ## Requests
 
@@ -10,7 +10,7 @@
 
 `withCache(300)` wraps the course and plan search routes. Its Redis key hashes method, path, and a recursively sorted JSON body. Redis cache failures leave the route usable.
 
-The public course-refresh limiter permits 3 requests per IP and 1 per course per 10 minutes. Optimization permits 50 per IP per 10 minutes. Share and iCal creation each permit 10 per IP per minute. These per-IP limits are defined once in `Middlewares/RateLimitMiddleware.ts` (`ipRateLimit`) and fail closed: a Redis error answers 429. Operator routes check `API_COMMAND_TOKEN`.
+The public course-refresh limiter permits 3 requests per IP and 1 per course per 10 minutes. Optimization permits 50 per IP per 10 minutes. Share and iCal creation each permit 10 per IP per minute. Bug reports permit 5 per IP per 10 minutes and 100 per day in total. These per-IP limits are defined once in `Middlewares/RateLimitMiddleware.ts` (`ipRateLimit`) and fail closed: a Redis error answers 429. Operator routes check `API_COMMAND_TOKEN`.
 
 The partner API (`/v1`) does not use those limiters. `Middlewares/PartnerAuthMiddleware.ts` verifies the API key, checks the scope, and counts the request against the Consumer's Plan through `@kreditozrouti/core/partner-api`, failing open ([ADR 0003](../adr/0003-partner-api-rate-limit-fails-open.md)). See [partner API](PUBLIC_API.md). The MCP server still has its own in-memory limiter.
 

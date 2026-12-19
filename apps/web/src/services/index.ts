@@ -1,3 +1,4 @@
+export * from './bugReportService'
 export * from './courseService'
 export * from './studyPlanService'
 export * from './icalService'
