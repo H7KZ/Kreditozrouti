@@ -34,6 +34,17 @@ describe('ExtractInSISCourseService', () => {
 		})
 	})
 
+	describe('assessment section', () => {
+		it('is empty when InSIS lists only the total', () => {
+			expect(ExtractInSISCourseService.extract(load('course-ON_TON.html'), '').assessment_methods).toEqual([])
+		})
+
+		it('is null when the section is missing, so stored methods are not read as removed', () => {
+			const html = load('course-4ME401.html').replace('hodnocení: </span>', 'jiné: </span>')
+			expect(ExtractInSISCourseService.extract(html, '').assessment_methods).toBeNull()
+		})
+	})
+
 	describe('extractIdFromUrl', () => {
 		it('returns the numeric predmet param value from a valid URL', () => {
 			expect(ExtractInSISCourseService.extractIdFromUrl('https://insis.vse.cz/katalog/syllabus.pl?predmet=12345')).toBe(12345)

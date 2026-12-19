@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import type { ScraperInSISCourse } from '@kreditozrouti/types'
+import { describe, expect, it, vi } from 'vitest'
 import { missingRequiredFields } from '../Jobs/ScraperRequestInSISCourseJob'
 
 vi.mock('@scraper/bullmq', () => ({ scraper: {} }))
