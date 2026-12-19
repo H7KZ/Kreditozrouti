@@ -56,17 +56,17 @@ function close() {
 	<Teleport to="body">
 		<div
 			v-if="feedbackStore.visible"
-			class="fixed inset-x-0 bottom-0 z-40 sm:inset-x-auto sm:right-4 sm:bottom-4 sm:w-96"
+			class="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-40 sm:inset-x-auto sm:right-4 sm:bottom-4 sm:w-96"
 			role="dialog"
 			aria-modal="false"
 			:aria-label="t('feedback.title')"
 		>
 			<div class="rounded-t-lg border border-(--insis-border) bg-(--insis-surface) p-4 shadow-xl sm:rounded-lg">
 				<div class="mb-4 flex items-start justify-between gap-4">
-					<h2 class="text-base font-semibold text-(--insis-gray-900)">
+					<h2 class="text-base font-semibold text-(--insis-text)">
 						{{ t('feedback.title') }}
 					</h2>
-					<button type="button" class="insis-btn-text shrink-0" :aria-label="t('common.close')" @click="close">
+					<button type="button" class="insis-icon-btn shrink-0" :aria-label="t('common.close')" @click="close">
 						<IconX class="h-5 w-5" />
 					</button>
 				</div>
@@ -79,8 +79,8 @@ function close() {
 						class="flex h-14 w-14 items-center justify-center rounded-lg border transition-colors"
 						:class="
 							chosen === thumb.value
-								? 'border-(--insis-blue) bg-(--insis-blue)/10 text-(--insis-blue)'
-								: 'border-(--insis-border) text-(--insis-gray-700) hover:border-(--insis-blue)'
+								? 'border-(--insis-blue) bg-(--insis-blue)/10 text-(--insis-link)'
+								: 'border-(--insis-border) text-(--insis-text-2) hover:border-(--insis-blue)'
 						"
 						:aria-label="t(thumb.labelKey)"
 						:aria-pressed="chosen === thumb.value"
@@ -92,7 +92,7 @@ function close() {
 
 				<template v-if="chosen">
 					<div class="mt-4">
-						<p id="feedback-rating-label" class="mb-2 text-sm text-(--insis-gray-700)">
+						<p id="feedback-rating-label" class="mb-2 text-sm text-(--insis-text-2)">
 							{{ t('feedback.ratingScaleLabel') }}
 						</p>
 						<div class="flex items-center justify-center gap-2" role="group" aria-labelledby="feedback-rating-label">
@@ -101,7 +101,7 @@ function close() {
 								:key="value"
 								type="button"
 								class="rounded p-1 transition-colors"
-								:class="rating && value <= rating ? 'text-(--insis-blue)' : 'text-(--insis-gray-400) hover:text-(--insis-blue)'"
+								:class="rating && value <= rating ? 'text-(--insis-link)' : 'text-(--insis-text-3) hover:text-(--insis-link)'"
 								:aria-label="t('feedback.cookieLabel', { n: value })"
 								:aria-pressed="rating === value"
 								@click="setRating(value)"
@@ -112,7 +112,7 @@ function close() {
 					</div>
 
 					<div class="mt-4">
-						<label for="feedback-comment" class="mb-2 block text-sm text-(--insis-gray-700)">
+						<label for="feedback-comment" class="mb-2 block text-sm text-(--insis-text-2)">
 							{{ t('feedback.commentLabel') }}
 						</label>
 						<textarea
@@ -120,17 +120,17 @@ function close() {
 							v-model="message"
 							:maxlength="FEEDBACK_MESSAGE_MAX_LENGTH"
 							rows="3"
-							class="w-full rounded-md border border-(--insis-border) bg-(--insis-surface) p-2 text-sm text-(--insis-gray-900)"
+							class="w-full rounded-md border border-(--insis-border) bg-(--insis-surface) p-2 text-sm text-(--insis-text)"
 							:placeholder="t('feedback.commentPlaceholder')"
 							aria-describedby="feedback-comment-hint"
 						/>
-						<p id="feedback-comment-hint" class="mt-1 text-xs text-(--insis-gray-500)">
+						<p id="feedback-comment-hint" class="mt-1 text-xs text-(--insis-text-3)">
 							{{ t('feedback.piiHint') }}
 						</p>
 					</div>
 
 					<div class="mt-4 flex justify-end">
-						<button type="button" class="insis-btn-primary text-sm" @click="submit">
+						<button type="button" class="insis-btn insis-btn-primary" @click="submit">
 							{{ t('feedback.submit') }}
 						</button>
 					</div>

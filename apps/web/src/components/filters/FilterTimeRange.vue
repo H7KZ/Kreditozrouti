@@ -170,7 +170,7 @@ function formatFilter(filter: TimeSelection): string {
 		<div v-else class="rounded border border-(--insis-border) bg-(--insis-surface) p-3">
 			<!-- Day selection -->
 			<div class="mb-3">
-				<label class="mb-1 block text-xs text-(--insis-gray-600)" id="day-selection-label">
+				<label class="mb-1 block text-xs text-(--insis-text-2)" id="day-selection-label">
 					{{ $t('components.filters.FilterTimeRange.dayLabel') }}
 				</label>
 				<div class="flex" role="group" aria-labelledby="day-selection-label">
@@ -191,7 +191,7 @@ function formatFilter(filter: TimeSelection): string {
 			<!-- Time range -->
 			<div class="mb-3 grid grid-cols-2 gap-2">
 				<div>
-					<label class="mb-1 block text-xs text-(--insis-gray-600)" for="time-from"> {{ $t('common.from') }} </label>
+					<label class="mb-1 block text-xs text-(--insis-text-2)" for="time-from"> {{ $t('common.from') }} </label>
 					<select id="time-from" v-model="timeFrom" class="insis-select" :aria-label="$t('common.from')">
 						<option v-for="opt in timeOptions" :key="opt.value" :value="opt.value">
 							{{ opt.label }}
@@ -199,7 +199,7 @@ function formatFilter(filter: TimeSelection): string {
 					</select>
 				</div>
 				<div>
-					<label class="mb-1 block text-xs text-(--insis-gray-600)" for="time-to"> {{ $t('common.to') }} </label>
+					<label class="mb-1 block text-xs text-(--insis-text-2)" for="time-to"> {{ $t('common.to') }} </label>
 					<select id="time-to" v-model="timeTo" class="insis-select" :aria-label="$t('common.to')">
 						<option v-for="opt in timeOptions" :key="opt.value" :value="opt.value">
 							{{ opt.label }}
@@ -219,7 +219,7 @@ function formatFilter(filter: TimeSelection): string {
 		</div>
 
 		<!-- Time range slider hint -->
-		<p class="mt-2 text-xs text-(--insis-gray-500)">
+		<p class="mt-2 text-xs text-(--insis-text-3)">
 			{{
 				$t('components.filters.FilterTimeRange.availableRange', {
 					from: minutesToTime(coursesStore.facets.time_range.min_time),

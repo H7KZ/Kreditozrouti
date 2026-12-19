@@ -13,7 +13,6 @@ const { t } = useI18n()
 const { state, errorMessage, rateLimitCountdown, lastRefreshedAt, dismiss, trigger } = useCourseRefresh(props.courseId)
 
 function onRefreshClick() {
-	if (!window.confirm(t('components.courses.CourseRefreshButton.confirmMessage'))) return
 	analytics.track('refresh_triggered')
 	trigger()
 }

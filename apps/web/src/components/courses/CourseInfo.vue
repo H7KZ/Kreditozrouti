@@ -4,7 +4,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CourseRefreshButton from '@web/components/courses/CourseRefreshButton.vue'
 import { useCourseLabels, useStudologStats } from '@web/composables'
-import { useCompletedCoursesStore, useCoursesStore, useFiltersStore } from '@web/stores'
+import { useCompletedCoursesStore, useCoursesStore, useFiltersStore, useUIStore } from '@web/stores'
 import { formatRelativeAge, isCourseStale } from '@web/utils/freshness'
 import { renderMarkdown } from '@web/utils/markdown'
 import IconCircleCheck from '~icons/lucide/circle-check'
@@ -21,6 +21,7 @@ const props = defineProps<Props>()
 const coursesStore = useCoursesStore()
 const completedCoursesStore = useCompletedCoursesStore()
 const filtersStore = useFiltersStore()
+const uiStore = useUIStore()
 
 const { locale, t } = useI18n()
 const { getCompletionLabel, getFacultyLabel, getLanguagesLabel, getCategoryLabel, getCourseTitle, getCategoryBadgeClass } = useCourseLabels()
@@ -88,8 +89,12 @@ const hasPrerequisiteChips = computed(
 		)
 )
 
-function filterByIdent(ident: string) {
+function showCourse(ident: string) {
 	filtersStore.filters.idents = [ident]
+	filtersStore.filters.title = ''
+	filtersStore.filters.offset = 0
+	uiStore.switchToListView()
+	coursesStore.fetchCourses()
 }
 
 function handleToggleCompleted() {
@@ -100,38 +105,38 @@ function handleToggleCompleted() {
 <template>
 	<div>
 		<!-- Title -->
-		<h3 class="mb-3 flex items-center gap-1.5 font-medium text-(--insis-gray-900)">
+		<h2 class="mb-3 flex items-center gap-1.5 font-medium text-(--insis-text)">
 			{{ course.ident }} - {{ getCourseTitle(course) }}
 			<a
 				v-if="course.url"
 				:href="course.url"
 				target="_blank"
 				rel="noopener noreferrer"
-				class="text-(--insis-blue) hover:text-(--insis-blue-dark)"
+				class="text-(--insis-link) hover:text-(--insis-link-hover)"
 				:aria-label="$t('common.openInInsis')"
 				:title="$t('common.openInInsis')"
 			>
 				<IconExternalLink class="h-3 w-3" aria-hidden="true" />
 			</a>
-		</h3>
+		</h2>
 
 		<!-- Scannable strip: ECTS · completion · language -->
 		<div class="mb-3 flex flex-wrap gap-1.5">
 			<span
 				v-if="course.ects != null"
-				class="inline-flex items-center rounded-full bg-(--insis-blue)/10 px-2.5 py-0.5 text-xs font-semibold text-(--insis-blue)"
+				class="inline-flex items-center rounded-full bg-(--insis-blue)/10 px-2.5 py-0.5 text-xs font-semibold text-(--insis-link)"
 			>
 				{{ course.ects }} ECTS
 			</span>
 			<span
 				v-if="course.mode_of_completion"
-				class="inline-flex items-center rounded-full bg-(--insis-gray-100) px-2.5 py-0.5 text-xs text-(--insis-gray-700)"
+				class="inline-flex items-center rounded-full bg-(--insis-surface-2) px-2.5 py-0.5 text-xs text-(--insis-text-2)"
 			>
 				{{ getCompletionLabel(course.mode_of_completion) }}
 			</span>
 			<span
 				v-if="course.languages?.length"
-				class="inline-flex items-center rounded-full bg-(--insis-gray-100) px-2.5 py-0.5 text-xs text-(--insis-gray-700)"
+				class="inline-flex items-center rounded-full bg-(--insis-surface-2) px-2.5 py-0.5 text-xs text-(--insis-text-2)"
 			>
 				{{ getLanguagesLabel(course.languages) }}
 			</span>
@@ -141,21 +146,21 @@ function handleToggleCompleted() {
 		<div v-if="scoreLabel || difficultyLabel" class="mb-3 flex flex-wrap items-center gap-1.5">
 			<span
 				v-if="scoreLabel"
-				class="inline-flex items-center gap-1 rounded-full bg-(--insis-gray-100) px-2.5 py-0.5 text-xs font-semibold text-(--insis-gray-700)"
+				class="inline-flex items-center gap-1 rounded-full bg-(--insis-surface-2) px-2.5 py-0.5 text-xs font-semibold text-(--insis-text-2)"
 				:title="$t('components.courses.CourseRowExpanded.studologScore')"
 			>
 				<IconStar class="h-3 w-3" aria-hidden="true" />
 				<span class="sr-only">{{ $t('components.courses.CourseRowExpanded.studologScore') }}:</span>
 				{{ scoreLabel }}
 			</span>
-			<span v-if="difficultyLabel" class="inline-flex items-center rounded-full bg-(--insis-gray-100) px-2.5 py-0.5 text-xs text-(--insis-gray-700)">
+			<span v-if="difficultyLabel" class="inline-flex items-center rounded-full bg-(--insis-surface-2) px-2.5 py-0.5 text-xs text-(--insis-text-2)">
 				{{ difficultyLabel }}
 			</span>
 			<a
 				href="https://studolog.cz"
 				target="_blank"
 				rel="noopener noreferrer"
-				class="inline-flex items-center gap-1 text-xs text-(--insis-blue) hover:text-(--insis-blue-dark)"
+				class="inline-flex items-center gap-1 text-xs text-(--insis-link) hover:text-(--insis-link-hover)"
 			>
 				{{ $t('components.courses.CourseRowExpanded.studologSource') }}
 				<IconExternalLink class="h-3 w-3" aria-hidden="true" />
@@ -170,14 +175,14 @@ function handleToggleCompleted() {
 					'flex cursor-pointer items-center gap-2 rounded border px-3 py-2 text-sm transition-colors',
 					isMarkedCompleted
 						? 'border-(--insis-success) bg-(--insis-success-light) text-(--insis-success)'
-						: 'border-(--insis-border) bg-(--insis-surface) text-(--insis-gray-600) hover:border-(--insis-success) hover:bg-(--insis-success-light)'
+						: 'border-(--insis-border) bg-(--insis-surface) text-(--insis-text-2) hover:border-(--insis-success) hover:bg-(--insis-success-light)'
 				]"
 				:aria-label="
 					isMarkedCompleted ? $t('components.courses.CourseRowExpanded.markedCompleted') : $t('components.courses.CourseRowExpanded.markAsCompleted')
 				"
 				@click="handleToggleCompleted"
 			>
-				<IconCircleCheck :class="['h-4 w-4', isMarkedCompleted ? 'text-(--insis-success)' : 'text-(--insis-gray-400)']" aria-hidden="true" />
+				<IconCircleCheck :class="['h-4 w-4', isMarkedCompleted ? 'text-(--insis-success)' : 'text-(--insis-text-3)']" aria-hidden="true" />
 				{{
 					isMarkedCompleted ? $t('components.courses.CourseRowExpanded.markedCompleted') : $t('components.courses.CourseRowExpanded.markAsCompleted')
 				}}
@@ -186,11 +191,11 @@ function handleToggleCompleted() {
 
 		<!-- Secondary context: faculty + category -->
 		<dl class="mb-4 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-			<dt class="text-(--insis-gray-500)">{{ $t('components.courses.CourseRowExpanded.faculty') }}</dt>
+			<dt class="text-(--insis-text-3)">{{ $t('components.courses.CourseRowExpanded.faculty') }}</dt>
 			<dd>{{ course.faculty_id ? getFacultyLabel(course.faculty_id) : '-' }}</dd>
 
 			<template v-if="course.study_plans?.length">
-				<dt class="text-(--insis-gray-500)">{{ $t('components.courses.CourseRowExpanded.category') }}</dt>
+				<dt class="text-(--insis-text-3)">{{ $t('components.courses.CourseRowExpanded.category') }}</dt>
 				<dd class="flex min-w-0 flex-wrap gap-1">
 					<span v-for="spc in course.study_plans" :key="spc.id" class="insis-badge" :class="getCategoryBadgeClass(spc.category || '')">
 						{{ getCategoryLabel(spc.category || '') }}
@@ -201,13 +206,13 @@ function handleToggleCompleted() {
 
 		<!-- Assessments - grading breakdown -->
 		<template v-if="course.assessments?.length">
-			<p class="mb-1.5 text-xs font-medium text-(--insis-gray-500)">
+			<p class="mb-1.5 text-xs font-medium text-(--insis-text-3)">
 				{{ $t('components.courses.CourseRowExpanded.assessments') }}
 			</p>
 			<ul class="mb-4 space-y-1 text-sm">
 				<li v-for="assessment in sortedAssessments" :key="assessment.id" class="flex items-center gap-2">
-					<span class="w-9 shrink-0 text-right font-medium text-(--insis-gray-800)">{{ assessment.weight }}%</span>
-					<span class="text-(--insis-gray-600)">{{ locale === 'en' && assessment.method_en ? assessment.method_en : assessment.method }}</span>
+					<span class="w-9 shrink-0 text-right font-medium text-(--insis-text)">{{ assessment.weight }}%</span>
+					<span class="text-(--insis-text-2)">{{ locale === 'en' && assessment.method_en ? assessment.method_en : assessment.method }}</span>
 				</li>
 			</ul>
 		</template>
@@ -215,7 +220,7 @@ function handleToggleCompleted() {
 		<!-- Prerequisite chips -->
 		<div v-if="hasPrerequisiteChips" class="mb-4 space-y-2">
 			<template v-if="course.blocked_by_course_idents?.length">
-				<p class="mb-1 text-xs font-medium text-(--insis-gray-500)">
+				<p class="mb-1 text-xs font-medium text-(--insis-text-3)">
 					{{ $t('components.courses.CourseRowExpanded.prereqBlockedBy') }}
 				</p>
 				<div class="flex flex-wrap gap-1.5">
@@ -223,15 +228,15 @@ function handleToggleCompleted() {
 						v-for="ident in course.blocked_by_course_idents"
 						:key="ident"
 						type="button"
-						class="inline-flex cursor-pointer items-center rounded-full bg-(--insis-gray-100) px-2.5 py-0.5 text-xs text-(--insis-gray-700) hover:bg-(--insis-blue)/10 hover:text-(--insis-blue)"
-						@click="filterByIdent(ident)"
+						class="insis-chip py-0.5 text-xs"
+						@click="showCourse(ident)"
 					>
 						{{ ident }}
 					</button>
 				</div>
 			</template>
 			<template v-if="course.excluded_after_course_idents?.length">
-				<p class="mb-1 text-xs font-medium text-(--insis-gray-500)">
+				<p class="mb-1 text-xs font-medium text-(--insis-text-3)">
 					{{ $t('components.courses.CourseRowExpanded.prereqExcludedAfter') }}
 				</p>
 				<div class="flex flex-wrap gap-1.5">
@@ -239,29 +244,29 @@ function handleToggleCompleted() {
 						v-for="ident in course.excluded_after_course_idents"
 						:key="ident"
 						type="button"
-						class="inline-flex cursor-pointer items-center rounded-full bg-(--insis-gray-100) px-2.5 py-0.5 text-xs text-(--insis-gray-700) hover:bg-(--insis-blue)/10 hover:text-(--insis-blue)"
-						@click="filterByIdent(ident)"
+						class="insis-chip py-0.5 text-xs"
+						@click="showCourse(ident)"
 					>
 						{{ ident }}
 					</button>
 				</div>
 			</template>
 			<template v-if="course.concurrent_exclusion_idents?.length">
-				<p class="mb-1 text-xs font-medium text-(--insis-gray-500)">
+				<p class="mb-1 text-xs font-medium text-(--insis-text-3)">
 					{{ $t('components.courses.CourseRowExpanded.prereqConcurrent') }}
 				</p>
 				<div class="flex flex-wrap gap-1.5">
 					<span
 						v-for="ident in course.concurrent_exclusion_idents"
 						:key="ident"
-						class="inline-flex items-center rounded-full bg-(--insis-gray-100) px-2.5 py-0.5 text-xs text-(--insis-gray-700)"
+						class="inline-flex items-center rounded-full bg-(--insis-surface-2) px-2.5 py-0.5 text-xs text-(--insis-text-2)"
 					>
 						{{ ident }}
 					</span>
 				</div>
 			</template>
 			<template v-if="course.recommended_before_course_idents?.length">
-				<p class="mb-1 text-xs font-medium text-(--insis-gray-500)">
+				<p class="mb-1 text-xs font-medium text-(--insis-text-3)">
 					{{ $t('components.courses.CourseRowExpanded.prereqRecommendedBefore') }}
 				</p>
 				<div class="flex flex-wrap gap-1.5">
@@ -269,8 +274,8 @@ function handleToggleCompleted() {
 						v-for="ident in course.recommended_before_course_idents"
 						:key="ident"
 						type="button"
-						class="inline-flex cursor-pointer items-center rounded-full bg-(--insis-gray-100) px-2.5 py-0.5 text-xs text-(--insis-gray-700) hover:bg-(--insis-blue)/10 hover:text-(--insis-blue)"
-						@click="filterByIdent(ident)"
+						class="insis-chip py-0.5 text-xs"
+						@click="showCourse(ident)"
 					>
 						{{ ident }}
 					</button>
@@ -280,15 +285,15 @@ function handleToggleCompleted() {
 
 		<!-- Syllabus sections -->
 		<details v-if="syllabusFields.length" class="mb-4 border-t border-(--insis-border-light) pt-3">
-			<summary class="cursor-pointer text-sm font-medium text-(--insis-gray-600)">
+			<summary class="cursor-pointer text-sm font-medium text-(--insis-text-2)">
 				{{ $t('components.courses.CourseRowExpanded.syllabus') }}
 			</summary>
 			<div class="mt-2 space-y-3">
 				<div v-for="field in syllabusFields" :key="field.key">
-					<p class="mb-1 text-xs font-medium text-(--insis-gray-500)">{{ field.label }}</p>
+					<p class="mb-1 text-xs font-medium text-(--insis-text-3)">{{ field.label }}</p>
 					<!-- field.html is pre-sanitized in the syllabusFields computed via renderMarkdown (DOMPurify) -->
 					<!-- eslint-disable-next-line vue/no-v-html -->
-					<div class="prose prose-sm max-w-none text-(--insis-gray-700)" v-html="field.html" />
+					<div class="prose prose-sm max-w-none text-(--insis-text-2)" v-html="field.html" />
 				</div>
 			</div>
 		</details>

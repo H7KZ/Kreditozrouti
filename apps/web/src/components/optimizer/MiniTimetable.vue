@@ -30,15 +30,15 @@ function blockStyle(unit: SelectedCourseUnitDTO): Record<string, string> {
 <template>
 	<div class="flex flex-col gap-0.5 py-1 select-none">
 		<div v-for="day in activeWeekdays" :key="day" class="flex items-center gap-1.5">
-			<span class="w-4 shrink-0 text-[9px] font-medium text-(--insis-text-3) uppercase">
-				{{ day.slice(0, 2) }}
+			<span class="w-5 shrink-0 text-[11px] font-medium text-(--insis-text-2)">
+				{{ $t(`daysShort.${day}`) }}
 			</span>
 			<div class="relative h-2.5 flex-1 overflow-hidden rounded-sm bg-(--insis-surface-2)">
 				<div
 					v-for="unit in unitsByDay(day)"
 					:key="unit.unitId"
 					class="absolute top-0 h-full rounded-sm"
-					:class="highlightUnitIds?.includes(unit.unitId) ? 'bg-amber-400' : 'bg-(--insis-blue)'"
+					:class="highlightUnitIds?.includes(unit.unitId) ? 'bg-(--insis-warning)' : 'bg-(--insis-blue)'"
 					:style="blockStyle(unit)"
 				/>
 			</div>

@@ -1,6 +1,15 @@
 <script setup lang="ts">
 import type { MergedUnit } from '@web/composables'
-import { isMergedUnit, useCourseLabels, useScheduleExport, useShareTimetable, useSlotMerging, useTimetableDrag, useTimetableGrid } from '@web/composables'
+import {
+	isMergedUnit,
+	useCourseLabels,
+	useScheduleExport,
+	useShareTimetable,
+	useSlotMerging,
+	useTimetableDrag,
+	useTimetableGrid,
+	useTimetableUndo
+} from '@web/composables'
 import type { SelectedCourseUnit } from '@web/types'
 import type { Day } from '@kreditozrouti/types'
 import { computed, ref, toRef } from 'vue'
@@ -11,7 +20,7 @@ import TimetableCoursePanel from '@web/components/timetable/TimetableCoursePanel
 import TimetableDragPopover from '@web/components/timetable/TimetableDragPopover.vue'
 import ICalExportDialog from '@web/components/timetable/ICalExportDialog.vue'
 import { WEEKDAYS } from '@web/constants/timetable'
-import { useAlertsStore, useDragStore, useTimetableStore } from '@web/stores'
+import { useDragStore, useTimetableStore } from '@web/stores'
 import IconCalendarDown from '~icons/lucide/calendar-arrow-down'
 import IconDownload from '~icons/lucide/download'
 import IconLoaderCircle from '~icons/lucide/loader-circle'
@@ -53,10 +62,10 @@ const props = withDefaults(
 const { t } = useI18n()
 const timetableStore = useTimetableStore()
 const dragStore = useDragStore()
-const alertsStore = useAlertsStore()
 
 // Composables
 const { getShortDayLabel } = useCourseLabels()
+const { withUndo } = useTimetableUndo()
 
 // Slot merging composable - use external units when in readOnly mode, otherwise fall back to store
 const { mergedUnitsByDay } = useSlotMerging(
@@ -91,14 +100,7 @@ const { exportSchedule, exporting } = useScheduleExport(gridRef)
 const { sharing, shareTimetable } = useShareTimetable()
 const showICalDialog = ref(false)
 
-async function handleShare() {
-	const url = await shareTimetable(timetableStore.selectedUnits)
-	if (url) {
-		alertsStore.addAlert({ type: 'success', title: t('components.timetable.TimetableGrid.shareCopied'), timeout: 4000 })
-	} else if (!sharing.value) {
-		alertsStore.addAlert({ type: 'error', title: t('components.timetable.TimetableGrid.shareError'), timeout: 6000 })
-	}
-}
+const handleShare = () => shareTimetable(props.units ?? timetableStore.selectedUnits)
 
 /**
  * Get units for a specific day (with merging applied)
@@ -139,13 +141,10 @@ function handleClosePanel() {
 }
 
 function handleRemoveUnit(unit: SelectedCourseUnit | MergedUnit) {
-	if (isMergedUnit(unit)) {
-		for (const original of unit.originalUnits) {
-			timetableStore.removeUnit(original.unitId)
-		}
-	} else {
-		timetableStore.removeUnit(unit.unitId)
-	}
+	withUndo(t('common.announcements.courseRemoved', { code: unit.courseIdent }), () => {
+		const unitIds = isMergedUnit(unit) ? unit.originalUnits.map(u => u.unitId) : [unit.unitId]
+		for (const unitId of unitIds) timetableStore.removeUnit(unitId)
+	})
 }
 
 // Computed drag selection style wrapper
@@ -172,38 +171,21 @@ function isHighlighted(unit: SelectedCourseUnit | MergedUnit): boolean {
 		<div class="hidden flex-col gap-2 lg:flex">
 			<div v-if="(showShare || showExport) && timetableStore.selectedUnits.length > 0" class="flex justify-end gap-2">
 				<!-- Share button -->
-				<button
-					v-if="showShare"
-					type="button"
-					:disabled="sharing"
-					class="flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium text-(--insis-blue) ring-1 ring-(--insis-blue)/30 transition hover:bg-(--insis-blue)/8 disabled:cursor-not-allowed disabled:opacity-50"
-					@click="handleShare"
-				>
+				<button v-if="showShare" type="button" :disabled="sharing" class="insis-btn insis-btn-secondary" @click="handleShare">
 					<IconShare2 v-if="!sharing" class="h-3.5 w-3.5" aria-hidden="true" />
 					<IconLoaderCircle v-else class="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
 					{{ sharing ? $t('components.timetable.TimetableGrid.sharing') : $t('components.timetable.TimetableGrid.share') }}
 				</button>
 
 				<!-- Export to image button -->
-				<button
-					v-if="showExport"
-					type="button"
-					:disabled="exporting"
-					class="flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium text-(--insis-blue) ring-1 ring-(--insis-blue)/30 transition hover:bg-(--insis-blue)/8 disabled:cursor-not-allowed disabled:opacity-50"
-					@click="exportSchedule"
-				>
+				<button v-if="showExport" type="button" :disabled="exporting" class="insis-btn insis-btn-secondary" @click="exportSchedule">
 					<IconDownload v-if="!exporting" class="h-3.5 w-3.5" aria-hidden="true" />
 					<IconLoaderCircle v-else class="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
 					{{ exporting ? $t('components.timetable.TimetableAgenda.exporting') : $t('components.timetable.TimetableAgenda.saveAsImage') }}
 				</button>
 
 				<!-- Export to calendar button -->
-				<button
-					v-if="showExport"
-					type="button"
-					class="flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium text-(--insis-blue) ring-1 ring-(--insis-blue)/30 transition hover:bg-(--insis-blue)/8"
-					@click="showICalDialog = true"
-				>
+				<button v-if="showExport" type="button" class="insis-btn insis-btn-secondary" @click="showICalDialog = true">
 					<IconCalendarDown class="h-3.5 w-3.5" aria-hidden="true" />
 					{{ $t('components.timetable.TimetableGrid.exportToCalendar') }}
 				</button>
@@ -219,7 +201,7 @@ function isHighlighted(unit: SelectedCourseUnit | MergedUnit): boolean {
 							<th
 								v-for="slot in timeSlots"
 								:key="slot.minutes"
-								class="px-2 text-center align-middle whitespace-nowrap"
+								class="text-left! align-middle whitespace-nowrap tabular-nums"
 								:style="{ minWidth: '80px' }"
 							>
 								{{ slot.label }}
@@ -240,7 +222,7 @@ function isHighlighted(unit: SelectedCourseUnit | MergedUnit): boolean {
 							<!-- Time grid cell spanning all columns -->
 							<td
 								:colspan="timeSlots.length"
-								:class="enableDrag ? 'day-row relative cursor-crosshair p-0 hover:bg-(--insis-gray-50)' : 'day-row relative p-0'"
+								:class="enableDrag ? 'day-row relative cursor-crosshair p-0 hover:bg-(--insis-surface-2)' : 'day-row relative p-0'"
 								:style="{ height: `${rowHeightPerDay.get(day) ?? rowHeight}px` }"
 								:data-day="day"
 								@mousedown="enableDrag && handleMouseDown($event, day)"
@@ -271,7 +253,7 @@ function isHighlighted(unit: SelectedCourseUnit | MergedUnit): boolean {
 									:key="isMergedUnit(unit) ? `merged-${unit.slotId}` : unit.slotId"
 									:unit="unit"
 									:style="getBlockStyle(unit, day)"
-									:class="{ 'ring-2 ring-amber-400': isHighlighted(unit) }"
+									:class="{ 'ring-2 ring-(--insis-blue)': isHighlighted(unit) }"
 									:has-conflict="hasConflict(unit)"
 									:has-campus-conflict="hasCampusConflict(unit)"
 									:is-merged="isMergedUnit(unit)"

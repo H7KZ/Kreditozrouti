@@ -72,6 +72,10 @@ export const useWizardStore = defineStore('wizard', () => {
 	// Actions
 
 	function selectFaculty(id: string) {
+		if (id === facultyId.value) {
+			goToStep(2)
+			return
+		}
 		const completedCoursesStore = useCompletedCoursesStore()
 		const wizardDataStore = useWizardDataStore()
 		facultyId.value = id
@@ -85,6 +89,10 @@ export const useWizardStore = defineStore('wizard', () => {
 	}
 
 	function selectYear(selectedYear: number) {
+		if (selectedYear === year.value) {
+			goToStep(3)
+			return
+		}
 		const completedCoursesStore = useCompletedCoursesStore()
 		const wizardDataStore = useWizardDataStore()
 		year.value = selectedYear
@@ -145,22 +153,16 @@ export const useWizardStore = defineStore('wizard', () => {
 		useCompletedCoursesStore().toggleCompletedCourse(courseIdent)
 	}
 
+	/** Choices are kept, so a step can be looked at again; picking a different value there clears what depended on it. */
 	function goToStep(step: number) {
-		const completedCoursesStore = useCompletedCoursesStore()
 		const wizardDataStore = useWizardDataStore()
 		if (step < 1 || step > 4) return
+		if (step === 4) {
+			proceedToCompletedCourses()
+			return
+		}
 		currentStep.value = step
-		if (step < 2) {
-			year.value = null
-			selectedStudyPlans.value = []
-			completedCoursesStore.clearCompletedCourses()
-			wizardDataStore.resetData()
-		}
-		if (step < 3) {
-			selectedStudyPlans.value = []
-			completedCoursesStore.clearCompletedCourses()
-			wizardDataStore.studyPlanCourses.splice(0)
-		}
+		if (step === 3 && wizardDataStore.studyPlans.length === 0) wizardDataStore.loadStudyPlans()
 		persist()
 	}
 

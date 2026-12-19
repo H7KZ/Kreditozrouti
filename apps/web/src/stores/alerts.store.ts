@@ -1,35 +1,30 @@
-import type { Alert } from '@web/types'
+import type { Alert, AlertOptions } from '@web/types'
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
 
 export const useAlertsStore = defineStore('alerts', () => {
 	const alerts = ref<Alert[]>([])
+	const timers = new Map<number, ReturnType<typeof setTimeout>>()
+	let nextId = 1
 
-	function addAlert(alert: Alert) {
-		if (alert.timeout) {
-			alert._timeout = setTimeout(() => {
-				removeAlert(alerts.value.indexOf(alert))
-			}, alert.timeout)
+	/** Shows an alert and returns its id for `removeAlert`. */
+	function addAlert(options: AlertOptions): number {
+		const id = nextId++
+		alerts.value.push({ ...options, id })
+		if (options.timeout) {
+			timers.set(
+				id,
+				setTimeout(() => removeAlert(id), options.timeout)
+			)
 		}
-		alerts.value.push(alert)
+		return id
 	}
 
-	function removeAlert(index: number) {
-		if (index > -1) alerts.value.splice(index, 1)
+	function removeAlert(id: number) {
+		clearTimeout(timers.get(id))
+		timers.delete(id)
+		alerts.value = alerts.value.filter(alert => alert.id !== id)
 	}
 
-	function removeLatestAlert() {
-		if (alerts.value.length > 0) alerts.value.pop()
-	}
-
-	function removeAlertById(customId: string) {
-		const index = alerts.value.findIndex(a => a.customId === customId)
-		if (index > -1) {
-			const a = alerts.value[index]
-			if (a?._timeout) clearTimeout(a._timeout as ReturnType<typeof setTimeout>)
-			removeAlert(index)
-		}
-	}
-
-	return { alerts, addAlert, removeAlert, removeLatestAlert, removeAlertById }
+	return { alerts, addAlert, removeAlert }
 })

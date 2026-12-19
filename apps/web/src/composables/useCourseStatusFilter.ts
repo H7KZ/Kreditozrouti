@@ -1,16 +1,7 @@
-import type { CourseStatus, CourseStatusFilterState, CourseStatusType } from '@web/types'
-import type { Ref } from 'vue'
-import { computed, ref } from 'vue'
-import { useI18n } from 'vue-i18n'
+import type { CourseStatus, CourseStatusType } from '@web/types'
+import type { EffectScope, Ref } from 'vue'
+import { computed, effectScope, ref, watch } from 'vue'
 import { useCoursesStore, useFiltersStore, useTimetableStore } from '@web/stores'
-
-export interface StatusFilterOption {
-	value: CourseStatusType
-	label: string
-	count: number
-	icon: 'selected' | 'conflict' | 'incomplete'
-	colorClass: string
-}
 
 /**
  * Composable for filtering courses by their timetable status.
@@ -21,7 +12,6 @@ export interface StatusFilterOption {
  * - Specific course idents
  */
 export function useCourseStatusFilter() {
-	const { t } = useI18n()
 	const timetableStore = useTimetableStore()
 	const coursesStore = useCoursesStore()
 	const filtersStore = useFiltersStore()
@@ -73,62 +63,8 @@ export function useCourseStatusFilter() {
 	 */
 	const coursesWithIncomplete = computed<CourseStatus[]>(() => allCourseStatuses.value.filter(s => s.status === 'incomplete'))
 
-	/**
-	 * Filter options for the checkbox group
-	 */
-	const filterOptions = computed<StatusFilterOption[]>(() => [
-		{
-			value: 'selected',
-			label: t('components.filters.CourseStatusFilter.allSelected'),
-			count: totalSelectedCount.value,
-			icon: 'selected',
-			colorClass: 'text-blue-600 bg-blue-100'
-		},
-		{
-			value: 'conflict',
-			label: t('components.filters.CourseStatusFilter.withConflicts'),
-			count: timetableStore.conflictGroupCount,
-			icon: 'conflict',
-			colorClass: 'text-red-600 bg-red-100'
-		},
-		{
-			value: 'campus-conflict',
-			label: t('components.filters.CourseStatusFilter.withCampusConflicts'),
-			count: timetableStore.campusConflictGroupCount,
-			icon: 'conflict',
-			colorClass: 'text-amber-600 bg-amber-100'
-		},
-		{
-			value: 'incomplete',
-			label: t('components.filters.CourseStatusFilter.incomplete'),
-			count: statusCounts.value.incomplete,
-			icon: 'incomplete',
-			colorClass: 'text-amber-600 bg-amber-100'
-		}
-	])
-
-	/**
-	 * Individual course options for specific filtering
-	 * Grouped by status for better UX
-	 */
-	const courseOptions = computed(() => {
-		const conflicts = coursesWithConflicts.value.map(c => ({
-			...c,
-			groupLabel: t('components.filters.CourseStatusFilter.conflictingCourses')
-		}))
-
-		const campusConflicts = coursesWithCampusConflicts.value.map(c => ({
-			...c,
-			groupLabel: t('components.filters.CourseStatusFilter.campusConflictingCourses')
-		}))
-
-		const incomplete = coursesWithIncomplete.value.map(c => ({
-			...c,
-			groupLabel: t('components.filters.CourseStatusFilter.incompleteCourses')
-		}))
-
-		return { conflicts, campusConflicts, incomplete }
-	})
+	/** Courses to look at again, worst problem first. */
+	const problems = computed<CourseStatus[]>(() => [...coursesWithConflicts.value, ...coursesWithCampusConflicts.value, ...coursesWithIncomplete.value])
 
 	/**
 	 * Whether any status filter is active
@@ -228,22 +164,6 @@ export function useCourseStatusFilter() {
 		applyFilters()
 	}
 
-	/**
-	 * Set status filters directly
-	 */
-	function setStatusFilters(statuses: CourseStatusType[]) {
-		selectedStatuses.value = [...statuses]
-		applyFilters()
-	}
-
-	/**
-	 * Set course filters directly
-	 */
-	function setCourseFilters(idents: string[]) {
-		selectedCourseIdents.value = [...idents]
-		applyFilters()
-	}
-
 	function clearFilters() {
 		selectedStatuses.value = []
 		selectedCourseIdents.value = []
@@ -277,72 +197,44 @@ export function useCourseStatusFilter() {
 		return selectedCourseIdents.value.includes(ident)
 	}
 
-	/**
-	 * Get the current filter state for persistence
-	 */
-	function getFilterState(): CourseStatusFilterState {
-		return {
-			selectedStatuses: [...selectedStatuses.value],
-			selectedCourseIdents: [...selectedCourseIdents.value]
+	// The filters can be reset from elsewhere; a status left selected here would then claim a filter that is gone.
+	watch(
+		() => filtersStore.filters.idents?.length ?? 0,
+		count => {
+			if (count > 0) return
+			selectedStatuses.value = []
+			selectedCourseIdents.value = []
 		}
-	}
-
-	/**
-	 * Restore filter state
-	 */
-	function setFilterState(state: CourseStatusFilterState) {
-		selectedStatuses.value = state.selectedStatuses || []
-		selectedCourseIdents.value = state.selectedCourseIdents || []
-	}
+	)
 
 	return {
-		// State
-		selectedStatuses,
-		selectedCourseIdents,
-
-		// Computed
-		allCourseStatuses,
 		statusCounts,
 		totalSelectedCount,
-		coursesWithConflicts,
-		coursesWithCampusConflicts,
-		coursesWithIncomplete,
-		filterOptions,
-		courseOptions,
-		filteredCourseIdents,
-		isFilteringByStatus,
-		isFilteringByCourse,
+		problems,
 		isFiltering,
-
-		// Actions
 		toggleStatusFilter,
 		toggleCourseFilter,
-		setStatusFilters,
-		setCourseFilters,
 		clearFilters,
-		applyFilters,
 		isStatusSelected,
-		isCourseSelected,
-		getFilterState,
-		setFilterState
+		isCourseSelected
 	}
 }
 
-/**
- * Create a singleton instance for shared state across components
- */
+// Detached from the component that asks first, which may unmount before the others.
+let scope: EffectScope | null = null
 let sharedInstance: ReturnType<typeof useCourseStatusFilter> | null = null
 
-export function useSharedCourseStatusFilter() {
+export function useSharedCourseStatusFilter(): ReturnType<typeof useCourseStatusFilter> {
 	if (!sharedInstance) {
-		sharedInstance = useCourseStatusFilter()
+		scope = effectScope(true)
+		sharedInstance = scope.run(useCourseStatusFilter)!
 	}
 	return sharedInstance
 }
 
-/**
- * Reset shared instance (for testing or page transitions)
- */
+/** Forgets the selection when the visitor leaves the planner. */
 export function resetCourseStatusFilter() {
+	scope?.stop()
+	scope = null
 	sharedInstance = null
 }

@@ -43,8 +43,11 @@ export const useCoursesStore = defineStore('courses', () => {
 	const hasNextPage = computed(() => currentPage.value < totalPages.value)
 	const hasPrevPage = computed(() => currentPage.value > 1)
 
+	let latestRequest = 0
+
 	async function fetchCourses(silent = false) {
 		const filtersStore = useFiltersStore()
+		const request = ++latestRequest
 		if (!silent) loading.value = true
 		error.value = null
 
@@ -77,6 +80,8 @@ export const useCoursesStore = defineStore('courses', () => {
 			}
 
 			const data = await fetchCoursesFromService(payload)
+			// A newer filter change is already on its way; this answer would put the list out of step with the filters.
+			if (request !== latestRequest) return
 			courses.value = data.data
 			facets.value = data.facets
 			pagination.value = data.meta
@@ -88,11 +93,12 @@ export const useCoursesStore = defineStore('courses', () => {
 				announcer.announce(t('common.announcements.coursesFound', { count: data.meta.total }))
 			}
 		} catch (e) {
+			if (request !== latestRequest) return
 			error.value = t('stores.wizardData.errors.loadCourses')
 			console.error('Courses: Failed to fetch', e)
 			announcer.announce(t('common.announcements.loadingError'), 'assertive')
 		} finally {
-			if (!silent) loading.value = false
+			if (request === latestRequest) loading.value = false
 		}
 	}
 
@@ -162,6 +168,7 @@ export const useCoursesStore = defineStore('courses', () => {
 		const wizardStore = useWizardStore()
 		const filtersStore = useFiltersStore()
 		filtersStore.resetFilters(wizardStore.studyPlanIds, wizardStore.completedCourseIdents)
+		fetchCourses()
 	}
 
 	function resetAll() {

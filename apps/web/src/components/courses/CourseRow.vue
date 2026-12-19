@@ -8,7 +8,7 @@ import CourseRowExpanded from '@web/components/courses/CourseRowExpanded.vue'
 import CourseStatusIndicator from '@web/components/courses/CourseStatusIndicator.vue'
 import StudologRating from '@web/components/courses/StudologRating.vue'
 import { useCourseLabels, useOptimizerBasket, useScheduleSummary } from '@web/composables'
-import { useCoursesStore, useTimetableStore } from '@web/stores'
+import { useCoursesStore, useFiltersStore, useTimetableStore } from '@web/stores'
 import IconCalendarCheck from '~icons/lucide/calendar-check'
 import IconChevronDown from '~icons/lucide/chevron-down'
 import IconPuzzle from '~icons/lucide/puzzle'
@@ -23,10 +23,11 @@ interface Props {
 const props = defineProps<Props>()
 
 const coursesStore = useCoursesStore()
+const filtersStore = useFiltersStore()
 const timetableStore = useTimetableStore()
 const { has: inBasket, add: addToBasket, remove: removeFromBasket } = useOptimizerBasket()
 
-const { getCourseTitle, getFacultyLabel, getCompletionLabel } = useCourseLabels()
+const { getCourseTitle, getCoursePeriodLabel, getFacultyLabel, getCompletionLabel } = useCourseLabels()
 const { getScheduleSummary } = useScheduleSummary()
 
 // Fit score
@@ -84,10 +85,11 @@ function handleRowClick() {
 		<td>
 			<div class="flex min-w-0 items-center gap-2">
 				<span :title="getCourseTitle(course)" class="truncate">{{ getCourseTitle(course) }}</span>
+				<span v-if="!filtersStore.period" class="insis-badge insis-badge-gray shrink-0">{{ getCoursePeriodLabel(course) }}</span>
 				<CourseStatusIndicator :course="course" />
 				<span
 					v-if="fitChip"
-					:class="['inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-medium', FIT_CHIP[fitChip].class]"
+					:class="['inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[11px] font-medium', FIT_CHIP[fitChip].class]"
 				>
 					<component :is="FIT_CHIP[fitChip].icon" class="h-2.5 w-2.5" aria-hidden="true" />
 					{{ $t(`components.courses.CourseTable.fitChip.${fitChip}`) }}
@@ -122,12 +124,13 @@ function handleRowClick() {
 				<button
 					type="button"
 					:class="[
-						'inline-flex cursor-pointer items-center gap-1 rounded border px-1.5 py-0.5 text-[11px] transition-colors',
+						'inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded border transition-colors',
 						inBasket(course.id)
-							? 'border-(--insis-blue) text-(--insis-blue)'
+							? 'border-(--insis-blue) text-(--insis-link)'
 							: 'border-transparent text-(--insis-text-3) hover:border-(--insis-border) hover:text-(--insis-text-2)'
 					]"
 					:aria-label="$t('components.courses.CourseTable.optimizerToggle')"
+					:title="$t('components.courses.CourseTable.optimizerToggle')"
 					:aria-pressed="inBasket(course.id)"
 					@click.stop="inBasket(course.id) ? removeFromBasket(course.id) : addToBasket(course.id)"
 				>
@@ -135,7 +138,7 @@ function handleRowClick() {
 				</button>
 				<button
 					type="button"
-					class="inline-flex cursor-pointer items-center rounded border border-transparent p-0.5 text-(--insis-text-3) transition-colors hover:text-(--insis-text-2)"
+					class="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded border border-transparent text-(--insis-text-3) transition-colors hover:text-(--insis-text-2)"
 					:aria-expanded="isExpanded"
 					:aria-label="$t('components.courses.CourseTable.rowLabel', { code: course.ident, title: getCourseTitle(course) })"
 					@click.stop="handleRowClick"

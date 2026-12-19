@@ -78,6 +78,8 @@ function handleStepClick(stepNumber: number) {
 					}
 				]"
 				:disabled="!isStepClickable(step.number)"
+				:aria-current="currentStep === step.number ? 'step' : undefined"
+				:aria-label="step.label"
 				@click="handleStepClick(step.number)"
 			>
 				<div class="insis-wizard-step-number">
@@ -92,7 +94,7 @@ function handleStepClick(stepNumber: number) {
 		</template>
 	</div>
 	<!-- Active step name shown only on mobile (labels hidden above) -->
-	<p class="mb-6 text-center text-xs font-medium text-(--insis-blue) sm:hidden">
+	<p class="mb-6 text-center text-xs font-medium text-(--insis-link) sm:hidden">
 		{{
 			t('components.wizard.WizardSteps.stepLabel', {
 				current: currentStep,

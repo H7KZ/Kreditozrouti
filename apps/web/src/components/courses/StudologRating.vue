@@ -19,7 +19,7 @@ const { isLoaded, scoreLabel, difficultyLabel } = useStudologStats(() => props.i
 	<!-- Keeps a size while empty: an element without one never counts as visible. -->
 	<span ref="root" class="inline-flex min-h-4 min-w-px items-center gap-1.5 whitespace-nowrap">
 		<span v-if="scoreLabel" class="inline-flex items-center gap-0.5 font-medium text-(--insis-text)">
-			<IconStar class="h-3 w-3 text-(--insis-warning)" aria-hidden="true" />
+			<IconStar class="h-3 w-3 fill-current text-(--insis-warning)" aria-hidden="true" />
 			<span class="sr-only">{{ $t('components.courses.CourseRowExpanded.studologScore') }}:</span>
 			{{ scoreLabel }}
 		</span>

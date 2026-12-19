@@ -7,30 +7,37 @@
 	},
 	"filters": {
 		"syllabusSearch": "Search in course content",
-		"syllabusSearchPlaceholder": "e.g. machine learning, účetnictví...",
+		"syllabusSearchPlaceholder": "e.g. machine learning, marketing...",
 		"syllabusSearchHint": "Searches aims, learning outcomes, and syllabus"
 	},
 	"theme": {
-		"light": "Light",
-		"dark": "Dark",
-		"system": "System"
+		"label": "Appearance",
+		"short": {
+			"system": "System",
+			"light": "Light",
+			"dark": "Dark"
+		}
 	},
 	"errors": {
-		"types": {
-			"UNKNOWN": "Unknown error",
-			"UNAUTHORIZED": "Unauthorized access",
-			"VALIDATION": "Validation error",
-			"NOT_FOUND": "Resource not found",
-			"INTERNAL": "Internal server error"
+		"network": {
+			"title": "The server is not responding",
+			"description": "Check your connection and try again."
 		},
-		"codes": {
-			"0": "Unknown error",
-			"401000": "Invalid login credentials",
-			"403000": "You do not have permission to access this resource",
-			"404000": "The requested resource was not found",
-			"429000": "Too many requests. Please try again later.",
-			"500000": "Internal server error",
-			"500001": "Email service is unavailable"
+		"rateLimited": {
+			"title": "Too many requests",
+			"description": "Wait a moment and try again."
+		},
+		"notFound": {
+			"title": "We could not find this",
+			"description": "The data has probably changed. Reload the page."
+		},
+		"invalid": {
+			"title": "The request could not be processed",
+			"description": "Reload the page and try again. If that does not help, report the bug from the menu."
+		},
+		"server": {
+			"title": "Something went wrong on our side",
+			"description": "Try again in a moment. If that does not help, report the bug from the menu."
 		}
 	},
 	"faculties": {
@@ -164,6 +171,10 @@
 		"hoursMinutes": "{hours}h {minutes}min"
 	},
 	"common": {
+		"menu": "Menu",
+		"language": "Language",
+		"undo": "Undo",
+		"save": "Save",
 		"back": "Back",
 		"cancel": "Cancel",
 		"close": "Close",
@@ -171,15 +182,11 @@
 		"change": "Change",
 		"remove": "Remove",
 		"clearFilter": "Clear filter",
-		"search": "Search",
 		"reset": "Reset",
 		"retry": "Retry",
-		"lecturer": "Lecturer",
 		"openInInsis": "Open in InSIS",
 		"tryAgain": "Try again",
-		"loading": "Loading...",
 		"filters": "Filters",
-		"location": "Location",
 		"legend": "Legend",
 		"day": "Day",
 		"time": "Time",
@@ -190,7 +197,6 @@
 		"seats": "seats",
 		"previous": "Previous",
 		"next": "Next",
-		"clearAll": "Clear all",
 		"showMore": "Show {count} more",
 		"showLess": "Show less",
 		"noResults": "No results",
@@ -198,45 +204,34 @@
 		"tip": "Tip",
 		"skipToContent": "Skip to main content",
 		"closeFilters": "Close filters",
-		"openFilters": "Open filters",
 		"mainNavigation": "Main navigation",
 		"previousPage": "Previous page",
 		"nextPage": "Next page",
-		"dismissAlert": "Dismiss notification",
 		"loadingCourses": "Loading courses",
 		"removeTimeFilter": "Remove time filter",
-		"closeCourseModal": "Close course details",
-		"switchLanguage": "Switch language",
-		"mobileBanner": {
-			"message": "Kreditožrouti is optimized for desktop. For the best experience, we recommend using a PC."
-		},
 		"announcements": {
 			"coursesFound": "Found {count} course | Found {count} courses",
 			"noCoursesFound": "No courses found",
 			"loadingError": "Error loading courses",
 			"courseAdded": "{code} added to timetable",
 			"courseRemoved": "{code} removed from timetable"
-		}
+		},
+		"clear": "Clear"
 	},
 	"pages": {
 		"index": {
 			"title": "Kreditožrouti",
 			"subtitle": "VŠE Course Finder",
-			"welcome": "Welcome to Kreditožrouti",
 			"description": "Start by selecting your study plan. We will show you relevant courses and their timetable slots based on your selection.",
 			"howItWorks": "📌 How does it work?",
 			"step1": "Select your faculty",
 			"step2": "Choose your enrollment year",
 			"step3": "Select your study plan",
 			"step4": "Mark courses you've already completed (optional)",
-			"step5": "Browse courses and build your timetable",
-			"footer": "Kreditožrouti · Data from",
-			"insisLink": "InSIS VŠE"
+			"step5": "Browse courses and build your timetable"
 		},
 		"share": {
 			"loading": "Loading shared timetable...",
-			"errorTitle": "Link not found or expired",
-			"errorDescription": "This link doesn't exist or has expired. Ask the owner to share it again.",
 			"saveButton": "Save to my timetable",
 			"copyButton": "Copy link",
 			"copied": "Link copied!",
@@ -247,39 +242,46 @@
 			"backupSavedAlert": "Your previous timetable was automatically saved as a backup.",
 			"tabTitle": "Shared timetable ({n} course) | Shared timetable ({n} courses)",
 			"courseCount": "{n} course | {n} courses",
-			"ects": "{n} ECTS"
+			"ects": "{n} ECTS",
+			"missingTitle": "This link is invalid or has expired",
+			"missingDescription": "Ask the author of the timetable for a new link.",
+			"failedTitle": "The timetable could not be loaded",
+			"failedDescription": "Check your connection and try again.",
+			"startOwn": "Build your own timetable",
+			"savedWithBackupAlert": "Timetable saved. Your previous one was saved as a backup."
 		},
 		"courses": {
 			"metaDescription": "Browse VŠE courses, filter your timetable, and build a conflict-free study plan. Real-time conflict detection.",
 			"studyPlanFallback": "Study Plan",
-			"coursesInTimetable": "{count} course in timetable | {count} courses in timetable",
-			"searchingForCourses": "Searching for courses in {semester} {year}",
 			"clearTimetable": "Clear timetable",
-			"clearTimetableConfirm": "Are you sure you want to remove all courses from the timetable?",
+			"timetableCleared": "Timetable cleared",
 			"conflict": "Conflict",
-			"conflictTitle": "You have conflicts in your timetable",
 			"changePlan": "Change plan",
-			"changePlanConfirm": "Changing the study plan will clear your current timetable. Do you want to proceed?",
+			"changePlanTitle": "Change study plan?",
+			"changePlanConfirm": "This clears the timetable and starts the plan selection over. Saved schedules stay.",
 			"courseList": "Course List",
+			"courseListShort": "Courses",
 			"myTimetable": "My Timetable",
 			"optimizer": "Optimizer",
 			"loadingCourses": "Loading courses...",
 			"loadingError": "Loading error",
 			"noCoursesFound": "No courses found matching the filters.",
 			"clearFilters": "Clear filters",
+			"showAllSemesters": "Search all semesters",
 			"showingResults": "Showing {from}–{to} of {total} courses",
 			"pageInfo": "Page {current} of {total}",
-			"completedCoursesHidden": "{count} completed course (hidden) | {count} completed courses (hidden)",
-			"optimizeTimetable": "Optimize timetable",
-			"fitIntoTimetable": "Fit into timetable",
 			"emptyTimetable": {
 				"title": "Your timetable is empty",
 				"description": "Add courses from the list or drag across empty slots to search for courses at that time.",
 				"browseCourses": "Browse courses",
-				"orDragTimetable": "or drag across the timetable",
-				"export": "Save as image",
-				"exporting": "Exporting..."
-			}
+				"orDragTimetable": "or drag across the timetable"
+			},
+			"heading": "Timetable planner"
+		},
+		"notFound": {
+			"title": "Page not found",
+			"description": "The link is old or mistyped.",
+			"home": "Back to Kreditožrouti"
 		}
 	},
 	"components": {
@@ -318,13 +320,10 @@
 				"levelLabel": "Study Level",
 				"resultsCount": "Found {count} study plan | Found {count} study plans",
 				"noResults": "No study plans match the filter.",
-				"backToYear": "Back to year selection",
 				"specializationInfoTitle": "Do you have a specialization?",
 				"specializationInfoDescription": "If your study program includes a specialization (e.g., minor), select both your base study plan AND your specialization. Click on plans to toggle selection.",
 				"selectedCount": "{count} selected",
-				"selected": "Selected",
-				"proceed": "Continue with selection",
-				"doubleClickTip": "Tip: Double-click a plan to select it and proceed immediately."
+				"proceed": "Continue with selection"
 			},
 			"WizardStepCompletedCourses": {
 				"title": "Mark Completed Courses",
@@ -333,15 +332,15 @@
 				"searchPlaceholder": "Search by name or code...",
 				"noCoursesFound": "No courses match the filter.",
 				"marked": "marked",
-				"selectedCount": "{count} courses marked as completed",
 				"completedCount": "{count} completed",
 				"skip": "Skip",
-				"proceed": "Continue"
+				"proceedWithCount": "Continue ({count} marked)"
 			}
 		},
 		"courses": {
 			"CourseTable": {
 				"columns": {
+					"actions": "Actions",
 					"code": "Code",
 					"title": "Title",
 					"faculty": "Faculty",
@@ -352,14 +351,10 @@
 				"noResults": "No courses match the filter",
 				"inTimetable": "In timetable",
 				"missingUnitTypes": "Incomplete",
-				"conflictBadgeLabel": "{count} of {total} selected units in a scheduling conflict",
-				"campusConflictBadgeLabel": "{count} of {total} selected units in a campus conflict",
-				"potentialConflictBadgeLabel": "{count} of {total} units would conflict if selected",
-				"potentialCampusConflictBadgeLabel": "{count} of {total} units would have a campus conflict if selected",
-				"conflictTag": "Conflict",
-				"campusConflictTag": "Campus conflict",
-				"completed": "Done",
-				"sortLabel": "Sort by {column}",
+				"conflictBadgeLabel": "{count} of {total} selected classes clash with another course",
+				"campusConflictBadgeLabel": "{count} of {total} selected classes: too little time to get between campuses",
+				"potentialConflictBadgeLabel": "{count} of {total} classes clash with your timetable",
+				"potentialCampusConflictBadgeLabel": "{count} of {total} classes: too little time to get between campuses",
 				"rowLabel": "Course {code}: {title}. Click to view details.",
 				"optimizerToggle": "Toggle in optimizer basket",
 				"studologHint": "Student rating and difficulty from Studolog",
@@ -384,15 +379,15 @@
 				"language": "Language",
 				"category": "Category",
 				"assessments": "Assessments",
-				"unitSelection": "Timetable unit selection",
+				"unitSelection": "Choose your classes",
 				"complete": "Complete",
 				"removeAll": "Remove all",
 				"selected": "Selected",
 				"selectOne": "select one of",
 				"selectAction": "select action",
-				"noUnitsAvailable": "No timetable units are available for this course.",
+				"noUnitsAvailable": "InSIS has not published a timetable for this course yet.",
 				"incompleteSelectionTitle": "Incomplete course selection",
-				"incompleteSelectionDescription": "To enroll in this course, you must also select: {types}. Please select all required unit types.",
+				"incompleteSelectionDescription": "You also need to choose: {types}.",
 				"campusConflictTitle": "Campus travel conflict",
 				"campusConflictDescription": "This course is on a different campus. There may not be enough travel time to reach it from: {courses}. Allow at least 40 minutes between classes on Jižní Město and Žižkov campuses.",
 				"syllabus": "Syllabus",
@@ -413,7 +408,7 @@
 				"markAsCompleted": "Mark as completed",
 				"markedCompleted": "Marked as completed",
 				"conflictsWithCourses": "Conflicts with: {courses}",
-				"slotsWithConflicts": "{count} unit has time conflicts with your timetable | {count} units have time conflicts with your timetable",
+				"slotsWithConflicts": "{count} class clashes with your timetable | {count} classes clash with your timetable",
 				"hideConflicting": "Hide conflicting",
 				"hiddenConflicts": "{count} hidden"
 			},
@@ -425,16 +420,12 @@
 				"selectedTooltip": "Click to show only selected courses",
 				"conflictTooltip": "Click to show courses with time conflicts",
 				"campusConflictTooltip": "Click to show courses with campus travel-time conflicts",
-				"incompleteTooltip": "Click to show courses with missing unit types",
-				"allComplete": "All course units selected, no conflicts!"
+				"incompleteTooltip": "Show courses that still need a class chosen",
+				"allComplete": "Everything chosen, no clashes"
 			},
 			"CourseRefreshButton": {
-				"confirmMessage": "Re-fetch this course from InSIS?\n\nThis will update timetable slots, lecturers, and all course details. You can do this once every 10 minutes per course.",
 				"tooltip": "Refresh course data from InSIS",
 				"tooltipWithTime": "Refresh course data from InSIS (last updated at {time})",
-				"confirm": "Refresh?",
-				"confirmAction": "Confirm refresh",
-				"cancelAction": "Cancel",
 				"streaming": "Fetching from InSIS...",
 				"done": "Updated!",
 				"error": "Refresh failed",
@@ -448,7 +439,18 @@
 			}
 		},
 		"filters": {
+			"ActiveFilterChips": {
+				"label": "Active filters",
+				"remove": "Remove filter {filter}",
+				"except": "except {time}"
+			},
+			"FilterFullScreen": {
+				"description": "Filters apply as soon as you change them.",
+				"show": "Show {count} course | Show {count} courses"
+			},
 			"FilterPanel": {
+				"semester": "Semester",
+				"allSemesters": "All semesters",
 				"campus": "Campus",
 				"campusHint": "Courses with at least one slot on the selected campus. Courses without a published timetable are left out.",
 				"searchLabel": "Search",
@@ -463,16 +465,13 @@
 				"assessmentMethods": "Assessment methods",
 				"lecturers": "Lecturers",
 				"timeRestriction": "Time restriction",
-				"completedCourses": "Completed courses",
-				"showCompletedCourses": "Show completed courses",
+				"showCompletedCourses": "Include completed ({count})",
 				"completedCoursesCount": "{count} hidden",
 				"activeFilterCount": "{count} active filter | {count} active filters",
-				"timetableConflicts": "Timetable conflicts",
-				"timetableSlotsCount": "{count} slots selected",
-				"hideConflictingCourses": "Hide courses that conflict with my timetable",
-				"hideConflictingCoursesHelp": "Hides courses where all available units overlap with your selected timetable slots. Courses with at least one non-conflicting option are kept.",
+				"hideConflictingCourses": "No conflicts",
+				"hideConflictingCoursesHelp": "Hides courses whose every time clashes with your timetable.",
 				"fitsTimetable": "Fits my timetable",
-				"fitsTimetableDisabledHint": "Add courses to your timetable first"
+				"fitsTimetableHint": "Marks courses that fill a gap in your timetable or run on days you are at school anyway."
 			},
 			"FilterCheckboxGroup": {
 				"searchPlaceholder": "Search..."
@@ -483,24 +482,13 @@
 				"availableRange": "Available range: {from}–{to}"
 			},
 			"CourseStatusFilter": {
-				"title": "My Courses",
-				"allSelected": "All Selected",
-				"withConflicts": "With Conflicts",
-				"withCampusConflicts": "Campus Conflicts",
-				"incomplete": "Incomplete",
-				"conflictingCourses": "Conflicting Courses",
-				"campusConflictingCourses": "Campus Conflict Courses",
-				"incompleteCourses": "Incomplete Courses",
+				"title": "Needs attention",
 				"conflictsWith": "Conflicts with: {courses}",
 				"campusConflictsWith": "Campus conflict with: {courses}",
-				"missingTypes": "Missing: {types}",
-				"missingLabel": "Missing",
-				"helpText": "Click to filter. Select multiple options to combine filters."
+				"missingTypes": "Missing: {types}"
 			},
 			"CampusConflict": {
-				"campusConflict": "Campus conflict",
-				"campusConflictTooltip": "Not enough travel time between Jižní Město and Žižkov campuses (need 40+ min)",
-				"campusConflictTag": "Campus conflict"
+				"campusConflictTooltip": "Not enough travel time between Jižní Město and Žižkov campuses (need 40+ min)"
 			}
 		},
 		"optimizer": {
@@ -522,8 +510,8 @@
 				"creditLimits": "Credit limits",
 				"creditMin": "Min. credits",
 				"creditMax": "Max. credits",
-				"basketTotal": "= {n} ECTS (basket total)",
-				"creditMaxWarning": "Max credits is below the basket total - no full solutions will be generated.",
+				"basketTotal": "Selected courses: {n} ECTS",
+				"creditMaxWarning": "The maximum is below the total of the selected courses, so they cannot all fit.",
 				"creditRangeInvalid": "Min credits cannot exceed max credits.",
 				"preferredDays": "Preferred days",
 				"blackoutWindows": "Blocked time windows",
@@ -537,9 +525,10 @@
 			},
 			"ResultsGrid": {
 				"fullCandidatesTitle": "All courses scheduled",
-				"removalCandidatesTitle": "If you drop one course…",
+				"removalCandidatesTitle": "If you drop one course",
 				"option": "Option {n}",
 				"drops": "Drops: {course}",
+				"noCandidates": "These courses have no clash-free timetable. Remove a course or loosen the constraints.",
 				"noFullCandidates": "No conflict-free timetable found with all courses. See options below.",
 				"partialNotice": "Search took a while - showing the best results found so far.",
 				"poolTruncatedNotice": "Only your first {count} courses were considered."
@@ -565,10 +554,8 @@
 				"findFits": "Find fits",
 				"searching": "Searching…",
 				"error": "Something went wrong - please try again.",
-				"resultsTitle": "{n} courses checked",
+				"resultsTitle": "{fits} of {total} courses fit your timetable.",
 				"noCourses": "No courses found in this category.",
-				"noFit": "No conflict-free timetable found with this course.",
-				"apply": "Add & preview",
 				"categories": {
 					"compulsory": "Compulsory",
 					"elective": "Elective",
@@ -591,20 +578,17 @@
 		"timetable": {
 			"TimetableAgenda": {
 				"free": "free",
-				"confirmRemove": "Remove course from timetable?",
 				"saveAsImage": "Save as image",
 				"exporting": "Exporting...",
 				"exportToCalendar": "Export to calendar"
 			},
 			"TimetableGrid": {
 				"dayHeader": "Day",
-				"filterApplied": "Filter applied",
-				"filterDescription": "Showing courses at {from}–{to} ({day})",
 				"share": "Share timetable",
 				"sharing": "Sharing...",
 				"shareCopied": "Link copied!",
-				"shareError": "Sharing failed",
-				"exportToCalendar": "Export to calendar"
+				"exportToCalendar": "Export to calendar",
+				"shareReady": "Your link is ready to copy"
 			},
 			"ICalExportDialog": {
 				"title": "Export timetable to calendar",
@@ -612,15 +596,16 @@
 				"semesterStart": "Semester start",
 				"semesterEnd": "Semester end",
 				"courseCustomization": "Slot customisation",
-				"slot": "Slot",
 				"courseTitle": "Title",
 				"courseLocation": "Location",
 				"courseDescription": "Description",
 				"download": "Download .ics",
 				"copyLink": "Copy calendar link",
 				"linkCopied": "Copied!",
-				"cancel": "Cancel",
-				"noUnits": "No courses selected."
+				"noUnits": "No courses selected.",
+				"description": "Download a file, or use the link to subscribe in your calendar app.",
+				"semesterHint": "Usual teaching weeks. Check the exact dates in the schedule of your faculty.",
+				"linkHelp": "Paste the link into your calendar app under \"Add by URL\"."
 			},
 			"TimetableCourseBlock": {
 				"removeFromTimetable": "Remove from timetable",
@@ -639,18 +624,24 @@
 				"removeFromTimetable": "Remove from timetable",
 				"searchInTimeslot": "Search in this timeslot"
 			},
+			"PeriodNotice": {
+				"text": "Your timetable holds courses from another semester ({period}).",
+				"saveAndStart": "Save and start a new one",
+				"keep": "Keep it",
+				"savedAs": "Saved as \"{name}\". You can start a new one."
+			},
 			"SchedulePicker": {
+				"rename": "Rename {name}",
+				"delete": "Delete {name}",
+				"opened": "Opened \"{name}\"",
+				"deleted": "Deleted \"{name}\"",
 				"title": "Saved timetables",
 				"saveCurrentSchedule": "Save current",
 				"saveSchedulePlaceholder": "Timetable name...",
 				"workingCopy": "Working copy",
 				"maxSlotsReached": "Maximum 5 timetables saved",
-				"deleteConfirm": "Delete this timetable?",
-				"duplicateSchedule": "Duplicate",
 				"emptyHint": "Save your current timetable to compare alternatives",
-				"unsavedChanges": "You have unsaved changes. Switch anyway?",
 				"newSchedule": "New timetable",
-				"saveToTabs": "Save current to Tabs",
 				"newFromCurrent": "New from this"
 			}
 		}
@@ -698,16 +689,14 @@
 			"disclaimer": "Data is scraped from InSIS and may not be 100% accurate."
 		}
 	},
-	"legal": {
-		"onThisPage": "On this page"
-	},
 	"guide": {
 		"onboardingModal": {
 			"title": "Welcome to Kreditožrouti",
 			"body": "Kreditožrouti helps you plan your VŠE Prague timetable before enrollment opens - filter courses, detect conflicts, and build a conflict-free timetable.",
 			"readGuide": "Read the international student guide",
 			"dismiss": "Got it"
-		}
+		},
+		"contents": "Guide contents"
 	},
 	"feedback": {
 		"title": "Do you like Kreditožrouti?",

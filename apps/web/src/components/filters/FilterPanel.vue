@@ -1,49 +1,60 @@
 <script setup lang="ts">
-import type { CoursesFilter } from '@kreditozrouti/types'
-import { computed, ref } from 'vue'
+import type { FilterFacet } from '@web/composables'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CollapsibleSection from '@web/components/common/CollapsibleSection.vue'
 import CourseStatusFilter from '@web/components/filters/CourseStatusFilter.vue'
 import FilterCheckboxGroup from '@web/components/filters/FilterCheckboxGroup.vue'
 import FilterTimeRange from '@web/components/filters/FilterTimeRange.vue'
-import { useDebouncedFn } from '@web/composables'
-import { useSharedCourseStatusFilter } from '@web/composables/useCourseStatusFilter'
-import { useCompletedCoursesStore, useCoursesStore, useFiltersStore, useTimetableStore, useUIStore } from '@web/stores'
-import IconAlertTriangle from '~icons/lucide/alert-triangle'
-import IconBookOpen from '~icons/lucide/book-open'
-import IconCalendarX from '~icons/lucide/calendar-x'
+import { useCourseLabels, useDebouncedFn, useFilterFacets } from '@web/composables'
+import { useCompletedCoursesStore, useCoursesStore, useFiltersStore, useTimetableStore, useWizardStore } from '@web/stores'
+import IconCalendarCheck from '~icons/lucide/calendar-check'
 import IconCircleCheck from '~icons/lucide/circle-check'
 import IconFilter from '~icons/lucide/filter'
-import IconMapPin from '~icons/lucide/map-pin'
 import IconRotateCcw from '~icons/lucide/rotate-ccw'
 import Search from '~icons/lucide/search'
 import IconSparkles from '~icons/lucide/sparkles'
-import IconX from '~icons/lucide/x'
 
-/**
- * FilterPanel
- *
- * Left sidebar panel containing all course filters.
- * Dynamically renders filters based on available facets from the API.
- * Each filter section is collapsible.
- *
- * Now includes:
- * - CourseStatusFilter for filtering by timetable status
- * - Completed courses toggle to show/hide already-completed courses
- * - Timetable collision exclusion toggle to hide courses that conflict with selected timetable
- */
+/** The phone sheet has a heading of its own. */
+defineProps<{ hideTitle?: boolean }>()
 
 const { t } = useI18n({ useScope: 'global' })
 const coursesStore = useCoursesStore()
 const filtersStore = useFiltersStore()
 const timetableStore = useTimetableStore()
 const completedCoursesStore = useCompletedCoursesStore()
-const uiStore = useUIStore()
+const wizardStore = useWizardStore()
 
-const { filterOptions, isStatusSelected, toggleStatusFilter } = useSharedCourseStatusFilter()
+const { getPeriodLabel } = useCourseLabels()
 
 const localTitleSearch = ref(filtersStore.filters.title ?? '')
 const syllabusSearchValue = ref(filtersStore.filters.search ?? '')
+
+// The filters can also be cleared from outside this panel.
+watch(
+	() => filtersStore.filters.title,
+	title => (localTitleSearch.value = title ?? '')
+)
+watch(
+	() => filtersStore.filters.search,
+	search => (syllabusSearchValue.value = search ?? '')
+)
+
+const ALL_SEMESTERS = 'all'
+
+const periodChoices = computed(() => [
+	...filtersStore.periodOptions.map(period => ({ value: `${period.semester}-${period.year}`, label: getPeriodLabel(period), period })),
+	// Without a plan this would list the same course once per year.
+	...(wizardStore.studyPlanId ? [{ value: ALL_SEMESTERS, label: t('components.filters.FilterPanel.allSemesters'), period: null }] : [])
+])
+
+const selectedPeriod = computed({
+	get: () => (filtersStore.period ? `${filtersStore.period.semester}-${filtersStore.period.year}` : ALL_SEMESTERS),
+	set: value => {
+		filtersStore.setPeriod(periodChoices.value.find(choice => choice.value === value)?.period ?? null)
+		coursesStore.fetchCourses()
+	}
+})
 
 // Debounced search using composable
 const debouncedFetchCourses = useDebouncedFn(() => {
@@ -64,104 +75,8 @@ const debouncedFetchSyllabusSearch = useDebouncedFn(() => {
 	coursesStore.fetchCourses()
 }, 800)
 
-// Facet configuration for dynamic rendering
-const facetConfig = computed(() => [
-	{
-		key: 'campuses',
-		label: t('components.filters.FilterPanel.campus'),
-		hint: t('components.filters.FilterPanel.campusHint'),
-		facets: coursesStore.facets.campuses,
-		translations: 'campuses',
-		selected: filtersStore.filters.campuses,
-		setter: (campuses: string[]) => filtersStore.setFilter('campuses', campuses as CoursesFilter['campuses']),
-		defaultCollapsed: false
-	},
-	{
-		key: 'groups',
-		label: t('components.filters.FilterPanel.courseGroups'),
-		facets: coursesStore.facets.groups,
-		translations: 'courseGroups',
-		selected: filtersStore.filters.groups,
-		setter: (groups: string[]) => filtersStore.setFilter('groups', groups as CoursesFilter['groups']),
-		visible: filtersStore.filters.study_plan_ids && filtersStore.filters.study_plan_ids.length > 0,
-		defaultCollapsed: false
-	},
-	{
-		key: 'categories',
-		label: t('components.filters.FilterPanel.category'),
-		facets: coursesStore.facets.categories,
-		translations: 'courseCategories',
-		selected: filtersStore.filters.categories,
-		setter: (categories: string[]) => filtersStore.setFilter('categories', categories as CoursesFilter['categories']),
-		visible: filtersStore.filters.study_plan_ids && filtersStore.filters.study_plan_ids.length > 0,
-		defaultCollapsed: false
-	},
-	{
-		key: 'levels',
-		label: t('components.filters.FilterPanel.studyLevel'),
-		facets: coursesStore.facets.levels,
-		translations: 'courseLevels',
-		selected: filtersStore.filters.levels,
-		setter: (levels: string[]) => filtersStore.setFilter('levels', levels),
-		defaultCollapsed: true
-	},
-	{
-		key: 'languages',
-		label: t('components.filters.FilterPanel.language'),
-		facets: coursesStore.facets.languages,
-		translations: 'courseLanguages',
-		selected: filtersStore.filters.languages,
-		setter: (languages: string[]) => filtersStore.setFilter('languages', languages),
-		defaultCollapsed: false
-	},
-	{
-		key: 'lecturers',
-		label: t('components.filters.FilterPanel.lecturers'),
-		facets: coursesStore.facets.lecturers,
-		selected: filtersStore.filters.lecturers,
-		setter: (lecturers: string[]) => filtersStore.setFilter('lecturers', lecturers),
-		searchable: true,
-		defaultCollapsed: true
-	},
-	{
-		key: 'ects',
-		label: t('components.filters.FilterPanel.ectsCredits'),
-		facets: coursesStore.facets.ects,
-		selected: filtersStore.filters.ects?.map(String),
-		setter: (values: string[]) => filtersStore.setFilter('ects', values.map(Number)),
-		defaultCollapsed: true
-	},
-	{
-		key: 'modes_of_completion',
-		label: t('components.filters.FilterPanel.completionMode'),
-		facets: coursesStore.facets.modes_of_completion,
-		translations: 'courseModesOfCompletion',
-		selected: filtersStore.filters.mode_of_completions,
-		setter: (modes: string[]) => filtersStore.setFilter('mode_of_completions', modes),
-		defaultCollapsed: false
-	},
-	{
-		key: 'assessment_methods',
-		label: t('components.filters.FilterPanel.assessmentMethods'),
-		facets: coursesStore.facets.assessment_methods,
-		translations: 'assessmentMethods',
-		selected: filtersStore.filters.assessment_methods,
-		setter: (methods: string[]) => filtersStore.setFilter('assessment_methods', methods),
-		defaultCollapsed: true
-	},
-	{
-		key: 'faculties',
-		label: t('components.filters.FilterPanel.faculties'),
-		facets: coursesStore.facets.faculties,
-		translations: 'faculties',
-		selected: filtersStore.filters.faculty_ids,
-		setter: (ids: string[]) => filtersStore.setFilter('faculty_ids', ids),
-		defaultCollapsed: true
-	}
-])
-
-// Only show facets that have items and are visible
-const visibleFacets = computed(() => facetConfig.value.filter(f => f.facets?.length > 0 && (f.visible === undefined || f.visible)))
+const facets = useFilterFacets()
+const visibleFacets = computed(() => facets.value.filter(facet => facet.facets?.length > 0))
 
 // Count active time filters
 const activeTimeFilterCount = computed(() => (filtersStore.filters.include_times?.length || 0) + (filtersStore.filters.exclude_times?.length || 0))
@@ -195,9 +110,8 @@ function toggleShowCompletedCourses() {
 	coursesStore.fetchCourses()
 }
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
-function handleFilterChange(setter: (values: any[]) => void, values: string[]) {
-	setter(values)
+function handleFacetChange(facet: FilterFacet, values: string[]) {
+	facet.set(values)
 	coursesStore.fetchCourses()
 }
 
@@ -213,41 +127,15 @@ function handleSyllabusSearchInput(event: Event) {
 	debouncedFetchSyllabusSearch()
 }
 
-const activeIdentFilter = computed(() => (filtersStore.filters.idents?.length === 1 ? filtersStore.filters.idents[0] : null))
-
-function clearIdentFilter() {
-	filtersStore.filters.idents = []
-	coursesStore.fetchCourses()
-}
-
 function handleResetFilters() {
 	coursesStore.resetFilters()
-	localTitleSearch.value = ''
-	syllabusSearchValue.value = ''
-	coursesStore.fetchCourses()
-}
-
-function handleCloseMobileFilter() {
-	uiStore.closeMobileFilter()
 }
 </script>
 
 <template>
-	<aside class="insis-search-panel h-full overflow-y-auto">
-		<!-- Mobile header -->
-		<div class="flex items-center justify-between border-b border-(--insis-border) pt-2 pb-5 lg:hidden">
-			<div class="flex items-center gap-2 font-medium">
-				<IconFilter class="h-4 w-4" aria-hidden="true" />
-				{{ $t('common.filters') }}
-			</div>
-			<button type="button" class="insis-btn-text" :aria-label="$t('common.closeFilters')" @click="handleCloseMobileFilter">
-				<IconX class="h-5 w-5" aria-hidden="true" />
-			</button>
-		</div>
-
-		<!-- Header with reset button -->
-		<div class="mb-4 flex items-center justify-between">
-			<div v-if="!uiStore.mobileFilterOpen" class="flex items-center gap-2 text-sm font-medium text-(--insis-gray-900)">
+	<div class="insis-search-panel">
+		<div class="mb-4 flex min-h-6 items-center justify-between">
+			<div v-if="!hideTitle" class="flex items-center gap-2 text-sm font-medium text-(--insis-text)">
 				<IconFilter class="h-4 w-4" aria-hidden="true" />
 				{{ $t('common.filters') }}
 				<span
@@ -270,88 +158,52 @@ function handleCloseMobileFilter() {
 			</button>
 		</div>
 
-		<!-- Compact quick-toggle pill row -->
-		<div v-if="activeIdentFilter || hasCompletedCourses || hasSelectedCourses || true" class="mb-3 flex flex-wrap gap-1.5">
-			<!-- Fits my timetable toggle -->
+		<div class="mb-3">
+			<label class="insis-label" for="period-select">{{ $t('components.filters.FilterPanel.semester') }}</label>
+			<select id="period-select" v-model="selectedPeriod" class="insis-select">
+				<option v-for="choice in periodChoices" :key="choice.value" :value="choice.value">{{ choice.label }}</option>
+			</select>
+		</div>
+
+		<div v-if="hasSelectedCourses || hasCompletedCourses" class="mb-3 flex flex-wrap gap-1.5">
 			<button
+				v-if="hasSelectedCourses"
 				type="button"
 				:aria-pressed="filtersStore.fitScoreActive"
-				:disabled="!hasSelectedCourses"
-				:title="!hasSelectedCourses ? $t('components.filters.FilterPanel.fitsTimetableDisabledHint') : undefined"
-				:class="[
-					'flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors',
-					!hasSelectedCourses
-						? 'cursor-default border-(--insis-border) text-(--insis-gray-400)'
-						: filtersStore.fitScoreActive
-							? 'border-(--insis-blue) bg-(--insis-blue-subtle) text-(--insis-blue)'
-							: 'border-(--insis-border) text-(--insis-gray-600) hover:border-(--insis-blue) hover:bg-(--insis-blue-subtle)'
-				]"
-				@click="hasSelectedCourses && (filtersStore.fitScoreActive = !filtersStore.fitScoreActive)"
+				:title="$t('components.filters.FilterPanel.fitsTimetableHint')"
+				:class="['insis-chip h-7', filtersStore.fitScoreActive && 'insis-chip-active']"
+				@click="filtersStore.fitScoreActive = !filtersStore.fitScoreActive"
 			>
 				<IconSparkles class="h-3 w-3 shrink-0" aria-hidden="true" />
 				{{ $t('components.filters.FilterPanel.fitsTimetable') }}
 			</button>
 
-			<!-- Active ident filter chip -->
 			<button
-				v-if="activeIdentFilter"
+				v-if="hasSelectedCourses"
 				type="button"
-				class="flex cursor-pointer items-center gap-1 rounded-full border border-(--insis-blue) bg-(--insis-blue-subtle) px-2.5 py-1 text-xs font-medium text-(--insis-blue)"
-				@click="clearIdentFilter"
+				:aria-pressed="filtersStore.hideConflictingCourses"
+				:title="$t('components.filters.FilterPanel.hideConflictingCoursesHelp')"
+				:class="['insis-chip h-7', filtersStore.hideConflictingCourses && 'insis-chip-active']"
+				@click="coursesStore.toggleHideConflictingCourses"
 			>
-				{{ activeIdentFilter }}
-				<IconX class="h-3 w-3 shrink-0" aria-hidden="true" />
+				<IconCalendarCheck class="h-3 w-3 shrink-0" aria-hidden="true" />
+				{{ $t('components.filters.FilterPanel.hideConflictingCourses') }}
 			</button>
 
-			<!-- Hide completed courses -->
 			<button
 				v-if="hasCompletedCourses"
 				type="button"
 				:aria-pressed="!isHidingCompletedCourses"
 				:title="$t('components.filters.FilterPanel.completedCoursesCount', { count: completedCourseCount })"
-				:class="[
-					'flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors',
-					!isHidingCompletedCourses
-						? 'border-(--insis-success) bg-green-50 text-(--insis-success)'
-						: 'border-(--insis-border) text-(--insis-gray-600) hover:border-(--insis-blue) hover:bg-(--insis-blue-subtle)'
-				]"
+				:class="['insis-chip h-7', !isHidingCompletedCourses && 'insis-chip-active']"
 				@click="toggleShowCompletedCourses"
 			>
 				<IconCircleCheck class="h-3 w-3 shrink-0" aria-hidden="true" />
-				{{ $t('components.filters.FilterPanel.completedCourses') }}
-				<span class="rounded-full bg-current/15 px-1 py-px text-[10px] leading-none tabular-nums">{{ completedCourseCount }}</span>
+				{{ $t('components.filters.FilterPanel.showCompletedCourses', { count: completedCourseCount }) }}
 			</button>
-
-			<!-- Course status filter pills -->
-			<template v-if="hasSelectedCourses">
-				<button
-					v-for="opt in filterOptions"
-					:key="opt.value"
-					type="button"
-					:disabled="opt.count === 0"
-					:aria-pressed="isStatusSelected(opt.value)"
-					:class="[
-						'flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors',
-						opt.count === 0
-							? 'cursor-default border-(--insis-border) text-(--insis-gray-400)'
-							: isStatusSelected(opt.value)
-								? opt.colorClass + ' border-current'
-								: 'border-(--insis-border) text-(--insis-gray-600) hover:border-(--insis-blue) hover:bg-(--insis-blue-subtle)'
-					]"
-					@click="opt.count > 0 && toggleStatusFilter(opt.value)"
-				>
-					<IconCalendarX v-if="opt.value === 'conflict'" class="h-3 w-3 shrink-0" aria-hidden="true" />
-					<IconMapPin v-else-if="opt.value === 'campus-conflict'" class="h-3 w-3 shrink-0" aria-hidden="true" />
-					<IconAlertTriangle v-else-if="opt.value === 'incomplete'" class="h-3 w-3 shrink-0" aria-hidden="true" />
-					<IconBookOpen v-else class="h-3 w-3 shrink-0" aria-hidden="true" />
-					{{ opt.label }}
-					<span class="rounded-full bg-current/15 px-1 py-px text-[10px] leading-none tabular-nums">{{ opt.count }}</span>
-				</button>
-			</template>
 		</div>
 
-		<!-- Course status detail panels (conflict/incomplete drilldowns) -->
-		<CourseStatusFilter v-if="hasSelectedCourses" :hide-status-options="true" />
+		<CourseStatusFilter />
 
 		<div class="mb-3 border-b border-(--insis-border-light) pb-3 last:mb-0 last:border-b-0">
 			<!-- Title Search -->
@@ -360,7 +212,7 @@ function handleCloseMobileFilter() {
 					{{ $t('components.filters.FilterPanel.searchLabel') }}
 				</label>
 				<div class="relative">
-					<Search class="pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 text-(--insis-gray-500)" aria-hidden="true" />
+					<Search class="pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 text-(--insis-text-3)" aria-hidden="true" />
 					<input
 						id="title-search"
 						type="text"
@@ -387,9 +239,9 @@ function handleCloseMobileFilter() {
 						class="insis-input w-full pl-8 text-sm"
 						@input="handleSyllabusSearchInput"
 					/>
-					<Search class="absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-(--insis-gray-400)" />
+					<Search class="absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-(--insis-text-3)" />
 				</div>
-				<p class="text-[10px] text-(--insis-text-3)">
+				<p class="text-[11px] text-(--insis-text-3)">
 					{{ $t('filters.syllabusSearchHint') }}
 				</p>
 			</div>
@@ -406,7 +258,6 @@ function handleCloseMobileFilter() {
 			</CollapsibleSection>
 		</div>
 
-		<!-- Dynamic Facet Filters -->
 		<div v-for="facet in visibleFacets" :key="facet.key" class="mb-3 border-b border-(--insis-border-light) pb-3 last:mb-0 last:border-b-0">
 			<FilterCheckboxGroup
 				:label="facet.label"
@@ -416,8 +267,8 @@ function handleCloseMobileFilter() {
 				:selected="facet.selected?.map(String) ?? []"
 				:searchable="facet.searchable"
 				:default-collapsed="facet.defaultCollapsed"
-				@update:selected="(values: string[]) => handleFilterChange(facet.setter, values)"
+				@update:selected="values => handleFacetChange(facet, values)"
 			/>
 		</div>
-	</aside>
+	</div>
 </template>

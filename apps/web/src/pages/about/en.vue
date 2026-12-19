@@ -101,10 +101,10 @@ useHead({
 	<div class="flex min-h-screen flex-col bg-(--insis-bg)">
 		<AppHeader />
 
-		<main class="mx-auto w-full max-w-4xl flex-1 px-4 py-12 sm:px-6">
+		<main id="main-content" class="mx-auto w-full max-w-4xl flex-1 px-4 py-12 sm:px-6">
 			<!-- Hero -->
 			<section class="mb-16 text-center">
-				<h1 class="mb-4 text-3xl font-semibold text-(--insis-blue) sm:text-4xl">Build a conflict-free VŠE timetable in minutes</h1>
+				<h1 class="mb-4 text-3xl font-semibold text-(--insis-link) sm:text-4xl">Build a conflict-free VŠE timetable in minutes</h1>
 				<p class="mx-auto mb-8 max-w-2xl text-base text-(--insis-text-2)">
 					Kreditožrouti replaces hours of tab-switching in InSIS. It shows all courses from your study plan in one place, detects conflicts
 					automatically, and lets you build your timetable before enrollment opens.
@@ -114,7 +114,7 @@ useHead({
 
 			<!-- How it works -->
 			<section class="mb-16">
-				<h2 class="mb-8 text-xl font-semibold text-(--insis-blue)">How it works</h2>
+				<h2 class="mb-8 text-xl font-semibold text-(--insis-link)">How it works</h2>
 				<ol class="grid gap-4 sm:grid-cols-2">
 					<li class="flex gap-4 rounded-lg border border-(--insis-border) bg-(--insis-surface) p-5">
 						<span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-(--insis-blue) text-sm font-semibold text-white">1</span>
@@ -153,35 +153,35 @@ useHead({
 
 			<!-- Features -->
 			<section class="mb-16">
-				<h2 class="mb-8 text-xl font-semibold text-(--insis-blue)">Features</h2>
+				<h2 class="mb-8 text-xl font-semibold text-(--insis-link)">Features</h2>
 				<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
 					<div class="rounded-lg border border-(--insis-border) bg-(--insis-surface) p-5">
-						<IconShieldCheck class="mb-3 h-5 w-5 text-(--insis-blue)" />
+						<IconShieldCheck class="mb-3 h-5 w-5 text-(--insis-link)" />
 						<h3 class="mb-1 font-medium text-(--insis-text)">Conflict detection</h3>
 						<p class="text-sm text-(--insis-text-2)">Overlapping time slots are flagged automatically. Nothing slips through.</p>
 					</div>
 					<div class="rounded-lg border border-(--insis-border) bg-(--insis-surface) p-5">
-						<IconFilter class="mb-3 h-5 w-5 text-(--insis-blue)" />
+						<IconFilter class="mb-3 h-5 w-5 text-(--insis-link)" />
 						<h3 class="mb-1 font-medium text-(--insis-text)">Drag-to-filter</h3>
 						<p class="text-sm text-(--insis-text-2)">Drag across the timetable grid to instantly hide courses outside your free hours.</p>
 					</div>
 					<div class="rounded-lg border border-(--insis-border) bg-(--insis-surface) p-5">
-						<IconBookmark class="mb-3 h-5 w-5 text-(--insis-blue)" />
+						<IconBookmark class="mb-3 h-5 w-5 text-(--insis-link)" />
 						<h3 class="mb-1 font-medium text-(--insis-text)">Saved schedules</h3>
 						<p class="text-sm text-(--insis-text-2)">Your timetable saves automatically. Come back to it any time.</p>
 					</div>
 					<div class="rounded-lg border border-(--insis-border) bg-(--insis-surface) p-5">
-						<IconGlobe class="mb-3 h-5 w-5 text-(--insis-blue)" />
+						<IconGlobe class="mb-3 h-5 w-5 text-(--insis-link)" />
 						<h3 class="mb-1 font-medium text-(--insis-text)">Czech & English</h3>
 						<p class="text-sm text-(--insis-text-2)">Full interface in both languages - ideal for Erasmus and exchange students.</p>
 					</div>
 					<div class="rounded-lg border border-(--insis-border) bg-(--insis-surface) p-5">
-						<IconBuilding2 class="mb-3 h-5 w-5 text-(--insis-blue)" />
+						<IconBuilding2 class="mb-3 h-5 w-5 text-(--insis-link)" />
 						<h3 class="mb-1 font-medium text-(--insis-text)">Faculty filter</h3>
 						<p class="text-sm text-(--insis-text-2)">Show only your faculty's courses, or combine multiple study plans.</p>
 					</div>
 					<div class="rounded-lg border border-(--insis-border) bg-(--insis-surface) p-5">
-						<IconCheckCircle2 class="mb-3 h-5 w-5 text-(--insis-blue)" />
+						<IconCheckCircle2 class="mb-3 h-5 w-5 text-(--insis-link)" />
 						<h3 class="mb-1 font-medium text-(--insis-text)">Completed courses</h3>
 						<p class="text-sm text-(--insis-text-2)">Mark courses you've already passed and filter them out of the list.</p>
 					</div>
@@ -190,7 +190,7 @@ useHead({
 
 			<!-- FAQ -->
 			<section class="mb-16">
-				<h2 class="mb-8 text-xl font-semibold text-(--insis-blue)">Frequently asked questions</h2>
+				<h2 class="mb-8 text-xl font-semibold text-(--insis-link)">Frequently asked questions</h2>
 				<div class="space-y-6">
 					<div>
 						<h3 class="mb-2 font-medium text-(--insis-text)">How do I build a conflict-free timetable at VŠE?</h3>
@@ -240,7 +240,7 @@ useHead({
 
 			<!-- Bottom CTA -->
 			<section class="rounded-lg border border-(--insis-border) bg-(--insis-surface) p-8 text-center">
-				<h2 class="mb-3 text-xl font-semibold text-(--insis-blue)">Ready for enrollment?</h2>
+				<h2 class="mb-3 text-xl font-semibold text-(--insis-link)">Ready for enrollment?</h2>
 				<p class="mb-6 text-sm text-(--insis-text-2)">No registration, no login. Just pick your study plan and start.</p>
 				<RouterLink to="/" class="insis-btn-primary px-6 py-2.5 text-sm">Launch Kreditožrouti →</RouterLink>
 			</section>

@@ -9,18 +9,6 @@ import IconCalendarX from '~icons/lucide/calendar-x'
 import IconCheck from '~icons/lucide/check'
 import IconMapPin from '~icons/lucide/map-pin'
 
-/**
- * CourseStatusSummary
- *
- * Displays course status counts in a prominent location above the view tabs.
- * Shows:
- * - Total selected courses (with success indicator if complete)
- * - Conflict count (with warning/error indicator)
- * - Incomplete count (with warning indicator)
- *
- * Clicking on a status badge filters the course list to show those courses.
- */
-
 const timetableStore = useTimetableStore()
 
 const { statusCounts, totalSelectedCount, toggleStatusFilter, isStatusSelected, clearFilters, isFiltering } = useSharedCourseStatusFilter()
@@ -33,9 +21,6 @@ const isAllComplete = computed(
 	() =>
 		totalSelectedCount.value > 0 && statusCounts.value.conflict === 0 && statusCounts.value['campus-conflict'] === 0 && statusCounts.value.incomplete === 0
 )
-
-/** Whether there are issues to address */
-const hasIssues = computed(() => statusCounts.value.conflict > 0 || statusCounts.value['campus-conflict'] > 0 || statusCounts.value.incomplete > 0)
 
 /** Total ECTS of selected courses */
 const totalEcts = computed(() => {
@@ -70,12 +55,12 @@ function getBadgeClasses(status: CourseStatusType, baseClass: string): string {
 			<button
 				type="button"
 				:class="[
-					'inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-solid px-2.5 py-1 text-xs font-medium transition-all duration-150 focus:outline-none active:scale-[0.98]',
+					'inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-solid px-2.5 py-1 text-xs font-medium transition-all duration-150 active:scale-[0.98]',
 					getBadgeClasses(
 						'selected',
 						isAllComplete
 							? 'border-(--insis-success-border) bg-(--insis-success-light) text-(--insis-success) hover:brightness-95'
-							: 'border-(--insis-blue-lighter) bg-(--insis-blue-subtle) text-(--insis-blue) hover:bg-(--insis-blue-light)'
+							: 'border-(--insis-blue-lighter) bg-(--insis-blue-subtle) text-(--insis-link) hover:bg-(--insis-blue-light)'
 					)
 				]"
 				:title="$t('components.courses.CourseStatusSummary.selectedTooltip')"
@@ -88,21 +73,15 @@ function getBadgeClasses(status: CourseStatusType, baseClass: string): string {
 				</span>
 			</button>
 
-			<!-- Divider when there are issues -->
-			<span v-if="hasIssues" class="text-base font-medium text-(--insis-gray-300)">|</span>
-
 			<!-- ECTS total (non-interactive) -->
-			<span v-if="totalEcts > 0" class="text-xs text-(--insis-gray-500)"> {{ totalEcts }} ECTS </span>
-
-			<!-- Divider when there are issues -->
-			<span v-if="hasIssues" class="text-base font-medium text-(--insis-gray-300)">|</span>
+			<span v-if="totalEcts > 0" class="text-xs text-(--insis-text-2)"> {{ totalEcts }} ECTS </span>
 
 			<!-- Conflict warning badge -->
 			<button
 				v-if="conflictGroupCount > 0"
 				type="button"
 				:class="[
-					'inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-solid px-2.5 py-1 text-xs font-medium transition-all duration-150 focus:outline-none active:scale-[0.98]',
+					'inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-solid px-2.5 py-1 text-xs font-medium transition-all duration-150 active:scale-[0.98]',
 					getBadgeClasses('conflict', 'border-(--insis-danger-border) bg-(--insis-danger-light) text-(--insis-danger) hover:brightness-95')
 				]"
 				:title="$t('components.courses.CourseStatusSummary.conflictTooltip')"
@@ -119,7 +98,7 @@ function getBadgeClasses(status: CourseStatusType, baseClass: string): string {
 				v-if="campusConflictGroupCount > 0"
 				type="button"
 				:class="[
-					'inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-solid px-2.5 py-1 text-xs font-medium transition-all duration-150 focus:outline-none active:scale-[0.98]',
+					'inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-solid px-2.5 py-1 text-xs font-medium transition-all duration-150 active:scale-[0.98]',
 					getBadgeClasses('campus-conflict', 'border-(--insis-warning-border) bg-(--insis-warning-light) text-(--insis-warning) hover:brightness-95')
 				]"
 				:title="$t('components.courses.CourseStatusSummary.campusConflictTooltip')"
@@ -136,7 +115,7 @@ function getBadgeClasses(status: CourseStatusType, baseClass: string): string {
 				v-if="statusCounts.incomplete > 0"
 				type="button"
 				:class="[
-					'inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-solid px-2.5 py-1 text-xs font-medium transition-all duration-150 focus:outline-none active:scale-[0.98]',
+					'inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-solid px-2.5 py-1 text-xs font-medium transition-all duration-150 active:scale-[0.98]',
 					getBadgeClasses('incomplete', 'border-(--insis-warning-border) bg-(--insis-warning-light) text-(--insis-warning) hover:brightness-95')
 				]"
 				:title="$t('components.courses.CourseStatusSummary.incompleteTooltip')"
@@ -149,7 +128,7 @@ function getBadgeClasses(status: CourseStatusType, baseClass: string): string {
 			</button>
 
 			<!-- Clear filter indicator -->
-			<button v-if="isFiltering" type="button" class="ml-2 text-xs text-(--insis-blue) hover:underline" @click="clearFilters">
+			<button v-if="isFiltering" type="button" class="ml-2 text-xs text-(--insis-link) hover:underline" @click="clearFilters">
 				{{ $t('common.clearFilter') }}
 			</button>
 		</div>

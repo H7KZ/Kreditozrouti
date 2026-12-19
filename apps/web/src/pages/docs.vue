@@ -14,10 +14,11 @@ const nav = useDocsNav(locale, () => route.path)
 <template>
 	<div class="flex min-h-screen flex-col bg-(--insis-bg)">
 		<AppHeader />
-		<div class="mx-auto flex w-full max-w-7xl flex-1 gap-8 px-4 py-8 sm:px-6">
+		<div class="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-4 px-4 py-4 sm:px-6 lg:flex-row lg:gap-8 lg:py-8">
 			<DocsSidebar :top-level="nav.topLevel" :sections="nav.sections" />
 			<main
-				class="prose prose-sm dark:prose-invert prose-headings:text-(--insis-text) prose-headings:font-semibold prose-p:text-(--insis-text-2) prose-a:text-(--insis-blue) prose-strong:text-(--insis-text) prose-code:text-(--insis-text) prose-li:text-(--insis-text-2) max-w-none flex-1"
+				id="main-content"
+				class="prose prose-sm dark:prose-invert prose-headings:text-(--insis-text) prose-headings:font-semibold prose-p:text-(--insis-text-2) prose-a:text-(--insis-link) prose-strong:text-(--insis-text) prose-code:text-(--insis-text) prose-code:before:content-none prose-code:after:content-none prose-li:text-(--insis-text-2) w-full max-w-3xl min-w-0 flex-1"
 			>
 				<RouterView />
 			</main>

@@ -58,20 +58,24 @@ const hasPotentialCampusConflict = computed(() => !hasPotentialConflict.value &&
 	<!-- Hard conflict: X/Y count badge (selected). Icon + text (not color alone). -->
 	<span
 		v-if="hasConflict"
-		class="inline-flex shrink-0 items-center gap-1 rounded-full bg-(--insis-danger-light) px-2 py-1 text-[10px] leading-none font-medium text-(--insis-danger)"
+		class="inline-flex shrink-0 items-center gap-1 rounded-full bg-(--insis-danger-light) px-2 py-1 text-[11px] leading-none font-medium text-(--insis-danger)"
+		role="img"
 		:aria-label="t('components.courses.CourseTable.conflictBadgeLabel', { count: hardConflictCount, total: totalSelected })"
+		:title="t('components.courses.CourseTable.conflictBadgeLabel', { count: hardConflictCount, total: totalSelected })"
 	>
-		<IconTriangleAlert class="h-2.5 w-2.5" aria-hidden="true" />
+		<IconTriangleAlert class="h-3 w-3" aria-hidden="true" />
 		<span aria-hidden="true">{{ hardConflictCount }}/{{ totalSelected }}</span>
 	</span>
 
 	<!-- Campus conflict: X/Y count badge (selected). Icon + text (not color alone). -->
 	<span
 		v-else-if="hasCampusConflict"
-		class="inline-flex shrink-0 items-center gap-1 rounded-full bg-(--insis-warning-light) px-2 py-1 text-[10px] leading-none font-medium text-(--insis-warning)"
+		class="inline-flex shrink-0 items-center gap-1 rounded-full bg-(--insis-warning-light) px-2 py-1 text-[11px] leading-none font-medium text-(--insis-warning)"
+		role="img"
 		:aria-label="t('components.courses.CourseTable.campusConflictBadgeLabel', { count: campusConflictCount, total: totalSelected })"
+		:title="t('components.courses.CourseTable.campusConflictBadgeLabel', { count: campusConflictCount, total: totalSelected })"
 	>
-		<IconMapPin class="h-2.5 w-2.5" aria-hidden="true" />
+		<IconMapPin class="h-3 w-3" aria-hidden="true" />
 		<span aria-hidden="true">{{ campusConflictCount }}/{{ totalSelected }}</span>
 	</span>
 
@@ -81,27 +85,32 @@ const hasPotentialCampusConflict = computed(() => !hasPotentialConflict.value &&
 		role="img"
 		class="inline-flex shrink-0 items-center text-(--insis-warning)"
 		:aria-label="t('components.courses.CourseTable.missingUnitTypes')"
+		:title="t('components.courses.CourseTable.missingUnitTypes')"
 	>
-		<IconCircleDashed class="h-3 w-3 animate-pulse" aria-hidden="true" />
+		<IconCircleDashed class="h-3 w-3" aria-hidden="true" />
 	</span>
 
 	<!-- Potential hard conflict: X/Y count badge (unselected). Icon + text. -->
 	<span
 		v-if="hasPotentialConflict"
-		class="inline-flex shrink-0 items-center gap-1 rounded-full bg-(--insis-danger-light) px-2 py-1 text-[10px] leading-none font-medium text-(--insis-danger)"
+		class="inline-flex shrink-0 items-center gap-1 rounded-full bg-(--insis-danger-light) px-2 py-1 text-[11px] leading-none font-medium text-(--insis-danger)"
+		role="img"
 		:aria-label="t('components.courses.CourseTable.potentialConflictBadgeLabel', { count: potentialConflictCount, total: totalUnits })"
+		:title="t('components.courses.CourseTable.potentialConflictBadgeLabel', { count: potentialConflictCount, total: totalUnits })"
 	>
-		<IconTriangleAlert class="h-2.5 w-2.5" aria-hidden="true" />
+		<IconTriangleAlert class="h-3 w-3" aria-hidden="true" />
 		<span aria-hidden="true">{{ potentialConflictCount }}/{{ totalUnits }}</span>
 	</span>
 
 	<!-- Potential campus conflict: X/Y count badge (unselected). Icon + text. -->
 	<span
 		v-else-if="hasPotentialCampusConflict"
-		class="inline-flex shrink-0 items-center gap-1 rounded-full bg-(--insis-warning-light) px-2 py-1 text-[10px] leading-none font-medium text-(--insis-warning)"
+		class="inline-flex shrink-0 items-center gap-1 rounded-full bg-(--insis-warning-light) px-2 py-1 text-[11px] leading-none font-medium text-(--insis-warning)"
+		role="img"
 		:aria-label="t('components.courses.CourseTable.potentialCampusConflictBadgeLabel', { count: potentialCampusConflictCount, total: totalUnits })"
+		:title="t('components.courses.CourseTable.potentialCampusConflictBadgeLabel', { count: potentialCampusConflictCount, total: totalUnits })"
 	>
-		<IconMapPin class="h-2.5 w-2.5" aria-hidden="true" />
+		<IconMapPin class="h-3 w-3" aria-hidden="true" />
 		<span aria-hidden="true">{{ potentialCampusConflictCount }}/{{ totalUnits }}</span>
 	</span>
 </template>

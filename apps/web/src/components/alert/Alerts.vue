@@ -3,25 +3,23 @@ import Alert from '@web/components/alert/Alert.vue'
 import { useAlertsStore } from '@web/stores'
 
 const alertsStore = useAlertsStore()
-
-function handleClose(index: number) {
-	alertsStore.removeAlert(index)
-}
 </script>
 
 <template>
-	<!-- Alert container - only rendered when there are active alerts to display -->
-	<div v-if="alertsStore.alerts.length > 0" class="fixed right-0 bottom-0 z-50 flex w-full max-w-sm flex-col gap-4 p-4">
+	<!-- Above the bottom navigation on phones; below dialogs, so a toast never covers one. -->
+	<div
+		v-if="alertsStore.alerts.length > 0"
+		class="pointer-events-none fixed right-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-40 flex w-full max-w-sm flex-col gap-2 p-4 lg:bottom-0"
+	>
 		<Alert
-			v-for="(alert, i) in alertsStore.alerts"
-			:key="`alert-${i}`"
+			v-for="alert in alertsStore.alerts"
+			:key="alert.id"
+			class="pointer-events-auto"
 			:type="alert.type"
 			:title="alert.title"
 			:description="alert.description"
 			:buttons="alert.buttons"
-			:timeout="alert.timeout"
-			:index="i"
-			@close="handleClose"
+			@close="alertsStore.removeAlert(alert.id)"
 		/>
 	</div>
 </template>

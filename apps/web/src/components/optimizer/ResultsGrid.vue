@@ -26,18 +26,18 @@ const { t } = useI18n()
 <template>
 	<div class="flex flex-col gap-6 p-4">
 		<!-- Notices -->
-		<p v-if="partial" class="rounded bg-(--insis-warning-light) px-3 py-2 text-xs text-(--insis-warning-text)">
+		<p v-if="partial" class="rounded bg-(--insis-warning-light) px-3 py-2 text-xs text-(--insis-warning)">
 			{{ t('components.optimizer.ResultsGrid.partialNotice') }}
 		</p>
-		<p v-if="poolTruncated" class="rounded bg-(--insis-warning-light) px-3 py-2 text-xs text-(--insis-warning-text)">
+		<p v-if="poolTruncated" class="rounded bg-(--insis-warning-light) px-3 py-2 text-xs text-(--insis-warning)">
 			{{ t('components.optimizer.ResultsGrid.poolTruncatedNotice', { count: poolTruncatedCount }) }}
 		</p>
 
 		<!-- Full candidates -->
 		<section v-if="fullCandidates.length > 0">
-			<h4 class="mb-2 text-xs font-semibold tracking-wide text-(--insis-text-3) uppercase">
+			<h3 class="mb-2 text-xs font-semibold tracking-wide text-(--insis-text-3) uppercase">
 				{{ t('components.optimizer.ResultsGrid.fullCandidatesTitle') }}
-			</h4>
+			</h3>
 			<div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
 				<button
 					v-for="(c, i) in fullCandidates"
@@ -55,15 +55,15 @@ const { t } = useI18n()
 			</div>
 		</section>
 
-		<p v-else class="rounded bg-(--insis-surface-2) px-4 py-6 text-center text-sm text-(--insis-text-3)">
-			{{ t('components.optimizer.ResultsGrid.noFullCandidates') }}
+		<p v-else class="rounded bg-(--insis-surface-2) px-4 py-6 text-center text-sm text-(--insis-text-2)">
+			{{ t(removalCandidates.length > 0 ? 'components.optimizer.ResultsGrid.noFullCandidates' : 'components.optimizer.ResultsGrid.noCandidates') }}
 		</p>
 
 		<!-- Removal candidates -->
 		<section v-if="removalCandidates.length > 0">
-			<h4 class="mb-2 text-xs font-semibold tracking-wide text-(--insis-text-3) uppercase">
+			<h3 class="mb-2 text-xs font-semibold tracking-wide text-(--insis-text-3) uppercase">
 				{{ t('components.optimizer.ResultsGrid.removalCandidatesTitle') }}
-			</h4>
+			</h3>
 			<div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
 				<button
 					v-for="(c, i) in removalCandidates"
@@ -72,7 +72,7 @@ const { t } = useI18n()
 					class="flex cursor-pointer flex-col rounded border border-(--insis-border) bg-(--insis-surface) p-3 text-left hover:border-(--insis-warning) hover:shadow-sm"
 					@click="emit('preview', c)"
 				>
-					<span class="mb-1 text-[10px] text-(--insis-warning-text)">
+					<span class="mb-1 text-xs font-medium text-(--insis-warning)">
 						{{ t('components.optimizer.ResultsGrid.drops', { course: c.dropped_course_title }) }}
 					</span>
 					<MiniTimetable :units="c.units" class="w-full" />

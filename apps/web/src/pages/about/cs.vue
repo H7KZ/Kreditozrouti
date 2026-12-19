@@ -101,10 +101,10 @@ useHead({
 	<div class="flex min-h-screen flex-col bg-(--insis-bg)">
 		<AppHeader />
 
-		<main class="mx-auto w-full max-w-4xl flex-1 px-4 py-12 sm:px-6">
+		<main id="main-content" class="mx-auto w-full max-w-4xl flex-1 px-4 py-12 sm:px-6">
 			<!-- Hero -->
 			<section class="mb-16 text-center">
-				<h1 class="mb-4 text-3xl font-semibold text-(--insis-blue) sm:text-4xl">Bezkonfliktní rozvrh VŠE za pár minut</h1>
+				<h1 class="mb-4 text-3xl font-semibold text-(--insis-link) sm:text-4xl">Bezkonfliktní rozvrh VŠE za pár minut</h1>
 				<p class="mx-auto mb-8 max-w-2xl text-base text-(--insis-text-2)">
 					Kreditožrouti nahrazuje hodiny přepínání záložek v InSISu. Zobrazí všechny předměty tvého studijního plánu najednou, detekuje kolize
 					automaticky a umožní ti sestavit rozvrh ještě před samotným zápisem.
@@ -114,7 +114,7 @@ useHead({
 
 			<!-- How it works -->
 			<section class="mb-16">
-				<h2 class="mb-8 text-xl font-semibold text-(--insis-blue)">Jak to funguje</h2>
+				<h2 class="mb-8 text-xl font-semibold text-(--insis-link)">Jak to funguje</h2>
 				<ol class="grid gap-4 sm:grid-cols-2">
 					<li class="flex gap-4 rounded-lg border border-(--insis-border) bg-(--insis-surface) p-5">
 						<span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-(--insis-blue) text-sm font-semibold text-white">1</span>
@@ -151,35 +151,35 @@ useHead({
 
 			<!-- Features -->
 			<section class="mb-16">
-				<h2 class="mb-8 text-xl font-semibold text-(--insis-blue)">Co aplikace umí</h2>
+				<h2 class="mb-8 text-xl font-semibold text-(--insis-link)">Co aplikace umí</h2>
 				<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
 					<div class="rounded-lg border border-(--insis-border) bg-(--insis-surface) p-5">
-						<IconShieldCheck class="mb-3 h-5 w-5 text-(--insis-blue)" />
+						<IconShieldCheck class="mb-3 h-5 w-5 text-(--insis-link)" />
 						<h3 class="mb-1 font-medium text-(--insis-text)">Detekce kolizí</h3>
 						<p class="text-sm text-(--insis-text-2)">Překrývající se rozvrhové akce se označí automaticky. Nic nezmeškáš.</p>
 					</div>
 					<div class="rounded-lg border border-(--insis-border) bg-(--insis-surface) p-5">
-						<IconFilter class="mb-3 h-5 w-5 text-(--insis-blue)" />
+						<IconFilter class="mb-3 h-5 w-5 text-(--insis-link)" />
 						<h3 class="mb-1 font-medium text-(--insis-text)">Filtrování tažením</h3>
 						<p class="text-sm text-(--insis-text-2)">Přetáhni myší přes časovou osu a okamžitě skryj předměty mimo tvůj volný čas.</p>
 					</div>
 					<div class="rounded-lg border border-(--insis-border) bg-(--insis-surface) p-5">
-						<IconBookmark class="mb-3 h-5 w-5 text-(--insis-blue)" />
+						<IconBookmark class="mb-3 h-5 w-5 text-(--insis-link)" />
 						<h3 class="mb-1 font-medium text-(--insis-text)">Uložené rozvrhy</h3>
 						<p class="text-sm text-(--insis-text-2)">Tvůj rozvrh se ukládá automaticky. Vrátíš se k němu kdykoli.</p>
 					</div>
 					<div class="rounded-lg border border-(--insis-border) bg-(--insis-surface) p-5">
-						<IconGlobe class="mb-3 h-5 w-5 text-(--insis-blue)" />
+						<IconGlobe class="mb-3 h-5 w-5 text-(--insis-link)" />
 						<h3 class="mb-1 font-medium text-(--insis-text)">Čeština i angličtina</h3>
 						<p class="text-sm text-(--insis-text-2)">Rozhraní funguje v češtině i angličtině - ideální pro zahraniční studenty.</p>
 					</div>
 					<div class="rounded-lg border border-(--insis-border) bg-(--insis-surface) p-5">
-						<IconBuilding2 class="mb-3 h-5 w-5 text-(--insis-blue)" />
+						<IconBuilding2 class="mb-3 h-5 w-5 text-(--insis-link)" />
 						<h3 class="mb-1 font-medium text-(--insis-text)">Filtr fakult</h3>
 						<p class="text-sm text-(--insis-text-2)">Zobrazuj předměty jen ze svého oboru nebo kombinuj více studijních plánů.</p>
 					</div>
 					<div class="rounded-lg border border-(--insis-border) bg-(--insis-surface) p-5">
-						<IconCheckCircle2 class="mb-3 h-5 w-5 text-(--insis-blue)" />
+						<IconCheckCircle2 class="mb-3 h-5 w-5 text-(--insis-link)" />
 						<h3 class="mb-1 font-medium text-(--insis-text)">Splněné předměty</h3>
 						<p class="text-sm text-(--insis-text-2)">Označ předměty, které jsi už absolvoval, a vyfiltruj je z nabídky.</p>
 					</div>
@@ -188,7 +188,7 @@ useHead({
 
 			<!-- FAQ -->
 			<section class="mb-16">
-				<h2 class="mb-8 text-xl font-semibold text-(--insis-blue)">Časté dotazy</h2>
+				<h2 class="mb-8 text-xl font-semibold text-(--insis-link)">Časté dotazy</h2>
 				<div class="space-y-6">
 					<div>
 						<h3 class="mb-2 font-medium text-(--insis-text)">Jak sestavit bezkonfliktní rozvrh na VŠE?</h3>
@@ -239,7 +239,7 @@ useHead({
 
 			<!-- Bottom CTA -->
 			<section class="rounded-lg border border-(--insis-border) bg-(--insis-surface) p-8 text-center">
-				<h2 class="mb-3 text-xl font-semibold text-(--insis-blue)">Připraven na zápisy?</h2>
+				<h2 class="mb-3 text-xl font-semibold text-(--insis-link)">Připraven na zápisy?</h2>
 				<p class="mb-6 text-sm text-(--insis-text-2)">Žádná registrace, žádné přihlašování. Jen vyber studijní plán a začni.</p>
 				<RouterLink to="/" class="insis-btn-primary px-6 py-2.5 text-sm">Spustit Kreditožrouti →</RouterLink>
 			</section>

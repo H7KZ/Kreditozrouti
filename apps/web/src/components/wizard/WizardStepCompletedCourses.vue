@@ -7,7 +7,6 @@ import IconCheck from '~icons/lucide/check'
 import IconChevronDown from '~icons/lucide/chevron-down'
 import IconInfo from '~icons/lucide/info'
 import IconSearch from '~icons/lucide/search'
-import IconSkipForward from '~icons/lucide/skip-forward'
 import IconSquare from '~icons/lucide/square'
 import IconSquareCheck from '~icons/lucide/square-check-big'
 import IconX from '~icons/lucide/x'
@@ -43,8 +42,6 @@ interface Emits {
 	(e: 'back'): void
 
 	(e: 'complete'): void
-
-	(e: 'skip'): void
 }
 
 const props = defineProps<Props>()
@@ -57,7 +54,7 @@ const localSearch = ref(props.searchQuery)
 
 const debouncedSetSearch = useDebouncedFn((value: string) => {
 	emit('setSearch', value)
-}, 750)
+}, 250)
 
 /** Whether a course is marked as completed */
 function isCompleted(courseIdent: string): boolean {
@@ -124,19 +121,19 @@ function clearSearch() {
 				<IconArrowLeft class="h-4 w-4" />
 				{{ $t('common.back') }}
 			</button>
-			<h2 class="text-lg font-medium text-(--insis-gray-900)">
+			<h2 class="text-lg font-medium text-(--insis-text)">
 				{{ $t('components.wizard.WizardStepCompletedCourses.title') }}
 			</h2>
 		</div>
 
-		<p class="mb-4 text-sm text-(--insis-gray-600)">
+		<p class="mb-4 text-sm text-(--insis-text-2)">
 			{{ $t('components.wizard.WizardStepCompletedCourses.description') }}
 		</p>
 
 		<!-- Info panel -->
 		<div class="mb-4 flex items-start gap-2 rounded border border-(--insis-blue) bg-(--insis-blue-light) p-3 text-sm">
-			<IconInfo class="mt-0.5 h-4 w-4 shrink-0 text-(--insis-blue)" />
-			<p class="text-(--insis-gray-700)">
+			<IconInfo class="mt-0.5 h-4 w-4 shrink-0 text-(--insis-link)" />
+			<p class="text-(--insis-text-2)">
 				{{ $t('components.wizard.WizardStepCompletedCourses.infoText') }}
 			</p>
 		</div>
@@ -145,9 +142,10 @@ function clearSearch() {
 		<div class="mb-4 space-y-3">
 			<!-- Search -->
 			<div class="relative">
-				<IconSearch class="pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 text-(--insis-gray-500)" />
+				<IconSearch class="pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 text-(--insis-text-3)" />
 				<input
 					type="text"
+					:aria-label="$t('components.wizard.WizardStepCompletedCourses.searchPlaceholder')"
 					class="insis-input pr-8 pl-9"
 					:placeholder="$t('components.wizard.WizardStepCompletedCourses.searchPlaceholder')"
 					:value="localSearch"
@@ -156,7 +154,7 @@ function clearSearch() {
 				<button
 					v-if="localSearch"
 					type="button"
-					class="absolute top-1/2 right-2.5 -translate-y-1/2 text-(--insis-gray-400) hover:text-(--insis-gray-600)"
+					class="absolute top-1/2 right-2.5 -translate-y-1/2 text-(--insis-text-3) hover:text-(--insis-text-2)"
 					:aria-label="$t('common.clear')"
 					@click="clearSearch"
 				>
@@ -170,12 +168,8 @@ function clearSearch() {
 					v-for="category in availableCategories"
 					:key="category"
 					type="button"
-					:class="[
-						'cursor-pointer rounded-full border px-3 py-2.5 text-xs transition-all duration-150 active:scale-[0.97]',
-						isCategoryFilterActive(category)
-							? 'border-(--insis-blue) bg-(--insis-blue-light) text-(--insis-blue)'
-							: 'border-(--insis-border) bg-(--insis-surface) text-(--insis-gray-600) hover:border-(--insis-blue) hover:bg-(--insis-blue-subtle)'
-					]"
+					:class="['insis-chip', isCategoryFilterActive(category) && 'insis-chip-active']"
+					:aria-pressed="isCategoryFilterActive(category)"
 					@click="toggleCategoryFilter(category)"
 				>
 					{{ getCategoryLabel(category) }}
@@ -189,22 +183,21 @@ function clearSearch() {
 		</div>
 
 		<!-- Course list grouped by category -->
-		<div v-else-if="sortedEntries.length > 0" class="max-h-[450px] space-y-4 overflow-y-auto pr-1">
+		<div v-else-if="sortedEntries.length > 0" class="space-y-4">
 			<div v-for="[category, courses] in sortedEntries" :key="category" class="rounded border border-(--insis-border) bg-(--insis-surface)">
 				<!-- Category header -->
 				<button
 					type="button"
-					class="flex w-full cursor-pointer items-center justify-between p-3 text-left hover:bg-(--insis-gray-50)"
+					class="flex w-full cursor-pointer items-center justify-between p-3 text-left hover:bg-(--insis-surface-2)"
+					:aria-expanded="!collapsedCategories.has(category)"
 					@click="toggleCategory(category)"
 				>
 					<div class="flex items-center gap-2">
-						<IconChevronDown
-							:class="['h-4 w-4 text-(--insis-gray-500) transition-transform', { '-rotate-90': collapsedCategories.has(category) }]"
-						/>
+						<IconChevronDown :class="['h-4 w-4 text-(--insis-text-3) transition-transform', { '-rotate-90': collapsedCategories.has(category) }]" />
 						<span class="insis-badge" :class="getCategoryBadgeClass(category)">
 							{{ getCategoryLabel(category) }}
 						</span>
-						<span class="text-sm text-(--insis-gray-500)"> ({{ courses.length }}) </span>
+						<span class="text-sm text-(--insis-text-3)"> ({{ courses.length }}) </span>
 					</div>
 					<span v-if="completedInCategory(courses) > 0" class="text-xs text-(--insis-success)">
 						<IconCheck class="mr-1 inline h-3 w-3" />
@@ -218,21 +211,21 @@ function clearSearch() {
 						v-for="course in courses"
 						:key="course.id"
 						:class="[
-							'relative flex min-h-[32px] cursor-pointer items-center gap-3 border-b border-(--insis-border-light) px-3 py-2 transition-colors last:border-b-0',
-							isCompleted(course.ident) ? 'bg-(--insis-success-light)' : 'hover:bg-(--insis-gray-50)'
+							'relative flex min-h-[32px] cursor-pointer items-center gap-3 border-b border-(--insis-border-light) px-3 py-2 transition-colors last:border-b-0 focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-(--insis-blue)',
+							isCompleted(course.ident) ? 'bg-(--insis-success-light)' : 'hover:bg-(--insis-surface-2)'
 						]"
 					>
 						<input type="checkbox" class="sr-only" :checked="isCompleted(course.ident)" @change="emit('toggle', course.ident)" />
 						<component
 							:is="isCompleted(course.ident) ? IconSquareCheck : IconSquare"
-							:class="['h-5 w-5 shrink-0', isCompleted(course.ident) ? 'text-(--insis-success)' : 'text-(--insis-gray-400)']"
+							:class="['h-5 w-5 shrink-0', isCompleted(course.ident) ? 'text-(--insis-success)' : 'text-(--insis-text-3)']"
 						/>
 						<div class="min-w-0 flex-1">
 							<div class="flex items-center gap-2">
-								<span class="text-sm font-medium text-(--insis-gray-700)">{{ course.ident }}</span>
-								<span class="truncate text-sm text-(--insis-gray-600)">{{ getCourseTitle(course) }}</span>
+								<span class="text-sm font-medium text-(--insis-text-2)">{{ course.ident }}</span>
+								<span class="truncate text-sm text-(--insis-text-2)">{{ getCourseTitle(course) }}</span>
 							</div>
-							<div class="flex items-center gap-3 text-xs text-(--insis-gray-500)">
+							<div class="flex items-center gap-3 text-xs text-(--insis-text-3)">
 								<span v-if="course.ects">{{ course.ects }} ECTS</span>
 								<span v-if="course.mode_of_completion">{{ getCompletionLabel(course.mode_of_completion) }}</span>
 							</div>
@@ -244,25 +237,21 @@ function clearSearch() {
 
 		<!-- Empty state -->
 		<div v-else class="py-12 text-center">
-			<p class="text-(--insis-gray-500)">
+			<p class="text-(--insis-text-3)">
 				{{ $t('components.wizard.WizardStepCompletedCourses.noCoursesFound') }}
 			</p>
 		</div>
 
-		<!-- Actions -->
-		<div class="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-(--insis-border) pt-4">
-			<span v-if="totalCompleted > 0" class="text-sm text-(--insis-gray-600)">
-				{{ $t('components.wizard.WizardStepCompletedCourses.selectedCount', { count: totalCompleted }) }}
-			</span>
-			<div class="ml-auto flex items-center gap-3">
-				<button type="button" class="insis-btn insis-btn-secondary flex items-center gap-1.5 text-sm" @click="emit('skip')">
-					<IconSkipForward class="h-4 w-4" />
-					{{ $t('components.wizard.WizardStepCompletedCourses.skip') }}
-				</button>
-				<button type="button" class="insis-btn insis-btn-primary text-sm" @click="emit('complete')">
-					{{ $t('components.wizard.WizardStepCompletedCourses.proceed') }}
-				</button>
-			</div>
+		<div
+			class="sticky bottom-0 z-10 -mx-4 mt-6 flex flex-wrap items-center justify-end gap-3 border-t border-(--insis-border) bg-(--insis-surface) px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:-mx-8 sm:px-8"
+		>
+			<button type="button" class="insis-btn insis-btn-primary h-10 px-6" @click="emit('complete')">
+				{{
+					totalCompleted > 0
+						? $t('components.wizard.WizardStepCompletedCourses.proceedWithCount', { count: totalCompleted })
+						: $t('components.wizard.WizardStepCompletedCourses.skip')
+				}}
+			</button>
 		</div>
 	</div>
 </template>

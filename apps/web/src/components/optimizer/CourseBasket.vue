@@ -1,152 +1,146 @@
 <script setup lang="ts">
 import type { CourseWithRelationsDTO } from '@kreditozrouti/types'
-import { onMounted, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { fetchCourses } from '@web/services/courseService'
-import { useWizardStore } from '@web/stores'
-import IconX from '~icons/lucide/x'
-import IconPlus from '~icons/lucide/plus'
+import { useCourseLabels, useDebouncedFn } from '@web/composables'
+import { fetchCourses } from '@web/services'
+import { useFiltersStore, useWizardStore } from '@web/stores'
 import IconLoaderCircle from '~icons/lucide/loader-circle'
+import IconPlus from '~icons/lucide/plus'
+import IconX from '~icons/lucide/x'
 
-const props = defineProps<{
-	modelValue: number[]
-}>()
+const ids = defineModel<number[]>({ required: true })
+const emit = defineEmits<{ 'update:ects': [total: number] }>()
 
-const emit = defineEmits<{
-	(e: 'update:modelValue', v: number[]): void
-	(e: 'update:ects', total: number): void
-}>()
-
-const { t, locale } = useI18n()
+const { t } = useI18n()
+const { getCourseTitle } = useCourseLabels()
+const filtersStore = useFiltersStore()
 const wizardStore = useWizardStore()
 
 const search = ref('')
 const open = ref(false)
-const suggestions = ref<CourseWithRelationsDTO[]>([])
-const basketCourses = ref<CourseWithRelationsDTO[]>([])
 const searching = ref(false)
+const suggestions = ref<CourseWithRelationsDTO[]>([])
+const known = ref(new Map<number, CourseWithRelationsDTO>())
 
-function courseTitle(c: CourseWithRelationsDTO): string {
-	return (locale.value === 'cs' ? c.title_cs : c.title_en) ?? c.title ?? c.ident
-}
+const courses = computed(() => ids.value.map(id => known.value.get(id)).filter(c => c !== undefined))
 
-// Load full objects for persisted basket IDs on mount
-onMounted(async () => {
-	if (props.modelValue.length === 0) return
-	const result = await fetchCourses({ ids: props.modelValue, limit: props.modelValue.length, offset: 0 })
-	basketCourses.value = result.data
-	emitBasket()
-})
+// The basket also changes from the course list and the timetable, which know only the ids.
+watch(
+	ids,
+	async value => {
+		const missing = value.filter(id => !known.value.has(id))
+		if (missing.length === 0) return
+		const { data } = await fetchCourses({ ids: missing, limit: missing.length })
+		data.forEach(course => known.value.set(course.id, course))
+		// A course that no longer exists would otherwise be sent to the optimizer without being shown here.
+		const found = new Set(data.map(course => course.id))
+		if (missing.some(id => !found.has(id))) ids.value = ids.value.filter(id => known.value.has(id))
+	},
+	{ immediate: true, deep: true }
+)
 
-// Debounced search
-let searchTimer: ReturnType<typeof setTimeout> | null = null
-watch(search, q => {
-	if (searchTimer) clearTimeout(searchTimer)
-	if (!q.trim()) {
-		suggestions.value = []
-		return
+watch(
+	courses,
+	value =>
+		emit(
+			'update:ects',
+			value.reduce((sum, course) => sum + (course.ects ?? 0), 0)
+		),
+	{ immediate: true }
+)
+
+const runSearch = useDebouncedFn(async (query: string) => {
+	if (!query) return
+	searching.value = true
+	try {
+		const { data } = await fetchCourses({
+			title: query,
+			study_plan_ids: wizardStore.studyPlanIds.length > 0 ? wizardStore.studyPlanIds : undefined,
+			semesters: filtersStore.filters.semesters?.length ? filtersStore.filters.semesters : undefined,
+			years: filtersStore.filters.years?.length ? filtersStore.filters.years : undefined,
+			limit: 8
+		})
+		// An answer to an older query would replace the suggestions for what is typed now.
+		if (query === search.value.trim()) suggestions.value = data.filter(course => !ids.value.includes(course.id))
+	} finally {
+		searching.value = false
 	}
-	searchTimer = setTimeout(async () => {
-		searching.value = true
-		try {
-			const result = await fetchCourses({
-				title: q,
-				study_plan_ids: wizardStore.studyPlanIds.length > 0 ? wizardStore.studyPlanIds : undefined,
-				limit: 8,
-				offset: 0
-			})
-			suggestions.value = result.data.filter(c => !props.modelValue.includes(c.id))
-		} finally {
-			searching.value = false
-		}
-	}, 300)
-})
+}, 250)
 
-function emitBasket() {
-	const ids = basketCourses.value.map(c => c.id)
-	const ects = basketCourses.value.reduce((sum, c) => sum + (c.ects ?? 0), 0)
-	emit('update:modelValue', ids)
-	emit('update:ects', ects)
-}
+watch(search, query => {
+	if (!query.trim()) suggestions.value = []
+	open.value = true
+	runSearch(query.trim())
+})
 
 function add(course: CourseWithRelationsDTO) {
-	basketCourses.value.push(course)
-	emitBasket()
+	known.value.set(course.id, course)
+	ids.value = [...ids.value, course.id]
 	search.value = ''
 	suggestions.value = []
-	open.value = false
 }
 
-function remove(id: number) {
-	basketCourses.value = basketCourses.value.filter(c => c.id !== id)
-	emitBasket()
-}
-
-function onBlur() {
-	setTimeout(() => {
-		open.value = false
-	}, 150)
+function closeWhenLeft(event: FocusEvent) {
+	if (!(event.currentTarget as HTMLElement).contains(event.relatedTarget as Node | null)) open.value = false
 }
 </script>
 
 <template>
-	<div class="flex flex-col gap-2 p-4">
-		<h3 class="text-sm font-semibold text-(--insis-text)">
-			{{ t('components.optimizer.CourseBasket.title') }}
-		</h3>
+	<section class="flex flex-col gap-2 p-4">
+		<h2 class="text-sm font-semibold text-(--insis-text)">{{ t('components.optimizer.CourseBasket.title') }}</h2>
 
-		<!-- Basket items -->
-		<ul v-if="basketCourses.length > 0" class="flex flex-col gap-1">
-			<li v-for="c in basketCourses" :key="c.id" class="flex items-center justify-between gap-2 rounded bg-(--insis-surface-2) px-2 py-1 text-sm">
-				<span class="min-w-0">
-					<span class="font-medium text-(--insis-text)">{{ c.ident }}</span>
-					<span class="ml-1.5 truncate text-xs text-(--insis-text-3)">{{ courseTitle(c) }}</span>
-				</span>
+		<ul v-if="courses.length > 0" class="flex flex-col gap-1">
+			<li v-for="course in courses" :key="course.id" class="flex items-center gap-2 rounded bg-(--insis-surface-2) py-1 pr-1 pl-2 text-sm">
+				<span class="shrink-0 font-medium text-(--insis-text)">{{ course.ident }}</span>
+				<span class="min-w-0 flex-1 truncate text-xs text-(--insis-text-2)" :title="getCourseTitle(course)">{{ getCourseTitle(course) }}</span>
+				<span v-if="course.ects" class="shrink-0 text-xs text-(--insis-text-3)">{{ course.ects }} ECTS</span>
 				<button
 					type="button"
-					class="ml-1 shrink-0 cursor-pointer text-(--insis-text-3) hover:text-(--insis-danger)"
-					:aria-label="t('common.remove')"
-					@click="remove(c.id)"
+					class="insis-icon-btn shrink-0 hover:text-(--insis-danger)!"
+					:aria-label="`${t('common.remove')} ${course.ident}`"
+					@click="ids = ids.filter(id => id !== course.id)"
 				>
-					<IconX class="h-3.5 w-3.5" />
+					<IconX class="h-4 w-4" aria-hidden="true" />
 				</button>
 			</li>
 		</ul>
+		<p v-else class="text-xs text-(--insis-text-2)">{{ t('components.optimizer.CourseBasket.empty') }}</p>
 
-		<p v-else class="text-xs text-(--insis-text-3)">
-			{{ t('components.optimizer.CourseBasket.empty') }}
-		</p>
-
-		<!-- Search input + dropdown -->
-		<div class="relative">
-			<div class="flex items-center gap-1.5 rounded border border-(--insis-border) bg-(--insis-surface) px-2 py-1">
-				<IconLoaderCircle v-if="searching" class="h-3.5 w-3.5 shrink-0 animate-spin text-(--insis-text-3)" />
-				<IconPlus v-else class="h-3.5 w-3.5 shrink-0 text-(--insis-text-3)" />
+		<div class="relative" @focusout="closeWhenLeft" @keydown.esc="open = false">
+			<div class="relative">
+				<IconLoaderCircle
+					v-if="searching"
+					class="pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 animate-spin text-(--insis-text-3)"
+					aria-hidden="true"
+				/>
+				<IconPlus v-else class="pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 text-(--insis-text-3)" aria-hidden="true" />
 				<input
 					v-model="search"
-					type="text"
-					class="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-(--insis-text-3)"
+					type="search"
+					autocomplete="off"
+					class="insis-input pl-9"
 					:placeholder="t('components.optimizer.CourseBasket.searchPlaceholder')"
+					:aria-label="t('components.optimizer.CourseBasket.searchPlaceholder')"
 					@focus="open = true"
-					@blur="onBlur"
-					@input="open = true"
 				/>
 			</div>
 			<ul
 				v-if="open && suggestions.length > 0"
-				class="absolute z-30 mt-0.5 w-full overflow-hidden rounded border border-(--insis-border) bg-(--insis-surface) shadow-md"
+				class="absolute z-30 mt-1 w-full overflow-hidden rounded border border-(--insis-border) bg-(--insis-surface) shadow-(--insis-shadow-lg)"
 			>
-				<li
-					v-for="c in suggestions"
-					:key="c.id"
-					class="flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm hover:bg-(--insis-surface-2)"
-					@mousedown.prevent="add(c)"
-				>
-					<span class="font-medium text-(--insis-text)">{{ c.ident }}</span>
-					<span class="min-w-0 truncate text-xs text-(--insis-text-3)">{{ courseTitle(c) }}</span>
-					<span v-if="c.ects" class="ml-auto shrink-0 text-xs text-(--insis-text-3)">{{ c.ects }} ECTS</span>
+				<li v-for="course in suggestions" :key="course.id">
+					<button
+						type="button"
+						class="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-sm hover:bg-(--insis-surface-2) focus-visible:bg-(--insis-surface-2) focus-visible:outline-none"
+						@click="add(course)"
+					>
+						<span class="shrink-0 font-medium text-(--insis-text)">{{ course.ident }}</span>
+						<span class="min-w-0 flex-1 truncate text-xs text-(--insis-text-2)">{{ getCourseTitle(course) }}</span>
+						<span v-if="course.ects" class="shrink-0 text-xs text-(--insis-text-3)">{{ course.ects }} ECTS</span>
+					</button>
 				</li>
 			</ul>
 		</div>
-	</div>
+	</section>
 </template>

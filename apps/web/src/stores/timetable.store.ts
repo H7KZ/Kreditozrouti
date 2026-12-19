@@ -9,7 +9,7 @@ import { i18n } from '@web/index'
 import { useAnnouncerStore } from '@web/stores/announcer.store'
 import { useFiltersStore } from '@web/stores/filters.store'
 import { useScheduleSlotsStore } from '@web/stores/schedule-slots.store'
-import { getSlotType } from '@web/utils/course'
+import { getCoursePeriod, getSlotType } from '@web/utils/course'
 import { getDayFromDate, migrateLegacyDay } from '@web/utils/day'
 import { loadFromStorage, removeFromStorage, saveToStorage } from '@web/utils/localstorage.ts'
 import { checkCourseCompleteness, unitsCampusConflict, unitsConflict } from '@web/utils/timetable'
@@ -353,7 +353,8 @@ export const useTimetableStore = defineStore('timetable', () => {
 			location: slot.location ?? undefined,
 			lecturer: unit.lecturer ?? undefined,
 			ects: course.ects ?? undefined,
-			snapshotAvailableTypes
+			snapshotAvailableTypes,
+			period: getCoursePeriod(course)
 		})
 
 		announcer.announce(t('common.announcements.courseAdded', { code: course.ident }))
@@ -361,6 +362,13 @@ export const useTimetableStore = defineStore('timetable', () => {
 		syncCoursesStoreExclusion()
 		analytics.track('course_added')
 		return true
+	}
+
+	/** Fills in the semester of units that were stored without one. */
+	function recordPeriods(courses: CourseWithRelationsDTO[]) {
+		const periods = new Map(courses.map(course => [course.id, getCoursePeriod(course)]))
+		selectedUnits.value = selectedUnits.value.map(u => (u.period ? u : { ...u, period: periods.get(u.courseId) }))
+		persist()
 	}
 
 	function removeUnit(unitId: number) {
@@ -493,6 +501,7 @@ export const useTimetableStore = defineStore('timetable', () => {
 		unitHasCampusConflicts,
 		canAddUnit,
 		addUnit,
+		recordPeriods,
 		removeUnit,
 		removeCourse,
 		changeUnit,

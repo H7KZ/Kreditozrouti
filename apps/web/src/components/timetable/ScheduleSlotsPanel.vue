@@ -1,250 +1,149 @@
 <script setup lang="ts">
 import { nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useTimetableUndo } from '@web/composables'
 import { useScheduleSlotsStore } from '@web/stores/schedule-slots.store'
 import { useTimetableStore } from '@web/stores/timetable.store'
-import IconInfo from '~icons/lucide/info'
-import IconPencil from '~icons/lucide/pencil'
-import Layers2 from '~icons/lucide/layers-2'
 import CalendarPlus from '~icons/lucide/calendar-plus'
-import IconX from '~icons/lucide/x'
+import IconInfo from '~icons/lucide/info'
+import Layers2 from '~icons/lucide/layers-2'
+import IconPencil from '~icons/lucide/pencil'
+import IconTrash from '~icons/lucide/trash-2'
 
 const { t } = useI18n()
+const { withUndo } = useTimetableUndo()
 const slotsStore = useScheduleSlotsStore()
 const timetableStore = useTimetableStore()
 
-const isAdding = ref(false)
-const newSlotName = ref('')
+/** Which name is being typed: a new schedule, or the open one. */
+const naming = ref<'new' | 'rename' | null>(null)
+const draftName = ref('')
 const nameInput = ref<HTMLInputElement | null>(null)
 
-const editingId = ref<string | null>(null)
-const editName = ref('')
-const hoveredSlotId = ref<string | null>(null)
-
-let addBlurTimer: ReturnType<typeof setTimeout> | null = null
-let renameBlurTimer: ReturnType<typeof setTimeout> | null = null
-
-async function startAdding() {
-	if (!slotsStore.canSaveMoreSlots) return
-	isAdding.value = true
-	newSlotName.value = ''
+async function startNaming(kind: 'new' | 'rename') {
+	naming.value = kind
+	draftName.value = kind === 'rename' ? (slotsStore.activeSlot?.name ?? '') : ''
 	await nextTick()
 	nameInput.value?.focus()
+	nameInput.value?.select()
 }
 
-function handleAddBlur() {
-	addBlurTimer = setTimeout(confirmAdd, 150)
-}
+function finishNaming() {
+	const kind = naming.value
+	const name = draftName.value.trim()
+	naming.value = null
+	if (!kind || !name) return
 
-function confirmAdd() {
-	if (addBlurTimer) {
-		clearTimeout(addBlurTimer)
-		addBlurTimer = null
-	}
-	if (!isAdding.value) return
-
-	const name = newSlotName.value.trim()
-	if (!name) {
-		isAdding.value = false
-		return
-	}
-
-	if (slotsStore.activeSlotId) {
+	if (kind === 'rename') {
+		if (slotsStore.activeSlotId) slotsStore.renameSlot(slotsStore.activeSlotId, name)
+	} else if (slotsStore.activeSlotId) {
 		slotsStore.duplicateSlot(slotsStore.activeSlotId, name)
 	} else {
 		slotsStore.saveCurrentAsSlot(name, timetableStore.selectedUnits)
 	}
-
-	isAdding.value = false
 }
 
-function cancelAdd() {
-	if (addBlurTimer) {
-		clearTimeout(addBlurTimer)
-		addBlurTimer = null
-	}
-	isAdding.value = false
-}
-
-async function startEditing(slotId: string, currentName: string) {
-	editingId.value = slotId
-	editName.value = currentName
-	await nextTick()
-	const el = document.getElementById('edit-input-' + slotId) as HTMLInputElement | null
-	if (el) {
-		el.focus()
-		el.select()
-	}
-}
-
-function handleRenameBlur() {
-	renameBlurTimer = setTimeout(confirmRename, 150)
-}
-
-function confirmRename() {
-	if (renameBlurTimer) {
-		clearTimeout(renameBlurTimer)
-		renameBlurTimer = null
-	}
-	if (!editingId.value) return
-	const fallback = t('components.timetable.SchedulePicker.workingCopy')
-	slotsStore.renameSlot(editingId.value, editName.value.trim() || fallback)
-	editingId.value = null
-}
-
-function cancelRename() {
-	if (renameBlurTimer) {
-		clearTimeout(renameBlurTimer)
-		renameBlurTimer = null
-	}
-	editingId.value = null
-}
-
-function confirmDelete(slotId: string) {
-	if (window.confirm(t('components.timetable.SchedulePicker.deleteConfirm'))) {
-		slotsStore.deleteSlot(slotId)
-	}
-}
-
-function handleLoadSlot(slotId: string) {
+function openSchedule(slotId: string, name: string) {
 	if (slotsStore.activeSlotId === slotId) return
+	// A saved schedule keeps itself up to date. Only a timetable that was never saved can be lost here.
 	if (!slotsStore.activeSlotId && timetableStore.selectedUnits.length > 0) {
-		if (!window.confirm(t('components.timetable.SchedulePicker.unsavedChanges'))) return
-	}
-	slotsStore.loadSlot(slotId)
-}
-
-function handlePencilClick(slotId: string) {
-	// If tab is not active, select it first, then open rename
-	if (slotsStore.activeSlotId !== slotId) {
+		withUndo(t('components.timetable.SchedulePicker.opened', { name }), () => slotsStore.loadSlot(slotId))
+	} else {
 		slotsStore.loadSlot(slotId)
 	}
-	const slot = slotsStore.slots.find(s => s.id === slotId)
-	if (slot) startEditing(slotId, slot.name)
 }
 
-function handleNewSchedule() {
-	if (timetableStore.selectedUnits.length > 0) {
-		if (!window.confirm(t('components.timetable.SchedulePicker.unsavedChanges'))) return
-	}
+function deleteActive() {
+	const slot = slotsStore.activeSlot
+	if (!slot) return
+	withUndo(t('components.timetable.SchedulePicker.deleted', { name: slot.name }), () => slotsStore.deleteSlot(slot.id))
+}
+
+function startNewSchedule() {
 	slotsStore.clearActiveSlot()
 	timetableStore.clearAll()
-}
-
-function iconsVisible(slotId: string): boolean {
-	return slotsStore.activeSlotId === slotId || hoveredSlotId.value === slotId
 }
 </script>
 
 <template>
-	<div class="mb-6 flex flex-col gap-3">
-		<div class="flex shrink-0 flex-wrap items-end justify-between gap-y-1 border-b border-(--insis-border) bg-(--insis-surface) px-1">
-			<nav class="insis-tabs min-w-0 flex-1 overflow-x-auto overflow-y-hidden" style="padding-top: 4px">
-				<!-- Working Copy Tab -->
-				<button v-if="!slotsStore.activeSlotId" type="button" class="insis-tab insis-tab-active gap-2">
-					<span class="h-1.5 w-1.5 animate-pulse rounded-full bg-(--insis-blue)"></span>
+	<section class="mb-4 flex flex-col gap-2" :aria-label="t('components.timetable.SchedulePicker.title')">
+		<div class="flex flex-wrap items-center gap-2 border-b border-(--insis-border) pb-2">
+			<div class="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto py-0.5">
+				<span v-if="!slotsStore.activeSlotId" class="insis-chip insis-chip-active" aria-current="true">
 					{{ t('components.timetable.SchedulePicker.workingCopy') }}
+				</span>
+				<button
+					v-for="slot in slotsStore.slots"
+					:key="slot.id"
+					type="button"
+					:class="['insis-chip max-w-48', slotsStore.activeSlotId === slot.id && 'insis-chip-active']"
+					:aria-current="slotsStore.activeSlotId === slot.id || undefined"
+					:title="slot.name"
+					@click="openSchedule(slot.id, slot.name)"
+				>
+					<span class="truncate">{{ slot.name }}</span>
 				</button>
+			</div>
 
-				<!-- Saved Slot Tabs -->
-				<template v-for="slot in slotsStore.slots" :key="slot.id">
-					<!-- Rename mode -->
-					<div v-if="editingId === slot.id" class="flex items-center px-2" style="padding-bottom: 7px">
-						<input
-							:id="'edit-input-' + slot.id"
-							v-model="editName"
-							type="text"
-							class="border-insis-blue w-28 rounded border px-2 py-0.5 text-xs outline-none"
-							@blur="handleRenameBlur"
-							@keydown.enter.prevent="confirmRename"
-							@keydown.esc.prevent="cancelRename"
-						/>
-					</div>
-
-					<!-- Normal tab button -->
+			<form v-if="naming" class="flex items-center gap-1" @submit.prevent="finishNaming">
+				<input
+					ref="nameInput"
+					v-model="draftName"
+					type="text"
+					maxlength="60"
+					class="insis-input w-44"
+					:placeholder="t('components.timetable.SchedulePicker.saveSchedulePlaceholder')"
+					:aria-label="t('components.timetable.SchedulePicker.saveSchedulePlaceholder')"
+					@keydown.esc.prevent="naming = null"
+				/>
+				<button type="submit" class="insis-btn insis-btn-primary" :disabled="!draftName.trim()">{{ t('common.save') }}</button>
+				<button type="button" class="insis-btn insis-btn-secondary" @click="naming = null">{{ t('common.cancel') }}</button>
+			</form>
+			<div v-else class="flex shrink-0 flex-wrap items-center gap-1">
+				<template v-if="slotsStore.activeSlot">
 					<button
-						v-else
 						type="button"
-						class="insis-tab flex max-w-[180px] items-center gap-1"
-						:class="{ 'insis-tab-active': slotsStore.activeSlotId === slot.id }"
-						@mouseenter="hoveredSlotId = slot.id"
-						@mouseleave="hoveredSlotId = null"
-						@click="handleLoadSlot(slot.id)"
+						class="insis-icon-btn"
+						:aria-label="t('components.timetable.SchedulePicker.rename', { name: slotsStore.activeSlot.name })"
+						:title="t('components.timetable.SchedulePicker.rename', { name: slotsStore.activeSlot.name })"
+						@click="startNaming('rename')"
 					>
-						<!-- Tab label - truncates when long -->
-						<span class="min-w-0 flex-1 truncate">{{ slot.name }}</span>
-
-						<!--
-              Icons: always in DOM (keeps tab width stable), shown via invisible/visible.
-              Ternary ensures only one class is applied at a time - no CSS specificity conflict.
-              mousedown.prevent fires before blur so rename/delete takes priority over focus loss.
-            -->
-						<span :class="iconsVisible(slot.id) ? 'visible' : 'invisible'" class="ml-0.5 flex shrink-0 items-center gap-0.5">
-							<span
-								class="cursor-pointer rounded p-0.5 text-slate-400 transition-colors hover:text-(--insis-blue)"
-								@mousedown.prevent.stop="handlePencilClick(slot.id)"
-							>
-								<IconPencil class="h-3 w-3" />
-							</span>
-							<span
-								class="cursor-pointer rounded p-0.5 text-slate-400 transition-colors hover:text-red-500"
-								@mousedown.prevent.stop="confirmDelete(slot.id)"
-							>
-								<IconX class="h-3.5 w-3.5" />
-							</span>
-						</span>
+						<IconPencil class="h-4 w-4" aria-hidden="true" />
 					</button>
-				</template>
-			</nav>
-
-			<!-- Right side: name input or action button -->
-			<div class="flex shrink-0 items-center gap-2 px-2 pb-1">
-				<div v-if="isAdding" class="flex items-center gap-1">
-					<input
-						ref="nameInput"
-						v-model="newSlotName"
-						type="text"
-						:placeholder="t('components.timetable.SchedulePicker.saveSchedulePlaceholder')"
-						class="border-insis-blue w-32 rounded border px-2 py-1 text-xs outline-none"
-						@blur="handleAddBlur"
-						@keydown.enter.prevent="confirmAdd"
-						@keydown.esc.prevent="cancelAdd"
-					/>
-				</div>
-				<template v-else>
 					<button
-						v-if="slotsStore.activeSlotId"
 						type="button"
-						class="insis-btn insis-btn-secondary flex items-center gap-1.5 px-2.5 py-1 text-[11px]"
-						@click="handleNewSchedule"
+						class="insis-icon-btn"
+						:aria-label="t('components.timetable.SchedulePicker.delete', { name: slotsStore.activeSlot.name })"
+						:title="t('components.timetable.SchedulePicker.delete', { name: slotsStore.activeSlot.name })"
+						@click="deleteActive"
 					>
-						<CalendarPlus class="h-3 w-3" />
+						<IconTrash class="h-4 w-4" aria-hidden="true" />
+					</button>
+					<button type="button" class="insis-btn insis-btn-secondary" @click="startNewSchedule">
+						<CalendarPlus class="h-3.5 w-3.5" aria-hidden="true" />
 						{{ t('components.timetable.SchedulePicker.newSchedule') }}
 					</button>
-					<button
-						v-if="slotsStore.canSaveMoreSlots"
-						type="button"
-						class="insis-btn insis-btn-secondary flex items-center gap-1.5 px-2.5 py-1 text-[11px]"
-						@click="startAdding"
-					>
-						<Layers2 class="h-3 w-3" />
-						{{
-							slotsStore.activeSlotId
-								? t('components.timetable.SchedulePicker.newFromCurrent')
-								: t('components.timetable.SchedulePicker.saveCurrentSchedule')
-						}}
-					</button>
 				</template>
+				<button
+					type="button"
+					class="insis-btn insis-btn-secondary"
+					:disabled="!slotsStore.canSaveMoreSlots || timetableStore.selectedUnits.length === 0"
+					:title="slotsStore.canSaveMoreSlots ? undefined : t('components.timetable.SchedulePicker.maxSlotsReached')"
+					@click="startNaming('new')"
+				>
+					<Layers2 class="h-3.5 w-3.5" aria-hidden="true" />
+					{{
+						slotsStore.activeSlotId
+							? t('components.timetable.SchedulePicker.newFromCurrent')
+							: t('components.timetable.SchedulePicker.saveCurrentSchedule')
+					}}
+				</button>
 			</div>
 		</div>
 
-		<!-- Empty hint -->
-		<div
-			v-if="slotsStore.slots.length === 0"
-			class="mx-4 flex items-center gap-2 rounded border border-(--insis-border) bg-(--insis-bg) px-4 py-2 text-[11px] text-slate-500"
-		>
-			<IconInfo class="h-3.5 w-3.5 text-(--insis-blue)" />
+		<p v-if="slotsStore.slots.length === 0" class="flex items-center gap-2 text-xs text-(--insis-text-2)">
+			<IconInfo class="h-3.5 w-3.5 shrink-0 text-(--insis-link)" aria-hidden="true" />
 			{{ t('components.timetable.SchedulePicker.emptyHint') }}
-		</div>
-	</div>
+		</p>
+	</section>
 </template>

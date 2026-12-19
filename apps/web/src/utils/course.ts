@@ -1,4 +1,5 @@
-import type { CourseUnitType } from '@kreditozrouti/types'
+import type { CourseUnitType, CourseWithRelationsDTO } from '@kreditozrouti/types'
+import type { Period } from '@web/types'
 
 export { getSlotType } from '@kreditozrouti/core/domain/insis'
 
@@ -32,4 +33,9 @@ export function getCategoryBadgeClass(category: string): string {
 		default:
 			return 'insis-badge-other'
 	}
+}
+
+/** Semester a course row belongs to, or undefined for the few courses InSIS lists without one. */
+export function getCoursePeriod(course: Pick<CourseWithRelationsDTO, 'year' | 'semester'>): Period | undefined {
+	return course.year && course.semester ? { year: course.year, semester: course.semester } : undefined
 }

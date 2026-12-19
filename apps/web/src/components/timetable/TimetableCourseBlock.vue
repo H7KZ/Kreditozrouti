@@ -116,22 +116,12 @@ const warningTooltip = computed(() => {
 
 	return t('components.timetable.TimetableCourseBlock.missingTypesWarning', { types })
 })
-
-function handleRemove(event: MouseEvent) {
-	event.stopPropagation()
-	emit('remove')
-}
-
-function handleClick() {
-	emit('click')
-}
 </script>
 
 <template>
 	<div
-		class="timetable-block group absolute right-0 left-0 min-h-6 overflow-hidden border border-(--insis-border) text-xs text-gray-900 transition-shadow hover:z-10 hover:shadow-[0_2px_4px_rgba(0,0,0,0.15)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-(--insis-blue)"
 		:class="[
-			{ 'cursor-pointer': !readOnly, 'cursor-default': readOnly },
+			'timetable-block group absolute right-0 left-0 min-h-6 overflow-hidden rounded-[3px] border border-black/15 text-[11px] leading-tight text-gray-900 transition-shadow hover:z-10 hover:shadow-(--insis-shadow)',
 			blockColorClass,
 			{
 				'ring-2 ring-(--insis-danger)': hasConflict,
@@ -139,99 +129,55 @@ function handleClick() {
 				'merged-block': isMerged
 			}
 		]"
-		role="button"
-		:tabindex="0"
-		:aria-label="$t('components.timetable.TimetableCourseBlock.courseBlockLabel', { code: unit.courseIdent, type: typeLabel, time: timeRange })"
-		@click="handleClick"
-		@keydown.enter="handleClick"
-		@keydown.space.prevent="handleClick"
 	>
-		<div class="flex h-full flex-col p-1">
-			<!-- Course ident, type badge, and warning icon -->
+		<!-- Covers the block, so the remove button can sit beside it instead of inside another button. -->
+		<button
+			v-if="!readOnly"
+			type="button"
+			class="absolute inset-0 cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-gray-900"
+			:aria-label="$t('components.timetable.TimetableCourseBlock.courseBlockLabel', { code: unit.courseIdent, type: typeLabel, time: timeRange })"
+			@click="emit('click')"
+			@mousedown.stop
+		/>
+		<div class="pointer-events-none flex h-full flex-col p-1" :title="getUnitCourseTitle(unit)">
 			<div class="flex items-start justify-between gap-1">
 				<div class="flex min-w-0 items-center gap-1">
-					<!-- Warning icon for missing unit types -->
-					<span
-						v-if="courseStatus.needsAction"
-						class="warning-indicator flex shrink-0 items-center justify-center rounded-full text-(--insis-danger)"
-						:title="warningTooltip"
-						aria-hidden="true"
-					>
-						<IconAlertTriangle class="h-3 w-3" />
-					</span>
-					<span class="truncate font-medium">
-						{{ unit.courseIdent }}
-					</span>
+					<IconAlertTriangle v-if="courseStatus.needsAction" class="h-3 w-3 shrink-0 text-red-800" :aria-label="warningTooltip" />
+					<span class="truncate text-xs font-semibold">{{ unit.courseIdent }}</span>
 				</div>
 				<div class="flex items-center gap-0.5">
-					<!-- Merged count badge -->
 					<span
 						v-if="isMerged && mergedCount && mergedCount > 1"
-						class="shrink-0 rounded bg-white/70 px-1 text-[10px] font-medium text-gray-900"
+						class="shrink-0 rounded bg-white/70 px-1 text-[10px] font-medium"
 						:title="$t('components.timetable.TimetableCourseBlock.mergedSlots', { count: mergedCount })"
 					>
 						×{{ mergedCount }}
 					</span>
-					<span class="shrink-0 rounded bg-white/50 px-1 text-[10px] font-medium text-gray-900">
-						{{ typeLabel }}
-					</span>
+					<span class="shrink-0 rounded bg-white/60 px-1 text-[10px] font-medium">{{ typeLabel }}</span>
 				</div>
 			</div>
-
-			<!-- Course title (truncated) -->
-			<div class="mt-0.5 flex-1 truncate text-[10px] text-gray-600">
-				{{ getUnitCourseTitle(unit) }}
+			<p class="mt-0.5 truncate">{{ getUnitCourseTitle(unit) }}</p>
+			<div class="mt-auto flex items-end justify-between gap-1 text-[11px] text-gray-800">
+				<span class="shrink-0 tabular-nums">{{ timeRange }}</span>
+				<span class="truncate" :title="dateRange ?? unit.location">{{ dateRange ?? unit.location }}</span>
 			</div>
-
-			<!-- Lecturer name -->
-			<p v-if="!isMerged && unit.lecturer" class="mt-0.5 shrink-0 truncate text-[10px] opacity-70">
-				{{ unit.lecturer }}
-			</p>
-
-			<!-- Time and room / date range for merged -->
-			<div class="mt-auto flex items-end justify-between gap-1 text-[10px]">
-				<span class="text-gray-500">
-					{{ timeRange }}
-				</span>
-				<span v-if="dateRange" class="truncate text-gray-500" :title="dateRange">
-					{{ dateRange }}
-				</span>
-				<span v-else-if="unit.location" class="truncate text-gray-500">
-					{{ unit.location }}
-				</span>
-			</div>
-
-			<!-- Remove button (shown on hover/focus, hidden in read-only mode) -->
-			<button
-				v-if="!readOnly"
-				type="button"
-				class="absolute top-0.5 right-0.5 flex h-4 w-4 cursor-pointer items-center justify-center rounded bg-(--insis-danger-light) text-(--insis-danger) opacity-0 transition-all duration-75 group-focus-within:opacity-100 group-hover:opacity-100 hover:bg-(--insis-danger) hover:text-white focus:opacity-100 focus:ring-1 focus:ring-(--insis-danger) focus:outline-none"
-				:aria-label="$t('components.timetable.TimetableCourseBlock.removeFromTimetable')"
-				@click="handleRemove"
-			>
-				<IconX class="h-3 w-3" aria-hidden="true" />
-			</button>
 		</div>
+		<button
+			v-if="!readOnly"
+			type="button"
+			class="absolute top-0.5 right-0.5 flex h-5 w-5 cursor-pointer items-center justify-center rounded bg-red-100 text-red-800 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 hover:bg-red-700 hover:text-white focus-visible:outline-2 focus-visible:outline-gray-900 pointer-coarse:opacity-100"
+			:aria-label="$t('components.timetable.TimetableCourseBlock.removeFromTimetable')"
+			@click="emit('remove')"
+			@mousedown.stop
+		>
+			<IconX class="h-3.5 w-3.5" aria-hidden="true" />
+		</button>
 	</div>
 </template>
 
 <style scoped>
-.warning-indicator {
-	animation: pulse-warning 2s infinite;
-}
-
-@keyframes pulse-warning {
-	0%,
-	100% {
-		opacity: 1;
-	}
-	50% {
-		opacity: 0.7;
-	}
-}
-
 .merged-block {
 	/* Subtle pattern to indicate merged blocks */
-	background-image: repeating-linear-gradient(45deg, transparent, transparent 3px, rgba(255, 255, 255, 0.1) 3px, rgba(255, 255, 255, 0.1) 6px);
+	background-image: repeating-linear-gradient(45deg, transparent, transparent 3px, rgba(255, 255, 255, 0.25) 3px, rgba(255, 255, 255, 0.25) 6px);
 }
 </style>

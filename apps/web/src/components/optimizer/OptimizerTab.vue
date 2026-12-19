@@ -18,7 +18,7 @@ const { t } = useI18n()
 const timetableStore = useTimetableStore()
 const slotsStore = useScheduleSlotsStore()
 const alertsStore = useAlertsStore()
-const { optimize, loading, error, saveConstraints, loadConstraints } = useOptimizer()
+const { optimize, loading, saveConstraints, loadConstraints } = useOptimizer()
 const { basketIds, add: addToBasket, remove: removeFromBasket } = useOptimizerBasket()
 
 const optimizerState = ref<OptimizerState>('setup')
@@ -82,33 +82,21 @@ function openPreview(candidate: OptimizerCandidateDTO, title?: string, exploreCo
 
 function applyCandidate() {
 	if (!previewCandidate.value) return
-	if (previewExploreCourseId.value != null) addToBasket(previewExploreCourseId.value)
-	const currentUnits = [...timetableStore.selectedUnits]
-	if (currentUnits.length > 0) {
-		if (slotsStore.slots.length >= 5) {
-			alertsStore.addAlert({ type: 'error', title: t('pages.share.slotsFull'), timeout: 6000 })
-			return
-		}
-		slotsStore.saveCurrentAsSlot(`${t('pages.share.backupSlotName')} – ${new Date().toLocaleDateString()}`, currentUnits)
-		alertsStore.addAlert({ type: 'success', title: t('pages.share.backupSavedAlert'), timeout: 5000 })
+	const isUnsaved = !slotsStore.activeSlotId && timetableStore.selectedUnits.length > 0
+	if (!slotsStore.setAside(`${t('pages.share.backupSlotName')} – ${new Date().toLocaleDateString()}`, timetableStore.selectedUnits)) {
+		alertsStore.addAlert({ type: 'error', title: t('pages.share.slotsFull'), timeout: 6000 })
+		return
 	}
+	if (isUnsaved) alertsStore.addAlert({ type: 'success', title: t('pages.share.backupSavedAlert'), timeout: 5000 })
+	if (previewExploreCourseId.value != null) addToBasket(previewExploreCourseId.value)
 	timetableStore.loadUnits(previewCandidate.value.units as unknown as SelectedCourseUnit[])
 	previewCandidate.value = null
 }
 
 function handleGridPreview(candidate: OptimizerCandidateDTO) {
-	const isRemoval = 'dropped_course_title' in candidate
 	openPreview(
 		candidate,
-		isRemoval
-			? t('components.optimizer.OptimizerTab.dropsTitle', {
-					course: (
-						candidate as {
-							dropped_course_title: string
-						}
-					).dropped_course_title
-				})
-			: undefined
+		'dropped_course_title' in candidate ? t('components.optimizer.OptimizerTab.dropsTitle', { course: String(candidate.dropped_course_title) }) : undefined
 	)
 }
 
@@ -139,10 +127,9 @@ function handleExploreApply(result: import('@kreditozrouti/types').ExploreResult
 					<div class="flex flex-col border-b border-(--insis-border) sm:border-r sm:border-b-0">
 						<CourseBasket v-model="basketIds" @update:ects="basketEcts = $event" />
 						<div class="flex flex-col gap-2 border-t border-(--insis-border) p-4">
-							<p v-if="error" class="mb-2 text-xs text-(--insis-danger)">{{ error }}</p>
 							<button
 								type="button"
-								class="insis-btn insis-btn-primary max-w-min"
+								class="insis-btn insis-btn-primary h-10 justify-center sm:self-start"
 								:disabled="basketIds.length === 0 || loading"
 								@click="runOptimize"
 							>

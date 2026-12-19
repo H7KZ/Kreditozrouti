@@ -1,7 +1,8 @@
 import type { CoursesFilter, TimeSelection } from '@kreditozrouti/types'
+import type { Period } from '@web/types'
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
-import { getUpcomingPeriod } from '@kreditozrouti/core/domain/period'
+import { getPeriodsForLastYears, getUpcomingPeriod } from '@kreditozrouti/core/domain/period'
 
 function createDefaultFilters(): CoursesFilter {
 	return {
@@ -38,6 +39,22 @@ export const useFiltersStore = defineStore('filters', () => {
 	const hideConflictingCourses = ref(false)
 	const timetableExcludeTimes = ref<TimeSelection[]>([])
 	const fitScoreActive = ref(false)
+
+	/** Semester the list is narrowed to. Null shows every semester, which only makes sense within a study plan. */
+	const period = computed<Period | null>(() => {
+		const [year] = filters.value.years ?? []
+		const [semester] = filters.value.semesters ?? []
+		return year !== undefined && semester ? { year, semester } : null
+	})
+
+	/** The semester students plan for now and the one before it. */
+	const periodOptions = getPeriodsForLastYears(1)
+
+	function setPeriod(next: Period | null) {
+		filters.value.years = next ? [next.year] : []
+		filters.value.semesters = next ? [next.semester] : []
+		filters.value.offset = 0
+	}
 
 	const mergedExcludeTimes = computed<TimeSelection[]>(() => {
 		const manual = filters.value.exclude_times ?? []
@@ -112,11 +129,7 @@ export const useFiltersStore = defineStore('filters', () => {
 		if (completedIdents.length > 0) {
 			filters.value.completed_course_idents = [...completedIdents]
 		}
-		if (studyPlanIds.length === 0) {
-			const period = getUpcomingPeriod()
-			filters.value.years = [period.year]
-			filters.value.semesters = [period.semester]
-		}
+		if (!period.value) setPeriod(getUpcomingPeriod())
 	}
 
 	function syncTimetableExcludeTimes(times: TimeSelection[]) {
@@ -130,12 +143,9 @@ export const useFiltersStore = defineStore('filters', () => {
 	}
 
 	function resetFilters(studyPlanIds: number[], completedIdents: string[]) {
+		const keptPeriod = period.value
 		filters.value = createDefaultFilters()
-		if (studyPlanIds.length === 0) {
-			const period = getUpcomingPeriod()
-			filters.value.years = [period.year]
-			filters.value.semesters = [period.semester]
-		}
+		setPeriod(keptPeriod ?? (studyPlanIds.length === 0 ? getUpcomingPeriod() : null))
 		if (studyPlanIds.length > 0) filters.value.study_plan_ids = [...studyPlanIds]
 		if (completedIdents.length > 0) filters.value.completed_course_idents = [...completedIdents]
 		hideConflictingCourses.value = false
@@ -153,6 +163,9 @@ export const useFiltersStore = defineStore('filters', () => {
 		hideConflictingCourses,
 		timetableExcludeTimes,
 		fitScoreActive,
+		period,
+		periodOptions,
+		setPeriod,
 		mergedExcludeTimes,
 		activeFilterCount,
 		hasActiveFilters,

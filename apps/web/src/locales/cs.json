@@ -11,26 +11,33 @@
 		"syllabusSearchHint": "Vyhledává v cílech, výsledcích učení a osnově"
 	},
 	"theme": {
-		"light": "Světlý",
-		"dark": "Tmavý",
-		"system": "Systém"
+		"label": "Vzhled",
+		"short": {
+			"system": "Systém",
+			"light": "Světlý",
+			"dark": "Tmavý"
+		}
 	},
 	"errors": {
-		"types": {
-			"UNKNOWN": "Neznámá chyba",
-			"UNAUTHORIZED": "Neautorizovaný přístup",
-			"VALIDATION": "Chyba ověření",
-			"NOT_FOUND": "Nenalezeno",
-			"INTERNAL": "Interní chyba serveru"
+		"network": {
+			"title": "Server neodpovídá",
+			"description": "Zkontroluj připojení a zkus to znovu."
 		},
-		"codes": {
-			"0": "Neznámá chyba",
-			"401000": "Neplatné přihlašovací údaje",
-			"403000": "K přístupu k tomuto zdroji nemáte oprávnění",
-			"404000": "Požadovaný zdroj nebyl nalezen",
-			"429000": "Příliš mnoho požadavků. Zkuste to prosím znovu později.",
-			"500000": "Došlo k interní chybě serveru",
-			"500001": "Emailová služba je nedostupná"
+		"rateLimited": {
+			"title": "Příliš mnoho požadavků",
+			"description": "Počkej chvíli a zkus to znovu."
+		},
+		"notFound": {
+			"title": "Tohle jsme nenašli",
+			"description": "Data mezitím nejspíš zmizela. Obnov stránku."
+		},
+		"invalid": {
+			"title": "Požadavek se nepodařilo zpracovat",
+			"description": "Obnov stránku a zkus to znovu. Když to nepomůže, nahlas nám chybu v menu."
+		},
+		"server": {
+			"title": "Něco se pokazilo na naší straně",
+			"description": "Zkus to za chvíli. Když to nepomůže, nahlas nám chybu v menu."
 		}
 	},
 	"faculties": {
@@ -164,6 +171,10 @@
 		"hoursMinutes": "{hours} hod {minutes} min"
 	},
 	"common": {
+		"menu": "Menu",
+		"language": "Jazyk",
+		"undo": "Vrátit zpět",
+		"save": "Uložit",
 		"back": "Zpět",
 		"cancel": "Zrušit",
 		"close": "Zavřít",
@@ -171,16 +182,12 @@
 		"change": "Změnit",
 		"remove": "Odebrat",
 		"clearFilter": "Zrušit filtr",
-		"search": "Vyhledat",
 		"reset": "Reset",
 		"retry": "Zkusit znovu",
 		"tryAgain": "Zkusit znovu",
-		"lecturer": "Vyučující",
 		"openInInsis": "Otevřít v InSIS",
-		"loading": "Načítání...",
 		"filters": "Filtry",
 		"legend": "Legenda",
-		"location": "Místnost",
 		"day": "Den",
 		"time": "Čas",
 		"duration": "Trvání",
@@ -190,7 +197,6 @@
 		"seats": "míst",
 		"previous": "Předchozí",
 		"next": "Další",
-		"clearAll": "Vymazat vše",
 		"showMore": "Zobrazit dalších {count}",
 		"showLess": "Zobrazit méně",
 		"noResults": "Žádné výsledky",
@@ -198,99 +204,95 @@
 		"tip": "Tip",
 		"skipToContent": "Přeskočit na hlavní obsah",
 		"closeFilters": "Zavřít filtry",
-		"openFilters": "Otevřít filtry",
 		"mainNavigation": "Hlavní navigace",
 		"previousPage": "Předchozí stránka",
 		"nextPage": "Další stránka",
-		"dismissAlert": "Zavřít oznámení",
 		"loadingCourses": "Načítání předmětů",
 		"removeTimeFilter": "Odebrat časový filtr",
-		"closeCourseModal": "Zavřít detail předmětu",
-		"switchLanguage": "Změnit jazyk",
-		"mobileBanner": {
-			"message": "Kreditožrouti je optimalizován pro počítač. Pro nejlepší zážitek doporučujeme použít PC."
-		},
 		"announcements": {
 			"coursesFound": "Nalezen {count} předmět | Nalezeny {count} předměty | Nalezeno {count} předmětů",
 			"noCoursesFound": "Nebyly nalezeny žádné předměty",
 			"loadingError": "Chyba při načítání předmětů",
 			"courseAdded": "{code} přidán do rozvrhu",
 			"courseRemoved": "{code} odebrán z rozvrhu"
-		}
+		},
+		"clear": "Vymazat"
 	},
 	"pages": {
 		"index": {
 			"title": "Kreditožrouti",
 			"subtitle": "Vyhledávač předmětů VŠE",
-			"welcome": "Vítejte v Kreditožroutech",
-			"description": "Pro začátek vyberte svůj studijní plán. Podle něj vám zobrazíme relevantní předměty a jejich rozvrhové akce.",
-			"howItWorks": "📌 Jak to funguje?",
-			"step1": "Vyberte svou fakultu",
-			"step2": "Zvolte rok nástupu ke studiu",
-			"step3": "Vyberte svůj studijní plán",
-			"step4": "Označte předměty, které jste již absolvovali (volitelné)",
-			"step5": "Procházejte předměty a sestavte si rozvrh",
-			"footer": "Kreditožrouti · Data z",
-			"insisLink": "InSIS VŠE"
+			"description": "Vyber si svůj studijní plán a ukážeme ti jeho předměty i s rozvrhem.",
+			"howItWorks": "Jak to funguje",
+			"step1": "Vyber svou fakultu",
+			"step2": "Zvol rok nástupu ke studiu",
+			"step3": "Vyber svůj studijní plán",
+			"step4": "Označ předměty, které už máš hotové (nepovinné)",
+			"step5": "Projdi si předměty a sestav si rozvrh"
 		},
 		"share": {
 			"loading": "Načítám sdílený rozvrh...",
-			"errorTitle": "Odkaz je neplatný nebo expiroval",
-			"errorDescription": "Tento odkaz neexistuje nebo vypršela jeho platnost. Požádej autora o nový odkaz.",
 			"saveButton": "Uložit do mého rozvrhu",
 			"copyButton": "Kopírovat odkaz",
 			"copied": "Odkaz zkopírován!",
-			"savedAlert": "Rozvrh byl uložen do vašich slotů.",
+			"savedAlert": "Rozvrh je uložený mezi tvými rozvrhy.",
 			"slotsFull": "Máš plné sloty (max 5). Smaž jeden a zkus znovu.",
 			"slotName": "Sdílený rozvrh",
 			"backupSlotName": "Záloha mého rozvrhu",
-			"backupSavedAlert": "Váš předchozí rozvrh byl automaticky uložen jako záloha.",
+			"backupSavedAlert": "Tvůj předchozí rozvrh jsme uložili jako zálohu.",
 			"tabTitle": "Sdílený rozvrh ({n} předmět) | Sdílený rozvrh ({n} předměty) | Sdílený rozvrh ({n} předmětů)",
 			"courseCount": "{n} předmět | {n} předměty | {n} předmětů",
-			"ects": "{n} ECTS"
+			"ects": "{n} ECTS",
+			"missingTitle": "Odkaz je neplatný nebo vypršel",
+			"missingDescription": "Požádej autora rozvrhu o nový odkaz.",
+			"failedTitle": "Rozvrh se nepodařilo načíst",
+			"failedDescription": "Zkontroluj připojení a zkus to znovu.",
+			"startOwn": "Sestavit vlastní rozvrh",
+			"savedWithBackupAlert": "Rozvrh je uložený. Tvůj předchozí jsme uložili jako zálohu."
 		},
 		"courses": {
-			"metaDescription": "Procházejte předměty VŠE, filtrujte rozvrh a sestavte bezkonfliktní studijní plán. Detekce kolizí v reálném čase.",
+			"metaDescription": "Projdi si předměty VŠE, filtruj podle rozvrhu a sestav si studijní plán bez kolizí.",
 			"studyPlanFallback": "Studijní plán",
-			"coursesInTimetable": "{count} předmět v rozvrhu | {count} předměty v rozvrhu | {count} předmětů v rozvrhu",
-			"searchingForCourses": "Hledání předmětů pro {semester} {year}",
 			"clearTimetable": "Vymazat rozvrh",
-			"clearTimetableConfirm": "Opravdu chcete odebrat všechny předměty z rozvrhu?",
+			"timetableCleared": "Rozvrh vymazán",
 			"conflict": "Kolize",
-			"conflictTitle": "Máte kolize v rozvrhu",
 			"changePlan": "Změnit plán",
-			"changePlanConfirm": "Opravdu chcete změnit studijní plán? Váš aktuální rozvrh bude vymazán.",
+			"changePlanTitle": "Změnit studijní plán?",
+			"changePlanConfirm": "Rozvrh se vymaže a plán vybereš znovu od začátku. Uložené rozvrhy ti zůstanou.",
 			"courseList": "Seznam předmětů",
+			"courseListShort": "Předměty",
 			"myTimetable": "Můj rozvrh",
 			"optimizer": "Optimalizátor",
 			"loadingCourses": "Načítám předměty...",
 			"loadingError": "Chyba při načítání",
 			"noCoursesFound": "Nebyly nalezeny žádné předměty odpovídající filtrům.",
 			"clearFilters": "Zrušit filtry",
+			"showAllSemesters": "Hledat ve všech semestrech",
 			"showingResults": "Zobrazeno {from} – {to} z {total} předmětů",
 			"pageInfo": "Stránka {current} z {total}",
-			"completedCoursesHidden": "{count} dokončený předmět (skrytý) | {count} dokončené předměty (skryty) | {count} dokončených předmětů (skryto)",
-			"optimizeTimetable": "Optimalizovat rozvrh",
-			"fitIntoTimetable": "Vměstnat do rozvrhu",
 			"emptyTimetable": {
-				"title": "Váš rozvrh je prázdný",
-				"description": "Přidejte předměty ze seznamu nebo táhněte přes prázdné sloty pro vyhledání předmětů v daném čase.",
+				"title": "Tvůj rozvrh je prázdný",
+				"description": "Přidej předměty ze seznamu, nebo táhni přes volné místo v rozvrhu a najdi předměty v tom čase.",
 				"browseCourses": "Procházet předměty",
-				"orDragTimetable": "Nebo táhnout přes rozvrhové sloty",
-				"export": "Uložit jako obrázek",
-				"exporting": "Exportuji..."
-			}
+				"orDragTimetable": "Nebo táhnout přes rozvrhové sloty"
+			},
+			"heading": "Plánovač rozvrhu"
+		},
+		"notFound": {
+			"title": "Stránka neexistuje",
+			"description": "Odkaz je starý nebo v něm je překlep.",
+			"home": "Zpět na Kreditožrouty"
 		}
 	},
 	"components": {
 		"wizard": {
 			"StudyPlanWizard": {
-				"title": "Vítejte v Kreditožroutech",
-				"description": "Vyberte svůj studijní plán pro zobrazení dostupných předmětů",
+				"title": "Vítej v Kreditožroutech",
+				"description": "Vyber si svůj studijní plán a ukážeme ti jeho předměty i s rozvrhem.",
 				"currentSelection": "Aktuální výběr:",
 				"startOver": "Začít znovu",
-				"setupCompleteTitle": "Nastavení dokončeno!",
-				"setupCompleteDescription": "Nyní si procházejte předměty a sestavte svůj rozvrh."
+				"setupCompleteTitle": "Hotovo!",
+				"setupCompleteDescription": "Teď si projdi předměty a sestav si rozvrh."
 			},
 			"WizardSteps": {
 				"faculty": "Fakulta",
@@ -300,48 +302,45 @@
 				"stepLabel": "Krok {current} z {total} - {label}"
 			},
 			"WizardStepFaculty": {
-				"title": "Vyberte fakultu",
-				"description": "Zvolte fakultu, na které studujete nebo chcete studovat.",
+				"title": "Vyber fakultu",
+				"description": "Zvol fakultu, na které studuješ nebo chceš studovat.",
 				"loading": "Načítám fakulty..."
 			},
 			"WizardStepYear": {
-				"title": "Vyberte rok nástupu",
-				"description": "Zvolte akademický rok, ve kterém jste začali studovat. Automaticky bude vybrán zimní semestr.",
+				"title": "Vyber rok nástupu",
+				"description": "Zvol akademický rok, ve kterém tvé studium začalo.",
 				"loading": "Načítám roky...",
-				"tip": "Pokud nevíte, který rok vybrat, zkontrolujte svůj e-index v InSISu nebo se podívejte na akademický rok vašeho prvního zapsaného semestru."
+				"tip": "Nevíš, který rok vybrat? Podívej se v InSISu na akademický rok svého prvního zapsaného semestru."
 			},
 			"WizardStepStudyPlan": {
-				"title": "Vyberte studijní plán",
-				"description": "Vyberte si studijní plán (obor studia). Pokud máte specializaci, můžete vybrat více plánů.",
+				"title": "Vyber studijní plán",
+				"description": "Vyber svůj obor. Máš-li specializaci, označ i její plán.",
 				"searchLabel": "Hledat",
-				"searchPlaceholder": "Jméno nebo kód oboru...",
+				"searchPlaceholder": "Název nebo kód oboru...",
 				"levelLabel": "Úroveň studia",
 				"resultsCount": "Nalezen {count} studijní plán | Nalezeny {count} studijní plány | Nalezeno {count} studijních plánů",
 				"noResults": "Žádný studijní plán neodpovídá filtru.",
-				"backToYear": "Zpět k výběru roku",
-				"specializationInfoTitle": "Máte specializaci?",
-				"specializationInfoDescription": "Pokud váš studijní program zahrnuje specializaci (např. vedlejší obor), vyberte jak základní studijní plán, tak specializaci. Kliknutím na plány přepínáte výběr.",
+				"specializationInfoTitle": "Máš specializaci?",
+				"specializationInfoDescription": "Vyber základní studijní plán i plán specializace (např. vedlejší). Kliknutím výběr přidáš nebo zrušíš.",
 				"selectedCount": "{count} vybrán | {count} vybrány | {count} vybráno",
-				"selected": "Vybráno",
-				"proceed": "Pokračovat ve výběru",
-				"doubleClickTip": "Tip: Poklepejte na plán, abyste jej vybrali a mohli okamžitě pokračovat."
+				"proceed": "Pokračovat"
 			},
 			"WizardStepCompletedCourses": {
-				"title": "Označit dokončené předměty",
-				"description": "Vyberte předměty, které jste již dokončili. Tyto předměty budou skryty ze seznamu předmětů, abyste se mohli soustředit na ty, které vám zbývají.",
-				"infoText": "Tento krok je volitelný. Předměty můžete označit jako dokončené také později v podrobném zobrazení předmětu. Zde se zobrazují pouze předměty z vašeho studijního plánu – pro ostatní předměty použijte seznam předmětů.",
+				"title": "Označ dokončené předměty",
+				"description": "Dokončené předměty v seznamu schováme, ať vidíš jen to, co ti zbývá.",
+				"infoText": "Krok je nepovinný. Předmět můžeš označit jako dokončený i později v jeho detailu. Tady jsou jen předměty z tvého studijního plánu.",
 				"searchPlaceholder": "Hledat podle názvu nebo kódu...",
 				"noCoursesFound": "Žádné předměty neodpovídají filtru.",
 				"marked": "označeno",
-				"selectedCount": "{count} předmět označen jako dokončený | {count} předměty označeny jako dokončené | {count} předmětů označeno jako dokončené",
 				"completedCount": "{count} dokončen | {count} dokončeno | {count} dokončeno",
 				"skip": "Přeskočit",
-				"proceed": "Pokračovat"
+				"proceedWithCount": "Pokračovat ({count} označeno)"
 			}
 		},
 		"courses": {
 			"CourseTable": {
 				"columns": {
+					"actions": "Akce",
 					"code": "Kód",
 					"title": "Název",
 					"faculty": "Fakulta",
@@ -352,15 +351,11 @@
 				"noResults": "Žádné předměty neodpovídají filtru",
 				"inTimetable": "V rozvrhu",
 				"missingUnitTypes": "Nekompletní",
-				"conflictBadgeLabel": "{count} z {total} vybraných jednotek v kolizi rozvrhu",
-				"campusConflictBadgeLabel": "{count} z {total} vybraných jednotek v kampusové kolizi",
-				"potentialConflictBadgeLabel": "{count} z {total} jednotek by bylo v kolizi, pokud by byly vybrány",
-				"potentialCampusConflictBadgeLabel": "{count} z {total} jednotek by bylo v kampusové kolizi, pokud by byly vybrány",
-				"conflictTag": "Kolize",
-				"campusConflictTag": "Kampusová kolize",
-				"completed": "Dokončeno",
-				"sortLabel": "Seřadit podle {column}",
-				"rowLabel": "Předmět {code}: {title}. Klikněte pro zobrazení detailů.",
+				"conflictBadgeLabel": "{count} z {total} vybraných termínů koliduje s jiným předmětem",
+				"campusConflictBadgeLabel": "{count} z {total} vybraných termínů: málo času na přesun mezi kampusy",
+				"potentialConflictBadgeLabel": "{count} z {total} termínů koliduje s tvým rozvrhem",
+				"potentialCampusConflictBadgeLabel": "{count} z {total} termínů: málo času na přesun mezi kampusy",
+				"rowLabel": "Předmět {code}: {title}. Zobrazit detaily.",
 				"optimizerToggle": "Přidat/odebrat z optimalizátoru",
 				"studologHint": "Hodnocení a obtížnost od studentů na Studologu",
 				"studologNone": "Na Studologu zatím bez hodnocení",
@@ -384,17 +379,17 @@
 				"language": "Jazyk",
 				"category": "Kategorie",
 				"assessments": "Hodnocení",
-				"unitSelection": "Výběr jednotek rozvrhu",
-				"complete": "Dokončit",
+				"unitSelection": "Výběr termínů",
+				"complete": "Kompletní",
 				"removeAll": "Odebrat vše",
 				"selected": "Vybrané",
 				"selectOne": "vybrat jednu z",
 				"selectAction": "vybrat akci",
-				"noUnitsAvailable": "Pro tento předmět nejsou k dispozici žádné jednotky rozvrhu.",
+				"noUnitsAvailable": "InSIS zatím u tohoto předmětu nemá zveřejněný rozvrh.",
 				"incompleteSelectionTitle": "Neúplný výběr předmětu",
-				"incompleteSelectionDescription": "Chcete-li se zapsat do tohoto předmětu, musíte také vybrat: {types}. Vyberte všechny požadované typy jednotek.",
+				"incompleteSelectionDescription": "K zápisu předmětu ještě vyber: {types}.",
 				"campusConflictTitle": "Kolize přesunu mezi kampusy",
-				"campusConflictDescription": "Tento předmět je na jiném kampusu. Mezi ním a předmětem: {courses} nemusí být dostatek času na přesun. Mezi výukou na kampusech Jižní Město a Žižkov ponechte alespoň 40 minut.",
+				"campusConflictDescription": "Předmět je na jiném kampusu než {courses} a na přesun nemusí být dost času. Mezi Jižním Městem a Žižkovem si nech aspoň 40 minut.",
 				"syllabus": "Sylabus",
 				"syllabusAims": "Zaměření předmětu",
 				"syllabusLearningOutcomes": "Výsledky učení",
@@ -413,8 +408,8 @@
 				"markAsCompleted": "Označit jako dokončené",
 				"markedCompleted": "Označeno jako dokončené",
 				"conflictsWithCourses": "Konflikt s: {courses}",
-				"slotsWithConflicts": "{count} jednotka má časový konflikt s vaším rozvrhem | {count} jednotky mají časové konflikty s vaším rozvrhem | {count} jednotek má časový konflikt s vaším rozvrhem",
-				"hideConflicting": "Skrýt konflikty",
+				"slotsWithConflicts": "{count} termín koliduje s tvým rozvrhem | {count} termíny kolidují s tvým rozvrhem | {count} termínů koliduje s tvým rozvrhem",
+				"hideConflicting": "Skrýt kolize",
 				"hiddenConflicts": "{count} skrytý konflikt | {count} skryté konflikty | {count} skrytých konfliktů"
 			},
 			"CourseStatusSummary": {
@@ -422,33 +417,40 @@
 				"conflicts": "{count} kolize | {count} kolize | {count} kolizí",
 				"campusConflicts": "{count} kampusová kolize | {count} kampusové kolize | {count} kampusových kolizí",
 				"incomplete": "{count} nekompletní | {count} nekompletní | {count} nekompletních",
-				"selectedTooltip": "Klikněte pro zobrazení pouze vybraných předmětů",
-				"conflictTooltip": "Klikněte pro zobrazení předmětů s časovými kolizemi",
-				"campusConflictTooltip": "Klikněte pro zobrazení předmětů s kampusovými kolizemi",
-				"incompleteTooltip": "Klikněte pro zobrazení předmětů s chybějícími typy výuky",
-				"allComplete": "Všechny jednotky vybrány, bez kolizí!"
+				"selectedTooltip": "Zobrazit jen vybrané předměty",
+				"conflictTooltip": "Zobrazit předměty s časovými kolizemi",
+				"campusConflictTooltip": "Zobrazit předměty s kampusovými kolizemi",
+				"incompleteTooltip": "Zobrazit předměty, kterým chybí některý typ výuky",
+				"allComplete": "Vše vybráno, bez kolizí"
 			},
 			"CourseRefreshButton": {
-				"confirmMessage": "Znovu načíst tento předmět z InSIS?\n\nAktualizují se rozvrh, vyučující a veškeré informace o předmětu. Toto lze provést jednou za 10 minut pro každý předmět.",
 				"tooltip": "Aktualizovat data předmětu z InSIS",
 				"tooltipWithTime": "Aktualizovat data předmětu z InSIS (naposledy aktualizováno v {time})",
-				"confirm": "Aktualizovat?",
-				"confirmAction": "Potvrdit aktualizaci",
-				"cancelAction": "Zrušit",
 				"streaming": "Načítám z InSIS...",
 				"done": "Aktualizováno!",
 				"error": "Aktualizace selhala",
 				"retryAction": "Zavřít",
-				"rateLimited": "Zkuste za {countdown}",
+				"rateLimited": "Zkus to za {countdown}",
 				"countdownMinutes": "{minutes}m {seconds}s",
 				"countdownSeconds": "{seconds}s",
 				"unknownError": "Nastala neznámá chyba",
-				"timeoutError": "Vypršel časový limit - InSIS může být pomalý, zkuste znovu.",
+				"timeoutError": "InSIS neodpověděl včas, zkus to znovu.",
 				"connectionError": "Ztraceno připojení"
 			}
 		},
 		"filters": {
+			"ActiveFilterChips": {
+				"label": "Aktivní filtry",
+				"remove": "Zrušit filtr {filter}",
+				"except": "kromě {time}"
+			},
+			"FilterFullScreen": {
+				"description": "Filtry se použijí hned, jak je změníš.",
+				"show": "Zobrazit {count} předmět | Zobrazit {count} předměty | Zobrazit {count} předmětů"
+			},
 			"FilterPanel": {
+				"semester": "Semestr",
+				"allSemesters": "Všechny semestry",
 				"campus": "Kampus",
 				"campusHint": "Předměty, které mají na vybraném kampusu aspoň jeden termín. Předměty bez zveřejněného rozvrhu se nezobrazí.",
 				"searchLabel": "Hledat",
@@ -463,16 +465,13 @@
 				"assessmentMethods": "Způsoby hodnocení",
 				"lecturers": "Vyučující",
 				"timeRestriction": "Časové omezení",
-				"completedCourses": "Dokončené předměty",
-				"showCompletedCourses": "Zobrazit dokončené předměty",
+				"showCompletedCourses": "I dokončené ({count})",
 				"completedCoursesCount": "{count} skrytý | {count} skryté | {count} skrytých",
 				"activeFilterCount": "{count} aktivní filtr | {count} aktivní filtry | {count} aktivních filtrů",
-				"timetableConflicts": "Konflikty rozvrhu",
-				"timetableSlotsCount": "{count} vybraný časový slot | {count} vybrané časové sloty | {count} vybraných časových slotů",
-				"hideConflictingCourses": "Skrýt předměty, které jsou v rozporu s mým rozvrhem",
-				"hideConflictingCoursesHelp": "Skrývá předměty, u nichž se všechny dostupné jednotky překrývají s vámi vybranými časovými sloty v rozvrhu. Předměty s alespoň jednou nekonfliktní možností jsou zachovány.",
+				"hideConflictingCourses": "Bez kolizí",
+				"hideConflictingCoursesHelp": "Schová předměty, jejichž všechny termíny kolidují s tvým rozvrhem.",
 				"fitsTimetable": "Pasuje do rozvrhu",
-				"fitsTimetableDisabledHint": "Nejprve přidejte předměty do rozvrhu"
+				"fitsTimetableHint": "Označí v seznamu předměty, které vyplní mezeru v rozvrhu nebo se učí ve dnech, kdy už ve škole jsi."
 			},
 			"FilterCheckboxGroup": {
 				"searchPlaceholder": "Hledat..."
@@ -483,24 +482,13 @@
 				"availableRange": "Dostupný rozsah: {from} – {to}"
 			},
 			"CourseStatusFilter": {
-				"title": "Moje předměty",
-				"allSelected": "Všechny vybrané",
-				"withConflicts": "S kolizemi",
-				"withCampusConflicts": "Kampusové kolize",
-				"incomplete": "Nekompletní",
-				"conflictingCourses": "Předměty v kolizi",
-				"campusConflictingCourses": "Předměty s kampusovou kolizí",
-				"incompleteCourses": "Nekompletní předměty",
+				"title": "Vyžaduje pozornost",
 				"conflictsWith": "Koliduje s: {courses}",
 				"campusConflictsWith": "Kampusová kolize s: {courses}",
-				"missingTypes": "Chybí: {types}",
-				"missingLabel": "Chybí",
-				"helpText": "Klikněte pro filtrování. Vyberte více možností pro kombinovaný filtr."
+				"missingTypes": "Chybí: {types}"
 			},
 			"CampusConflict": {
-				"campusConflict": "Kampusová kolize",
-				"campusConflictTooltip": "Nedostatek času na cestu mezi kampusy Jižní Město a Žižkov (potřeba 40+ min)",
-				"campusConflictTag": "Kampusová kolize"
+				"campusConflictTooltip": "Nedostatek času na cestu mezi kampusy Jižní Město a Žižkov (potřeba 40+ min)"
 			}
 		},
 		"optimizer": {
@@ -522,8 +510,8 @@
 				"creditLimits": "Limity kreditů",
 				"creditMin": "Min. kreditů",
 				"creditMax": "Max. kreditů",
-				"basketTotal": "= {n} ECTS (celkem v košíku)",
-				"creditMaxWarning": "Max. kredity jsou nižší než součet košíku - žádná úplná řešení nebudou vygenerována.",
+				"basketTotal": "Vybrané předměty: {n} ECTS",
+				"creditMaxWarning": "Max. kreditů je méně než součet vybraných předmětů, takže se všechny nevejdou.",
 				"creditRangeInvalid": "Min. kredity nesmí být vyšší než max. kredity.",
 				"preferredDays": "Preferované dny",
 				"blackoutWindows": "Zakázané časy",
@@ -532,15 +520,16 @@
 			},
 			"CourseBasket": {
 				"title": "Předměty k rozplánování",
-				"empty": "Zatím žádné předměty - vyhledejte je níže.",
+				"empty": "Zatím žádné předměty. Vyhledej je níže.",
 				"searchPlaceholder": "Hledat podle kódu nebo názvu…"
 			},
 			"ResultsGrid": {
 				"fullCandidatesTitle": "Všechny předměty zahrnuty",
-				"removalCandidatesTitle": "Pokud jeden předmět vypustíte…",
+				"removalCandidatesTitle": "Když jeden předmět vypustíš",
 				"option": "Varianta {n}",
 				"drops": "Vypouští: {course}",
-				"noFullCandidates": "Nenalezen rozvrh bez kolizí se všemi předměty. Podívejte se na varianty níže.",
+				"noCandidates": "Rozvrh bez kolizí z těchto předmětů neexistuje. Vyřaď některý předmět, nebo uber omezení.",
+				"noFullCandidates": "Rozvrh bez kolizí se všemi předměty neexistuje. Podívej se na varianty níže.",
 				"partialNotice": "Hledání trvalo déle - zobrazeny nejlepší dosud nalezené výsledky.",
 				"poolTruncatedNotice": "Uvažováno bylo pouze prvních {count} předmětů."
 			},
@@ -560,15 +549,13 @@
 			},
 			"CourseExplorer": {
 				"title": "Co dalšího se vejde?",
-				"noStudyPlan": "Dokončete průvodce studijním plánem a prozkoumejte předměty podle kategorie.",
-				"pickCategory": "Vyberte kategorii ze svého studijního plánu:",
+				"noStudyPlan": "Dokonči průvodce studijním plánem a projdi si předměty podle kategorie.",
+				"pickCategory": "Vyber kategorii ze svého studijního plánu:",
 				"findFits": "Najít vhodné",
 				"searching": "Hledám…",
-				"error": "Něco se pokazilo - zkuste to prosím znovu.",
-				"resultsTitle": "Zkontrolováno {n} předmětů",
+				"error": "Něco se pokazilo, zkus to prosím znovu.",
+				"resultsTitle": "Do rozvrhu se vejde {fits} z {total} předmětů.",
 				"noCourses": "V této kategorii nebyly nalezeny žádné předměty.",
-				"noFit": "Pro tento předmět nebyl nalezen rozvrh bez konfliktů.",
-				"apply": "Přidat a zobrazit",
 				"categories": {
 					"compulsory": "Povinné",
 					"elective": "Volitelné",
@@ -576,8 +563,8 @@
 					"state_exam": "Státní zkouška",
 					"physical_education": "Tělesná výchova"
 				},
-				"pickGroup": "Vyberte skupinu (volitelné):",
-				"selectCategoryFirst": "Nejprve vyberte kategorii výše.",
+				"pickGroup": "Vyber skupinu (nepovinné):",
+				"selectCategoryFirst": "Nejdřív vyber kategorii výše.",
 				"groups": {
 					"faculty_specific": "Oborové",
 					"university_wide": "Celoškolní",
@@ -591,42 +578,40 @@
 		"timetable": {
 			"TimetableAgenda": {
 				"free": "volno",
-				"confirmRemove": "Odebrat předmět z rozvrhu?",
 				"saveAsImage": "Uložit jako obrázek",
 				"exporting": "Exportuji...",
 				"exportToCalendar": "Exportovat do kalendáře"
 			},
 			"TimetableGrid": {
 				"dayHeader": "Den",
-				"filterApplied": "Filtr aplikován",
-				"filterDescription": "Zobrazuji předměty v čase {from}–{to} ({day})",
 				"share": "Sdílet rozvrh",
 				"sharing": "Sdílím...",
 				"shareCopied": "Odkaz zkopírován!",
-				"shareError": "Sdílení se nezdařilo",
-				"exportToCalendar": "Exportovat do kalendáře"
+				"exportToCalendar": "Exportovat do kalendáře",
+				"shareReady": "Odkaz je připravený, zkopíruj si ho"
 			},
 			"ICalExportDialog": {
 				"title": "Exportovat rozvrh do kalendáře",
 				"semesterRange": "Rozsah semestru",
 				"semesterStart": "Začátek semestru",
 				"semesterEnd": "Konec semestru",
-				"courseCustomization": "Přizpůsobení slotů",
-				"slot": "Slot",
+				"courseCustomization": "Upravit názvy a místa událostí",
 				"courseTitle": "Název",
 				"courseLocation": "Místo",
 				"courseDescription": "Popis",
 				"download": "Stáhnout .ics",
-				"copyLink": "Zkopírovat odkaz na kalendář",
+				"copyLink": "Zkopírovat odkaz",
 				"linkCopied": "Zkopírováno!",
-				"cancel": "Zrušit",
-				"noUnits": "Nejsou vybrány žádné předměty."
+				"noUnits": "Nejsou vybrány žádné předměty.",
+				"description": "Stáhni si soubor, nebo si odkazem přidej kalendář, který se v aplikaci načte sám.",
+				"semesterHint": "Obvyklé týdny výuky. Přesné termíny najdeš v harmonogramu své fakulty.",
+				"linkHelp": "Vlož odkaz v aplikaci kalendáře do volby „Přidat podle adresy URL“."
 			},
 			"TimetableCourseBlock": {
 				"removeFromTimetable": "Odebrat z rozvrhu",
-				"missingTypesWarning": "Chybějící {types}. Klikněte pro přidání.",
+				"missingTypesWarning": "Chybí: {types}. Kliknutím doplníš.",
 				"mergedSlots": "{count} sloučený časový slot | {count} sloučené časové sloty | {count} sloučených časových slotů",
-				"courseBlockLabel": "{code}, {type}, {time}. Klikněte pro zobrazení detailů."
+				"courseBlockLabel": "{code}, {type}, {time}. Zobrazit detaily."
 			},
 			"TimetableDragPopover": {
 				"title": "Vyhledat předměty",
@@ -639,18 +624,24 @@
 				"removeFromTimetable": "Odebrat z rozvrhu",
 				"searchInTimeslot": "Hledat v tomto čase"
 			},
+			"PeriodNotice": {
+				"text": "V rozvrhu máš předměty z jiného období ({period}).",
+				"saveAndStart": "Uložit a začít nový",
+				"keep": "Nechat",
+				"savedAs": "Rozvrh uložen jako „{name}“, můžeš začít nový"
+			},
 			"SchedulePicker": {
+				"rename": "Přejmenovat {name}",
+				"delete": "Smazat {name}",
+				"opened": "Otevřen rozvrh „{name}“",
+				"deleted": "Rozvrh „{name}“ smazán",
 				"title": "Uložené rozvrhy",
 				"saveCurrentSchedule": "Uložit aktuální",
 				"saveSchedulePlaceholder": "Název rozvrhu...",
 				"workingCopy": "Pracovní verze",
 				"maxSlotsReached": "Maximum 5 uložených rozvrhů",
-				"deleteConfirm": "Smazat tento rozvrh?",
-				"duplicateSchedule": "Duplikovat",
-				"emptyHint": "Uložte si aktuální rozvrh pro porovnání variant",
-				"unsavedChanges": "Máte neuložené změny. Opravdu chcete přepnout rozvrh?",
+				"emptyHint": "Ulož si aktuální rozvrh a porovnej víc variant",
 				"newSchedule": "Nový rozvrh",
-				"saveToTabs": "Uložit aktuální do záložek",
 				"newFromCurrent": "Vytvořit kopii tohoto"
 			}
 		}
@@ -659,7 +650,7 @@
 		"timetable": {
 			"errors": {
 				"slotAlreadySelected": "Tento slot je již vybrán",
-				"unitTypeAlreadySelected": "Pro tento předmět již máte vybranou {unitType}",
+				"unitTypeAlreadySelected": "U tohoto předmětu už máš vybráno: {unitType}",
 				"timeConflict": "Časový konflikt s předmětem {courseIdent}"
 			}
 		},
@@ -689,7 +680,7 @@
 		},
 		"contact": {
 			"title": "Kontakt a podpora",
-			"description": "Máte otázky, našli jste chybu nebo chcete poskytnout zpětnou vazbu?"
+			"description": "Máš otázku, nápad nebo chybu k nahlášení?"
 		},
 		"bottom": {
 			"copyright": "© {year} Kreditožrouti. Všechna práva vyhrazena.",
@@ -698,25 +689,23 @@
 			"disclaimer": "Data jsou stažena z InSISu a nemusí být 100% přesná."
 		}
 	},
-	"legal": {
-		"onThisPage": "Na této stránce"
-	},
 	"guide": {
 		"onboardingModal": {
-			"title": "Vítejte v Kreditožroutech",
-			"body": "Kreditožrouti vám pomůže naplánovat rozvrh na VŠE před otevřením zápisů - filtrujte předměty, odhalte kolize a sestavte bezkolizní rozvrh.",
+			"title": "Vítej v Kreditožroutech",
+			"body": "Kreditožrouti ti pomůžou naplánovat rozvrh na VŠE ještě před zápisy: filtruj předměty, najdi kolize a sestav si rozvrh bez nich.",
 			"readGuide": "Přečíst průvodce pro studenty",
 			"dismiss": "Rozumím"
-		}
+		},
+		"contents": "Obsah průvodce"
 	},
 	"feedback": {
-		"title": "Líbí se vám Kreditožrouti?",
+		"title": "Líbí se ti Kreditožrouti?",
 		"thumbsUp": "Aplikace se mi líbí",
 		"thumbsDown": "Aplikace se mi nelíbí",
 		"ratingScaleLabel": "Kolik sušenek nám dáš?",
 		"cookieLabel": "Hodnotit {n} z 5 sušenek",
 		"commentLabel": "Chceš něco dodat? (nepovinné)",
-		"commentPlaceholder": "Napište nám, co vám vyhovovalo nebo co ne",
+		"commentPlaceholder": "Napiš nám, co ti vyhovovalo a co ne",
 		"piiHint": "Prosím neuváděj žádné osobní údaje.",
 		"submit": "Odeslat zpětnou vazbu"
 	},

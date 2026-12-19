@@ -38,6 +38,7 @@ watch(
 	step => {
 		if (step === 2) analytics.track('wizard_step_2')
 		if (step === 3) analytics.track('wizard_step_3')
+		window.scrollTo({ top: 0 })
 	}
 )
 
@@ -45,22 +46,6 @@ watch(
 const selectedPlans = computed(() => wizardStore.selectedStudyPlans)
 
 function handleComplete() {
-	if (wizardStore.completeWizard()) {
-		analytics.track('wizard_complete', {
-			faculty_id: wizardStore.facultyId ?? '',
-			plan_count: wizardStore.selectedStudyPlans.length
-		})
-		alertsStore.addAlert({
-			type: 'success',
-			title: t('components.wizard.StudyPlanWizard.setupCompleteTitle'),
-			description: t('components.wizard.StudyPlanWizard.setupCompleteDescription'),
-			timeout: 20_000
-		})
-		router.push('/courses')
-	}
-}
-
-function handleSkipCompletedCourses() {
 	if (wizardStore.completeWizard()) {
 		analytics.track('wizard_complete', {
 			faculty_id: wizardStore.facultyId ?? '',
@@ -89,19 +74,14 @@ function handleProceedToStep4() {
 function handleToggleStudyPlan(id: number, ident: string, title: string, year: number | null, semester: string | null) {
 	wizardStore.toggleStudyPlan(id, ident, title, year, semester as InSISSemester | null)
 }
-
-/** Handle selecting a single study plan (for quick proceed) */
-function handleSelectStudyPlan(id: number, ident: string, title: string, year: number | null, semester: string | null) {
-	wizardStore.selectStudyPlan(id, ident, title, year, semester as InSISSemester | null)
-}
 </script>
 
 <template>
-	<div class="mx-auto max-w-4xl p-3 sm:p-6">
+	<div class="mx-auto max-w-4xl">
 		<!-- Header -->
 		<div class="mb-8 text-center">
-			<h1 class="mb-2 text-2xl font-bold text-(--insis-gray-900)">{{ $t('components.wizard.StudyPlanWizard.title') }}</h1>
-			<p class="text-(--insis-gray-600)">{{ $t('components.wizard.StudyPlanWizard.description') }}</p>
+			<h1 class="mb-2 text-2xl font-bold text-(--insis-text)">{{ $t('components.wizard.StudyPlanWizard.title') }}</h1>
+			<p class="text-(--insis-text-2)">{{ $t('components.wizard.StudyPlanWizard.description') }}</p>
 		</div>
 
 		<!-- Progress Steps -->
@@ -152,7 +132,6 @@ function handleSelectStudyPlan(id: number, ident: string, title: string, year: n
 				:level-filter="completedCoursesStore.levelFilter"
 				:title-search="completedCoursesStore.titleSearch"
 				@toggle="handleToggleStudyPlan"
-				@select="handleSelectStudyPlan"
 				@set-level-filter="completedCoursesStore.setLevelFilter"
 				@set-title-search="completedCoursesStore.setTitleSearch"
 				@back="wizardStore.goToStep(2)"
@@ -174,7 +153,6 @@ function handleSelectStudyPlan(id: number, ident: string, title: string, year: n
 				@set-search="completedCoursesStore.setCompletedCoursesSearch"
 				@back="wizardStore.goToStep(3)"
 				@complete="handleComplete"
-				@skip="handleSkipCompletedCourses"
 			/>
 		</div>
 
@@ -182,9 +160,9 @@ function handleSelectStudyPlan(id: number, ident: string, title: string, year: n
 		<div v-if="wizardStore.selectionSummary" class="mt-6 border-t border-(--insis-border) pt-4">
 			<div class="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">
 				<div class="flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
-					<span class="shrink-0 text-sm text-(--insis-gray-600)">{{ $t('components.wizard.StudyPlanWizard.currentSelection') }}</span>
+					<span class="shrink-0 text-sm text-(--insis-text-2)">{{ $t('components.wizard.StudyPlanWizard.currentSelection') }}</span>
 					<span class="min-w-0 truncate text-sm font-medium">{{ wizardStore.selectionSummary }}</span>
-					<span v-if="completedCoursesStore.completedCourseCount > 0" class="shrink-0 text-xs text-(--insis-gray-500)">
+					<span v-if="completedCoursesStore.completedCourseCount > 0" class="shrink-0 text-xs text-(--insis-text-3)">
 						({{ $t('components.wizard.WizardStepCompletedCourses.completedCount', { count: completedCoursesStore.completedCourseCount }) }})
 					</span>
 				</div>
