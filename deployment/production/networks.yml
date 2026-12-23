@@ -29,3 +29,4 @@ networks:
     kreditozrouti-ops-network:
         name: kreditozrouti-ops-network
         external: true
+        x-toolkit-internal: true
