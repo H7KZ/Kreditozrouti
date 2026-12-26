@@ -16,6 +16,8 @@ The search logic lives in [`packages/core/src/course-search/`](../../packages/co
 
 The batched relation queries avoid a query per course. `exclude_times` retains a course when at least one available slot avoids the excluded time; courses without slots also remain. `campuses` matches slot locations by the prefixes in `CAMPUS_LOCATION_PREFIXES` (the ones `getCampus` uses) on the same joined slot as `include_times`, so both must hold for one slot. `completed_course_idents` applies prerequisite and exclusion rules parsed by `PrerequisiteParser.ts`. A study plan links each course code to its newest row. With plan IDs alone, those linked rows are the result; with plan IDs and a semester or year, the rows of that period are matched by course code.
 
+`PrerequisiteParser` reads the prerequisite text of InSIS as a condition with brackets, `a`, `nebo` and `nelze`. The four `*_idents` lists name every course the condition mentions. `required_course_groups` says which completed courses are certainly needed: one out of each group. A condition that completed courses cannot decide (a faculty, a program, a course that may be taken at the same time) requires nothing, so `completed_course_idents` never hides such a course.
+
 ## Study plan search
 
 `StudyPlanService.ts` delegates to `StudyPlan/` filter, query, facet, and cache modules. It counts and pages plan IDs, loads faculty and course relations in batches, then assembles the response. Facet counts reflect the other active filters.

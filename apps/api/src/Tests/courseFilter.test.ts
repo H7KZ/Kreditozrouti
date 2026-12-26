@@ -87,3 +87,11 @@ describe('getCampus', () => {
 		expect(new Set(prefixes).size).toBe(prefixes.length)
 	})
 })
+
+describe('completed courses filter', () => {
+	it('hides a course for its required groups, not because one of several alternatives is missing', () => {
+		const sql = sqlFor({ completed_course_idents: ['2AJ212'] })
+		expect(sql).toContain('JSON_TABLE(c1.required_course_groups')
+		expect(sql).not.toContain('blocked_by_course_idents')
+	})
+})
