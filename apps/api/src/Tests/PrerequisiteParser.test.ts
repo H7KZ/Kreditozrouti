@@ -7,7 +7,8 @@ describe('parsePrerequisites', () => {
 			blocked_by_course_idents: null,
 			excluded_after_course_idents: null,
 			concurrent_exclusion_idents: null,
-			recommended_before_course_idents: null
+			recommended_before_course_idents: null,
+			required_course_groups: null
 		})
 	})
 
@@ -16,7 +17,8 @@ describe('parsePrerequisites', () => {
 			blocked_by_course_idents: null,
 			excluded_after_course_idents: null,
 			concurrent_exclusion_idents: null,
-			recommended_before_course_idents: null
+			recommended_before_course_idents: null,
+			required_course_groups: null
 		})
 	})
 
@@ -87,6 +89,26 @@ describe('parsePrerequisites', () => {
 		expect(result.recommended_before_course_idents).toEqual(['4EK201', '4EK202'])
 	})
 
+	it('reads codes without a digit', () => {
+		expect(parsePrerequisites('nelze studovat současně s TVSBAD a nelze studovat současně s TVSL53', null).concurrent_exclusion_idents).toEqual([
+			'TVSBAD',
+			'TVSL53'
+		])
+		expect(parsePrerequisites('nelze studovat po absolvování NOW()', null).excluded_after_course_idents).toBeNull()
+	})
+
+	it('gives up on a text with thousands of brackets instead of failing', () => {
+		const text = `${'('.repeat(5000)}studovat po absolvování 1AA101${')'.repeat(5000)}`
+		expect(parsePrerequisites(text, null).required_course_groups).toBeNull()
+	})
+
+	it('does not read a number as a course code', () => {
+		expect(parsePrerequisites('studovat po absolvování 120 kreditů', '2026 je první rok')).toMatchObject({
+			blocked_by_course_idents: null,
+			recommended_before_course_idents: null
+		})
+	})
+
 	it('returns null recommended_before when programmes has no course codes', () => {
 		const result = parsePrerequisites(null, 'Vhodné pro všechny studijní programy')
 		expect(result.recommended_before_course_idents).toBeNull()
@@ -96,5 +118,81 @@ describe('parsePrerequisites', () => {
 		const result = parsePrerequisites('studovat po absolvování 4EK201', '4EK202 Mikroekonomie')
 		expect(result.blocked_by_course_idents).toEqual(['4EK201'])
 		expect(result.recommended_before_course_idents).toEqual(['4EK202'])
+	})
+
+	it('reads "nelze" before a bracket as a ban on everything inside it', () => {
+		const text =
+			'nelze (studovat po absolvování 1MT404 nebo studovat současně s 1MT404 nebo studovat po absolvování 1MT405 nebo studovat současně s 1MT405)'
+		const result = parsePrerequisites(text, null)
+		expect(result.blocked_by_course_idents).toBeNull()
+		expect(result.excluded_after_course_idents).toEqual(['1MT404', '1MT405'])
+		expect(result.concurrent_exclusion_idents).toEqual(['1MT404', '1MT405'])
+		expect(result.required_course_groups).toBeNull()
+	})
+
+	it('ends the ban with its bracket', () => {
+		const text =
+			'nelze (studovat po absolvování 3BE100 nebo studovat současně s 3BE100) a (studovat po absolvování 55F750 nebo studovat po absolvování 3BE200)'
+		const result = parsePrerequisites(text, null)
+		expect(result.excluded_after_course_idents).toEqual(['3BE100'])
+		expect(result.blocked_by_course_idents).toEqual(['55F750', '3BE200'])
+		expect(result.required_course_groups).toEqual([['55F750', '3BE200']])
+	})
+
+	it.each([
+		['one course', 'studovat po absolvování 4EK201', [['4EK201']]],
+		['both courses', 'studovat po absolvování 4EK201 a studovat po absolvování 4EK202', [['4EK201'], ['4EK202']]],
+		['either course', 'studovat po absolvování 1VF324 nebo studovat po absolvování 1VF224', [['1VF324', '1VF224']]],
+		[
+			'"a" before "nebo"',
+			'studovat po absolvování 4IZ101 a studovat po absolvování 4IZ102 nebo studovat po absolvování 4IZ103',
+			[
+				['4IZ101', '4IZ103'],
+				['4IZ102', '4IZ103']
+			]
+		],
+		[
+			'nested brackets',
+			'((studovat po absolvování 1AA101 nebo studovat po absolvování 1AA102) a studovat po absolvování 1AA103) nebo studovat po absolvování 1AA104',
+			[
+				['1AA101', '1AA102', '1AA104'],
+				['1AA103', '1AA104']
+			]
+		],
+		[
+			'a required course next to a ban',
+			'(studovat po absolvování 2AJ212 nebo studovat po absolvování 2AJ222) a nelze studovat po absolvování 2AJ330',
+			[['2AJ212', '2AJ222']]
+		],
+		['another faculty in front of the code', 'studovat po absolvování FIS:4ST201', [['4ST201']]]
+	])('says which courses are enough: %s', (_name, text, groups) => {
+		expect(parsePrerequisites(text, null).required_course_groups).toEqual(groups)
+	})
+
+	it.each([
+		['the course may be taken at the same time', 'studovat po absolvování 1FU212 nebo studovat současně s 1FU212'],
+		['a faculty is enough', 'studovat na fakultě OZS nebo studovat po absolvování 3BE225'],
+		['other faculties are free', 'studovat po absolvování 2NJ213 nebo nelze studovat na fakultě FMV'],
+		['a program is enough', 'studentem studijního programu B-IB International Business nebo studovat po absolvování 2SE221'],
+		['the code cannot be read', 'studovat po absolvování ??? nebo studovat po absolvování 2SE221']
+	])('requires no course when %s', (_name, text) => {
+		expect(parsePrerequisites(text, null).required_course_groups).toBeNull()
+	})
+
+	it('keeps a requirement that stands next to one it cannot check', () => {
+		const text = '(studovat po absolvování 3MA101 nebo studovat současně s 3MA101) a studovat po absolvování 3MA102'
+		expect(parsePrerequisites(text, null).required_course_groups).toEqual([['3MA102']])
+	})
+
+	it('survives brackets in course names and brackets that do not match', () => {
+		expect(parsePrerequisites('nelze (studovat po absolvování 1AA101 Finance (v angličtině) nebo studovat po absolvování 1AA102)', null)).toMatchObject({
+			blocked_by_course_idents: null,
+			excluded_after_course_idents: ['1AA101', '1AA102']
+		})
+		expect(parsePrerequisites('nelze (studovat po absolvování 1AA101', null).excluded_after_course_idents).toEqual(['1AA101'])
+		expect(parsePrerequisites('studovat po absolvování 1AA101)) a studovat po absolvování 1AA102', null).required_course_groups).toEqual([
+			['1AA101'],
+			['1AA102']
+		])
 	})
 })

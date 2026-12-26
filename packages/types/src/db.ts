@@ -59,6 +59,8 @@ export class CourseTable {
 	excluded_after_course_idents!: ColumnType<string[] | null, string | null, string | null>
 	concurrent_exclusion_idents!: ColumnType<string[] | null, string | null, string | null>
 	recommended_before_course_idents!: ColumnType<string[] | null, string | null, string | null>
+	/** One completed course out of each group is required. Null when no completed course is certain to be required. */
+	required_course_groups!: ColumnType<string[][] | null, string | null, string | null>
 	aims_of_the_course!: string | null
 	learning_outcomes!: string | null
 	course_contents!: string | null
