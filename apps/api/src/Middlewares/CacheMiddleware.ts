@@ -1,7 +1,7 @@
 import { createHash } from 'crypto'
 import { NextFunction, Request, Response } from 'express'
-import { redis } from '@api/clients'
 import config from '@api/Config/Config'
+import { readAnswer, storeAnswer } from '@api/Services/answerCache'
 
 function buildCacheKey(req: Request, prefix: string): string {
 	// replacer sorts keys at every nesting level so nested filter props (day, time_from, etc.) are included
@@ -23,23 +23,18 @@ export function withCache(ttl: number, prefix = 'cache') {
 
 		const key = buildCacheKey(req, prefix)
 
-		try {
-			const cached = await redis.get(key)
-			if (cached) {
-				res.json(JSON.parse(cached))
-				return
-			}
-		} catch {
-			// cache miss or redis error - proceed without cache
+		const cached = await readAnswer(key)
+		if (cached !== null) {
+			res.type('json').send(cached)
+			return
 		}
 
-		// Intercept res.json to save to cache
 		const originalJson = res.json.bind(res)
 		res.json = (body: unknown) => {
-			if (res.statusCode >= 200 && res.statusCode < 300) {
-				redis.set(key, JSON.stringify(body), 'EX', ttl).catch((_err: unknown) => void _err)
-			}
-			return originalJson(body)
+			if (res.statusCode < 200 || res.statusCode >= 300) return originalJson(body)
+			const json = JSON.stringify(body)
+			void storeAnswer(key, json, ttl)
+			return res.type('json').send(json)
 		}
 
 		next()

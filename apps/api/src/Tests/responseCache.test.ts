@@ -3,12 +3,13 @@ import type { AddressInfo } from 'node:net'
 import express, { Router } from 'express'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const stored = new Map<string, string>()
+const stored = new Map<string, Buffer>()
 
 vi.mock('@api/clients', () => ({
 	redis: {
-		get: (key: string) => Promise.resolve(stored.get(key) ?? null),
-		set: (key: string, value: string) => Promise.resolve(stored.set(key, value))
+		getBuffer: (key: string) => Promise.resolve(stored.get(key) ?? null),
+		set: (key: string, value: Buffer) => Promise.resolve(stored.set(key, value)),
+		info: () => Promise.resolve('used_memory:1\r\nmaxmemory:0\r\n')
 	}
 }))
 vi.mock('@api/Config/Config', () => ({ default: { cacheDisabled: false } }))
@@ -19,9 +20,13 @@ const { StudyPlanCacheService } = await import('../Services/StudyPlan/StudyPlanC
 
 /** Two routers with the same inner path, mounted as the course and study plan searches are. */
 const app = express()
+let computed = 0
 for (const name of ['courses', 'study_plans']) {
 	const router = Router()
-	router.post('/', express.json(), withCache(300), (_req, res) => res.json({ from: name }))
+	router.post('/', express.json(), withCache(300), (_req, res) => {
+		computed++
+		res.json({ from: name })
+	})
 	app.use(`/${name}`, router)
 }
 const server = app.listen(0)
@@ -32,7 +37,13 @@ beforeAll(async () => {
 	base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
 })
 afterAll(() => server.close())
-beforeEach(() => stored.clear())
+beforeEach(() => {
+	stored.clear()
+	computed = 0
+})
+
+/** Answers are stored after they were sent. */
+const entries = (count: number) => vi.waitFor(() => expect(stored.size).toBe(count))
 
 async function search(route: string, body: object): Promise<unknown> {
 	const response = await fetch(`${base}/${route}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
@@ -45,13 +56,15 @@ describe('response cache', () => {
 
 		expect(await search('study_plans', body)).toEqual({ from: 'study_plans' })
 		expect(await search('courses', body)).toEqual({ from: 'courses' })
+		await entries(2)
 	})
 
 	it('answers the same search from one entry, whatever the order of its keys', async () => {
 		await search('courses', { limit: 20, exclude_times: [{ day: 'monday', time_from: 480 }] })
-		await search('courses', { exclude_times: [{ time_from: 480, day: 'monday' }], limit: 20 })
+		await entries(1)
 
-		expect(stored.size).toBe(1)
+		expect(await search('courses', { exclude_times: [{ time_from: 480, day: 'monday' }], limit: 20 })).toEqual({ from: 'courses' })
+		expect(computed).toBe(1)
 	})
 })
 
