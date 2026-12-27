@@ -181,6 +181,8 @@ export interface CourseDTO {
 	excluded_after_course_idents: string[] | null
 	concurrent_exclusion_idents: string[] | null
 	recommended_before_course_idents: string[] | null
+	/** One completed course out of each group is required. Null when no completed course is certain to be required. */
+	required_course_groups: string[][] | null
 }
 
 /** Course with its faculty, units, assessments and study plan links, as returned in search results. */

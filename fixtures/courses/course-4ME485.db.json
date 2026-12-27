@@ -42,6 +42,7 @@
         "excluded_after_course_idents": "[\"4ME486\"]",
         "concurrent_exclusion_idents": null,
         "recommended_before_course_idents": null,
+        "required_course_groups": "[[\"4ME483\"]]",
         "content_hash_cs": null,
         "content_hash_en": null
     },
