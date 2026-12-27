@@ -54,7 +54,7 @@ export const CoursesController = {
 **Pipe-delimited fields:** `languages` and `lecturers` on `insis_courses` are pipe-delimited strings, parsed in the
 service layer.
 
-**Cache invalidation:** `CacheMiddleware` uses SHA-256 of `METHOD:path:sorted-body-JSON`, prefix `cache:`, TTL 300 s. A changed course drops all of them through `flushResponseCaches()`, at most every 10 s. Answers that do not depend on courses take their own prefix (`studolog:`).
+**Cache invalidation:** `CacheMiddleware` uses SHA-256 of `METHOD:full-route-path:sorted-body-JSON`, prefix `cache:`, TTL 300 s. A changed course drops all of them through `flushResponseCaches()`, at most every 10 s. Answers that do not depend on courses take their own prefix (`studolog:`).
 
 **Schedulers** are registered in `src/bullmq.ts` only in production. Anything that depends on the date or the database is computed when the job runs, never in the scheduler payload, which is frozen until the next deploy. Full scrapes run only near a registration ([window](../../docs/api/JOBS.md#registration-window)). In development, use `POST /commands/insis/*` with a Bearer token.
 

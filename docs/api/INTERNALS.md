@@ -8,7 +8,7 @@
 
 `apps/api/src/app.ts` installs CORS, Helmet, Redis-backed sessions, compression, logging, response timing, and metrics before mounting routes. JSON body parsing is route-specific. Controllers validate with co-located Zod schemas; `ErrorHandler` formats `ApiError` responses.
 
-`withCache(300)` wraps the course and plan search routes. Its Redis key hashes method, path, and a recursively sorted JSON body. Redis cache failures leave the route usable.
+`withCache(300)` wraps the course and plan search routes. Its Redis key hashes method, full route path, and a recursively sorted JSON body. Redis cache failures leave the route usable.
 
 The public course-refresh limiter permits 3 requests per IP and 1 per course per 10 minutes. Optimization permits 50 per IP per 10 minutes. Share and iCal creation each permit 10 per IP per minute. Bug reports permit 5 per IP per 10 minutes and 100 per day in total. These per-IP limits are defined once in `Middlewares/RateLimitMiddleware.ts` (`ipRateLimit`) and fail closed: a Redis error answers 429. Operator routes check `API_COMMAND_TOKEN`.
 

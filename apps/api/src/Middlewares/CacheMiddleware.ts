@@ -8,7 +8,8 @@ function buildCacheKey(req: Request, prefix: string): string {
 	const replacer = (_key: string, value: unknown) =>
 		value && typeof value === 'object' && !Array.isArray(value) ? Object.fromEntries(Object.entries(value as Record<string, unknown>).sort()) : value
 	const body = JSON.stringify(req.body ?? {}, replacer)
-	const hash = createHash('sha256').update(`${req.method}:${req.path}:${body}`).digest('hex')
+	// The full path: `req.path` alone is relative to the router.
+	const hash = createHash('sha256').update(`${req.method}:${req.baseUrl}${req.path}:${body}`).digest('hex')
 	return `${prefix}:${hash}`
 }
 
