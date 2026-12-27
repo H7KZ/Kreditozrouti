@@ -152,7 +152,7 @@ export const CatalogueV1Service = {
 
 		const [totalRow, rows] = await Promise.all([
 			base.select(eb => eb.fn.count<number>('l.id').distinct().as('total')).executeTakeFirst(),
-			base.select(['l.id', 'l.name']).distinct().orderBy('l.name', 'asc').limit(query.limit).offset(query.offset).execute()
+			base.select(['l.id', 'l.name']).distinct().orderBy('l.name', 'asc').orderBy('l.id', 'asc').limit(query.limit).offset(query.offset).execute()
 		])
 
 		return { data: rows.map(r => ({ id: r.id, name: r.name })), meta: { total: Number(totalRow?.total ?? 0), limit: query.limit, offset: query.offset } }

@@ -1,6 +1,6 @@
 import { createHash, createHmac, timingSafeEqual } from 'crypto'
 
-const ACCESS_TOKEN_TTL_S = 3600
+export const ACCESS_TOKEN_TTL_S = 3600
 
 function base64url(input: string): string {
 	return Buffer.from(input).toString('base64url')
@@ -8,16 +8,17 @@ function base64url(input: string): string {
 
 const HEADER = base64url(JSON.stringify({ alg: 'HS256', typ: 'JWT' }))
 
+// The subject is the sign-in, not the client: limits count per person, and one client can serve many.
 // audience binds the token to the MCP resource (RFC 8707) so a token minted for this server
 // cannot be replayed against a different resource that trusts the same signing key.
-export function signAccessToken(clientId: string, issuer: string, audience: string, secret: string): string {
+export function signAccessToken(signInId: string, issuer: string, audience: string, secret: string): string {
 	const now = Math.floor(Date.now() / 1000)
 
 	const payload = base64url(
 		JSON.stringify({
 			iss: issuer,
 			aud: audience,
-			sub: clientId,
+			sub: signInId,
 			iat: now,
 			exp: now + ACCESS_TOKEN_TTL_S
 		})
@@ -59,7 +60,7 @@ export function verifyAccessToken(
 }
 
 export function verifyPkce(codeVerifier: string, codeChallenge: string): boolean {
-	// RFC 7636 §4.1 - code_verifier must be 43-128 chars from the unreserved set.
+	// RFC 7636 section 4.1 - code_verifier must be 43-128 chars from the unreserved set.
 	if (!/^[\w\-.~]{43,128}$/.test(codeVerifier)) return false
 
 	const computed = createHash('sha256').update(codeVerifier).digest('base64url')

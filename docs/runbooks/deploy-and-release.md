@@ -1,21 +1,25 @@
 # Deploy and release
 
 Use this to ship code to the VPS, to stage a release without activating it, or to understand what each workflow does.
-Everything runs from the GitHub **Actions** tab (runs on GitHub-hosted runners, connects by SSH). A first deployment on a
+Everything runs from the GitHub **Actions** tab ([where the jobs run](#runners)) and connects by SSH. A first deployment on a
 clean server starts at [Fresh server](fresh-server.md). Undoing a release: [Rollback and recovery](rollback-and-recovery.md).
 
 ## Workflows
 
-| Workflow             | File                                       | Trigger                                      | Does                                                                                                    |
-| -------------------- | ------------------------------------------ | -------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| Verify Code          | `verify.yml`                               | pull request, manual, call                   | Lint, boundaries, tests, type-check, builds, migration lint, observability bundle, plus toolkit pin     |
-| Deploy               | `deploy.yml`                               | manual                                       | Resolve source and images, verify, build, Host Sync, deploy a complete production release               |
-| Host Sync            | `host-sync.yml`                            | push to `main` (toolkit files), manual, call | Install the pinned toolkit, units and `/etc/toolkit/kreditozrouti.env` on the VPS ([below](#host-sync)) |
-| Deploy Observability | `deploy-observability.yml`                 | push to `main` (bundle files), manual        | Validate and install `deployment/observability` into the shared stack (Infrastructure)                  |
-| Rollback             | `rollback.yml`                             | manual                                       | Restore, activate or reconcile a saved snapshot of any environment                                      |
-| Backup Verify        | `backup-verify.yml`                        | daily and weekly, manual                     | Off-VPS proof that backups are fresh and restore                                                        |
-| Cleanup Registry     | `registry-cleanup.yml`                     | weekly, manual (dry run)                     | Prune old GHCR image versions; digests retained on the VPS are protected                                |
-| (reusable)           | `_build.yml`, `_deploy.yml`, `_verify.yml` | `workflow_call`                              | One image build; one complete environment deploy; the verification steps                                |
+| Workflow             | File                                       | Trigger                                            | Does                                                                                                                                                       |
+| -------------------- | ------------------------------------------ | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Verify Code          | `verify.yml`                               | pull request, manual, call                         | Lint, boundaries, tests, type-check, builds, migration lint, workflow policy, observability bundle, toolkit pin; on pull requests also a dependency review |
+| Deploy               | `deploy.yml`                               | manual                                             | Resolve source and images, verify, build, Host Sync, deploy a complete production release                                                                  |
+| Host Sync            | `host-sync.yml`                            | push to `main` (toolkit files), manual, call       | Install the pinned toolkit, units and `/etc/toolkit/kreditozrouti.env` on the VPS ([below](#host-sync))                                                    |
+| Deploy Observability | `deploy-observability.yml`                 | push to `main` (bundle files), manual              | Validate and install `deployment/observability` into the shared stack (Infrastructure)                                                                     |
+| Rollback             | `rollback.yml`                             | manual                                             | Restore, activate or reconcile a saved snapshot of any environment                                                                                         |
+| Backup Verify        | `backup-verify.yml`                        | daily and weekly, manual                           | Off-VPS proof that backups are fresh and restore                                                                                                           |
+| Cleanup Registry     | `registry-cleanup.yml`                     | weekly, manual (dry run)                           | Prune old GHCR image versions; digests retained on the VPS are protected                                                                                   |
+| Test Database        | `test-database.yml`                        | pull request (what it covers), manual              | `pnpm test:db`: tests on a real MySQL and Redis; does not gate a deploy                                                                                    |
+| Test Browser         | `test-browser.yml`                         | pull request (what the site is built from), manual | The journeys of a student in a browser (`e2e/`); does not gate a deploy                                                                                    |
+| Test Images          | `test-images.yml`                          | pull request (what goes into an image), manual     | Builds the four images without pushing them; does not gate a deploy                                                                                        |
+| CodeQL               | `codeql.yml`                               | pull request, push to `main`, weekly, manual       | Security analysis of the TypeScript code and the workflows; results in the Security tab                                                                    |
+| (reusable)           | `_build.yml`, `_deploy.yml`, `_verify.yml` | `workflow_call`                                    | One image build; one complete environment deploy; the verification steps                                                                                   |
 
 Each deploying workflow runs `bash deployment/toolkit verify` before it opens an SSH connection, and deploys of one
 environment queue behind each other (`deploy-<environment>` concurrency group, never cancelled). Deploy, Host Sync and
@@ -24,6 +28,21 @@ Rollback post to `ALERT_DISCORD_WEBHOOK_URL` when they fail.
 Environments (GitHub Environments and toolkit release targets): `production` only. There is no
 deployed development environment; test changes locally ([Local development](../engineering/SETUP.md)).
 Compose project: `kreditozrouti`. Ingress and observability are the Infrastructure repository's: [Monitoring](../architecture/MONITORING.md).
+
+### Runners
+
+`_runner.yml` picks the runner for most workflows: our self-hosted one (labels `self-hosted, Linux, X64, hetzner`; a separate
+server, not the VPS; [setup](https://github.com/H7KZ/Infrastructure/tree/main/runners)) when it is online and idle, else a
+GitHub-hosted one.
+
+- **Pull requests always run GitHub-hosted** ([ADR 0010](../adr/0010-pull-requests-run-on-github-hosted-runners.md)), also ours and Dependabot's: unmerged code must not reach a machine that later
+  handles deployments. Only `push`, `workflow_dispatch` and `schedule` may use the self-hosted runner.
+- Backup Verify, Rollback and CodeQL always run GitHub-hosted.
+- `.github/workflow-policy.py` checks this in CI by running the picker for every kind of event, together with pinned actions,
+  time limits, permissions and checkouts that keep no token.
+
+Runs of outside contributors start after an approval on GitHub: read their changes under `.github/` first. Dispatching **Deploy** with a `ref` of
+somebody else's pull request runs their code with our secrets; merge first.
 
 ## Deploy the app
 
@@ -73,7 +92,7 @@ needs it.
 
 ## Deploy observability
 
-**Deploy Observability** ships this repository's bundle (`deployment/observability`: Prometheus and Loki rules, promtool tests,
+**Deploy Observability** ships this repository's bundle (`deployment/observability`: scrape jobs, Prometheus and Loki rules, promtool tests,
 Grafana dashboards) into the shared stack. It runs on every push to `main` that changes the bundle, and by hand
 (`gh workflow run deploy-observability.yml -f ref=<ref>`). It validates the bundle (`validate.sh`, needs Docker), copies one
 tarball to `~/kreditozrouti/incoming/observability/<run>/` and runs
@@ -104,9 +123,20 @@ Facts specific to this repository:
   trailing backslash in any secret fails the deploy without printing it.
 - Health: production needs three consecutive `2xx` from `/`, `/api/health` and `/mcp/health`, probed
   through the host's own Traefik (`127.0.0.1:443` with the real hostname), so a release qualifies before DNS points at the
-  host. The api container's healthcheck is `/ready` (MySQL and Redis). When the gate fails the toolkit re-applies `current`
+  host. The api starts listening only after it has reached MySQL and Redis,
+  so a release that cannot reach them never becomes healthy; its healthcheck (`/serving`) asks only the process afterwards. When the gate fails the toolkit re-applies `current`
   and the run fails with `rolled back automatically`. Ingress is Infrastructure's.
-- `web` runs two replicas, replaced start-first; the other services are single.
+- `api`, `web` and `scraper` run two replicas, replaced start-first when their image changes; `mcp`, MySQL and Redis are single. A stopping
+  api or web replica leaves the router first and loses no request ([ADR 0011](../adr/0011-readiness-without-the-stores.md));
+  `/mcp` answers with 502 or 503 for about five seconds.
+  Both versions run for a while, and Traefik drops a service that two containers define differently. A change of the
+  `traefik.http.services` or middleware labels of the api or the web therefore needs a new number in their name
+  (`kreditozrouti-api-v2-...`, `kreditozrouti-web-v2-...`).
+  With an unchanged image and a changed setting both replicas are recreated at once: about ten seconds of errors.
+- A deploy never recreates MySQL or Redis. A changed setting or password of theirs needs the steps in
+  [Secrets and config](secrets-and-config.md#rotating-the-redis-password).
+- The application containers have no capabilities, cannot gain privileges, and (all but `web`) have a read-only file system with
+  a small `/tmp`. An app that must write a file needs a volume or a `tmpfs` in the Compose file.
 - Images of the newest three snapshots plus `current` and `previous` stay on the host; a rollback pulls nothing.
 - Migrations are expand-only: `scripts/migration-lint.mjs` (CI) rejects a new migration that drops, renames or modifies.
   A production deploy over a running release takes a backup first.
@@ -116,12 +146,20 @@ Facts specific to this repository:
 `_build.yml` pushes each service to `ghcr.io/<owner>/<repo>/<service>` tagged with the **release version** (CalVer
 `YYYY.MM.DD-<run number>`, also `APP_VERSION` and the OCI version label), the full SHA, an `<environment>-<fullSHA>` tag and a
 floating `latest`. Deploys reference `name:version@sha256:digest`: `docker ps` shows the version,
-Docker resolves the digest. The version is also the release ID (a rerun attempt appends `.<attempt>`). Builds run on GitHub-hosted runners (the VPS is too small to build) and use the GitHub token only.
+Docker resolves the digest. The version is also the release ID (a rerun attempt appends `.<attempt>`). Builds never run on the VPS and use the GitHub token only.
+
+Every image carries its build provenance and a list of its packages, and a signed statement which commit and workflow built it:
+
+```bash
+gh attestation verify oci://ghcr.io/h7kz/kreditozrouti/api@sha256:<digest> --repo H7KZ/Kreditozrouti
+```
+
+The deploy itself does not check the signature; it uses the digests that the same run has built or looked up.
 
 After a successful production `deploy`, job `release` tags the source commit `v<version>` and publishes a GitHub Release whose
 notes `deployment/release-notes.py` groups from the Conventional Commits since the previous `v*` tag (only that job has
-`contents: write`). The self-hosted runner has no GitHub CLI, so jobs that call `gh` (this one and Cleanup Registry) run
-`scripts/ensure-gh.sh` first. A staged release activated later through Rollback gets no tag. `/api/health` and `/mcp/health` reports the running version and commit.
+`contents: write`). Jobs that call `gh` (this one and Cleanup Registry) run
+`scripts/ensure-gh.sh` first, for a self-hosted runner without the GitHub CLI. A staged release activated later through Rollback gets no tag. `/api/health` and `/mcp/health` reports the running version and commit.
 
 **Cleanup Registry** keeps the newest `keep_newest` (6) tagged versions, anything younger than `min_age_days` (7), floating
 tags and untagged manifests, every digest in `protected_digests`, and every digest a snapshot retained on the VPS
@@ -140,3 +178,8 @@ ls -l ~/kreditozrouti/versions/production/current                    # points at
 ```
 
 The run summary of **Deploy** names the snapshot.
+
+A release that raises `COURSE_EXTRACTOR_VERSION` corrects a stored course when it is scraped the next time, and the nightly scrape
+runs only near a registration or an enrolment. Outside those weeks the courses keep what the older version read until then. To
+correct a semester at once, start its catalog with the [operator command](../api/ENDPOINTS.md#operator-routes): about 4,400
+requests to InSIS, 18 minutes, at night and not more than once.

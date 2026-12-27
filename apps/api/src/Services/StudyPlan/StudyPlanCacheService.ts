@@ -1,5 +1,5 @@
 import type { StudyPlansFilter, StudyPlansResponseDTO } from '@kreditozrouti/types'
-import { readAnswer, storeAnswer } from '@api/Services/answerCache'
+import { lookUpAnswer } from '@api/Services/answerCache'
 import { facetCacheKey } from '@api/Services/facetCacheKey'
 
 const FACET_CACHE_TTL = 300
@@ -11,13 +11,13 @@ export class StudyPlanCacheService {
 		return facetCacheKey(FACET_CACHE_PREFIX, filters)
 	}
 
-	/** Null when nothing is cached or Redis fails. */
-	public static async readFacetsFromCache(key: string): Promise<StudyPlansResponseDTO['facets'] | null> {
-		const cached = await readAnswer(key)
-		return cached === null ? null : (JSON.parse(cached) as StudyPlansResponseDTO['facets'])
-	}
+	/** The facets for these filters from the cache; computed and stored when they are not there. */
+	public static async facets(filters: StudyPlansFilter, compute: () => Promise<StudyPlansResponseDTO['facets']>): Promise<StudyPlansResponseDTO['facets']> {
+		const cached = await lookUpAnswer(this.buildFacetCacheKey(filters))
+		if (cached.json !== null) return JSON.parse(cached.json) as StudyPlansResponseDTO['facets']
 
-	public static async writeFacetsToCache(key: string, facets: StudyPlansResponseDTO['facets']): Promise<void> {
-		await storeAnswer(key, JSON.stringify(facets), FACET_CACHE_TTL)
+		const facets = await compute()
+		await cached.store(JSON.stringify(facets), FACET_CACHE_TTL)
+		return facets
 	}
 }

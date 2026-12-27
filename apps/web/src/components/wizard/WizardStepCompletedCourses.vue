@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { CourseDTO } from '@kreditozrouti/types'
+import type { CourseNameDTO } from '@kreditozrouti/types'
 import { computed, ref } from 'vue'
 import { useCourseLabels, useDebouncedFn } from '@web/composables'
 import IconArrowLeft from '~icons/lucide/arrow-left'
@@ -23,7 +23,7 @@ const { getCourseTitle, getCategoryLabel, getCategoryBadgeClass, getCompletionLa
 
 interface Props {
 	/** Courses grouped by category (derived from study plan cross-reference) */
-	coursesByCategory: Map<string, CourseDTO[]>
+	coursesByCategory: Map<string, CourseNameDTO[]>
 	availableCategories: string[]
 	completedCourseIdents: string[]
 	categoryFilter: string[]
@@ -86,7 +86,7 @@ function isCategoryFilterActive(category: string): boolean {
 	return props.categoryFilter.includes(category)
 }
 
-function completedInCategory(courses: CourseDTO[]): number {
+function completedInCategory(courses: CourseNameDTO[]): number {
 	return courses.filter(c => isCompleted(c.ident)).length
 }
 

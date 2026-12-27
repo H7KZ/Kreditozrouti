@@ -1,10 +1,10 @@
-import type { CourseUnitType, Day, InSISSemester, InSISStudyPlanCourseCategory, InSISStudyPlanCourseGroup } from './domain.js'
+import type { CourseUnitType, Day, InSISSemester, InSISStudyPlanCourseCategory, InSISStudyPlanCourseGroup, WeekParity } from './domain.js'
 
 /**
  * Public contract of the partner API (`/v1`). These shapes are a promise to consumers: internal table and
  * DTO shapes may change, these may only change additively within a major version.
  *
- * Conventions: snake_case fields, times as `HH:MM`, dates as ISO 8601, lists as real arrays (never pipe-delimited).
+ * Conventions: snake_case fields, times as `HH:MM`, moments as ISO 8601, the date of a class as InSIS writes it (`19.10.2026`), lists as real arrays (never pipe-delimited).
  */
 
 export interface PublicPage<T> {
@@ -24,6 +24,8 @@ export interface PublicLecturerRef {
 export interface PublicSlot {
 	type: CourseUnitType | null
 	frequency: 'weekly' | 'single' | null
+	/** Set when a weekly slot meets only in odd or only in even calendar weeks. */
+	weeks: WeekParity | null
 	day: Day | null
 	/** Set for one-off slots. */
 	date: string | null
@@ -39,6 +41,8 @@ export interface PublicUnit {
 	lecturer?: string | null
 	capacity: number | null
 	note: string | null
+	/** InSIS lists exceptions to the times of this unit, which only people signed in to InSIS see. */
+	has_exceptions: boolean
 	slots: PublicSlot[]
 }
 

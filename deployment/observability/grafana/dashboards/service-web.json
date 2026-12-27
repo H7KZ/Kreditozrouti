@@ -114,7 +114,7 @@
         "orientation": "auto"
       },
       "title": "Origin probe",
-      "description": "GET / through Traefik with the public Host header.",
+      "description": "GET / of the public address, through Cloudflare like a visitor.",
       "targets": [
         {
           "expr": "min(probe_success{project=\"kreditozrouti\", service=\"web\", env=\"$env\"})",
@@ -247,7 +247,7 @@
       "description": "Time since the oldest running web container started (cAdvisor).",
       "targets": [
         {
-          "expr": "time() - max(container_start_time_seconds{project=\"kreditozrouti\", service=\"web\", env=\"$env\"})",
+          "expr": "time() - min(container_start_time_seconds{project=\"kreditozrouti\", service=\"web\", env=\"$env\"})",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -1566,10 +1566,10 @@
         "dedupStrategy": "none"
       },
       "title": "Errors",
-      "description": "ERROR and FATAL lines. Open a line for request_id links; use Explore > Logs Drilldown for patterns.",
+      "description": "Lines of the error log of nginx.",
       "targets": [
         {
-          "expr": "{project=\"kreditozrouti\", service=\"web\", env=\"$env\", source=\"docker\", level=~\"ERROR|FATAL\"}",
+          "expr": "{project=\"kreditozrouti\", service=\"web\", env=\"$env\", source=\"docker\"} |~ `\\[(error|crit|alert|emerg)\\]`",
           "datasource": {
             "type": "loki",
             "uid": "loki-kreditozrouti"

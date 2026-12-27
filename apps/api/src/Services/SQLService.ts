@@ -1,9 +1,10 @@
 import { promises as fs } from 'fs'
 import * as path from 'path'
 import { pathToFileURL } from 'url'
-import { FileMigrationProvider, Migrator } from 'kysely/migration'
+import { FileMigrationProvider } from 'kysely/migration'
 import { mysql } from '@api/clients'
-import { rollbackSafeMigrations } from '@api/Database/rollbackSafeMigrations'
+import { connectForMigrations } from '@api/clients/mysql'
+import { createMigrator } from '@api/Database/rollbackSafeMigrations'
 import { Paths } from '@api/paths'
 
 /**
@@ -15,27 +16,20 @@ export class SQLService {
 	 * Executes pending migrations to bring the database schema up to date.
 	 * Terminating the process with exit code 1 if a critical error occurs.
 	 * Uses file system provider to load migrations from the configured folder.
-	 *
-	 * @throws {Error} If the database client is not initialized.
 	 */
 	static async migrateToLatest() {
-		if (!mysql) throw new Error('Database client is not initialized')
-
-		const migrator = new Migrator({
-			db: mysql,
-			allowUnorderedMigrations: false,
-			provider: await rollbackSafeMigrations(
-				mysql,
-				new FileMigrationProvider({
-					fs,
-					// ESM on Windows rejects bare C:\ paths - join must return a file:// URL
-					path: { join: (...args: string[]) => pathToFileURL(path.join(...args)).href },
-					migrationFolder: Paths.Database.migrations
-				})
-			)
-		})
-
+		const db = connectForMigrations()
+		const migrator = await createMigrator(
+			db,
+			new FileMigrationProvider({
+				fs,
+				// ESM on Windows rejects bare C:\ paths - join must return a file:// URL
+				path: { join: (...args: string[]) => pathToFileURL(path.join(...args)).href },
+				migrationFolder: Paths.Database.migrations
+			})
+		)
 		const { results, error } = await migrator.migrateToLatest()
+		await db.destroy()
 
 		for (const it of results ?? []) {
 			if (it.status === 'Success') {

@@ -23,11 +23,11 @@
         "learning_outcomes": "Po úspěšném absolvování kurzu budou studenti schopni:  \n\\- vysvětlit principy fungování dodavatelsko-odběratelských řetězců,  \n\\- využít základní modely pro řízení zásob a poptávky,  \n\\- popsat hlavní problémy při tvorbě řetězců,  \n\\- implementovat a modelovat základní konfigurace logistických řetězců,  \n\\- vysvětlit smluvní zajištění a faktory ovlivňující obsah smluv v oblasti logistických řetězců,  \n\\- uvést příklady distribučních strategií,  \n\\- pochopit význam informací pro efektivní řízení,  \n\\- identifikovat, vyhodnotit a řídit rizika,  \n\\- vymezit úlohu informačních technologií v oblasti supply chin managementu,  \n  \n\\-",
         "course_contents": "1\\. Úvod do problematiky supply chain managementu.  \n2\\. Řízení zásob a rizik.  \n3\\. Plánování a koncipování logistických řetězců.  \n4\\. Supply chian managenet.  \n5\\. Význam informací v oblasti supply chain managementu.  \n6\\. Stretegické řízení dodavatelsko-odběratelských řetězců.  \n7\\. Distribuční strategie.  \n8\\. Možnosti využití strategie outsourcingu.  \n9\\. Strategické aliance.  \n10\\. Řízení rizik a operace v rámci řetězců.",
         "special_requirements": "žádné",
-        "guarantors": null,
+        "guarantors": "Ing. Jaroslav Halík, MBA, Ph.D.",
         "last_modified_date": "5. 1. 2026",
         "last_modified_by": "Ing. Dominik Proch, Ph.D.",
         "study_load": "[{\"activity\":\"Účast na cvičeních/seminářích/tutoriálech\",\"hours\":\"26 h\"},{\"activity\":\"Příprava na přednášky a cvičení samostudiem\",\"hours\":\"13 h\"},{\"activity\":\"Příprava prezentace nebo obhajoby\",\"hours\":\"13 h\"},{\"activity\":\"Příprava na závěrečný test\",\"hours\":\"26 h\"}]",
-        "literature_required": "**Základní:**\n\nKAMINSKY, Philip; SIMCHI-LEVI, Edith; SIMCHI-LEVI, David. _Designing and managing the suply chain : concepts, strategies and case studies._ Boston: McGraw-Hill International, 2008. ISBN 978-0-07-110750-1.[](https://library.vse.cz/sysno?000159391)",
+        "literature_required": "KAMINSKY, Philip; SIMCHI-LEVI, Edith; SIMCHI-LEVI, David. _Designing and managing the suply chain : concepts, strategies and case studies._ Boston: McGraw-Hill International, 2008. ISBN 978-0-07-110750-1.[](https://library.vse.cz/sysno?000159391)",
         "literature_recommended": null,
         "aims_of_the_course_en": null,
         "learning_outcomes_en": null,
@@ -73,6 +73,7 @@
             "lecturer": "Ing. Jaroslav Halík, MBA, Ph.D.",
             "capacity": 25,
             "note": null,
+            "has_exceptions": false,
             "slots": [
                 {
                     "type": "Přednáška",

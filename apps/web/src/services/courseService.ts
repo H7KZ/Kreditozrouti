@@ -1,8 +1,9 @@
 import type { CoursesFilter, CoursesResponseDTO, StudologStatsDTO, StudologStatsResponseDTO } from '@kreditozrouti/types'
 import api, { quietApi } from '@web/api'
 
-export async function fetchCourses(filters: Partial<CoursesFilter>): Promise<CoursesResponseDTO> {
-	const response = await api.post<CoursesResponseDTO>('/courses', filters)
+/** `signal` takes the question back once another one has replaced it. */
+export async function fetchCourses(filters: Partial<CoursesFilter>, signal?: AbortSignal): Promise<CoursesResponseDTO> {
+	const response = await api.post<CoursesResponseDTO>('/courses', filters, { signal })
 	return response.data
 }
 

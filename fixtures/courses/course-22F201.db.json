@@ -58,6 +58,7 @@
             "lecturer": "-",
             "capacity": 0,
             "note": null,
+            "has_exceptions": false,
             "slots": [
                 {
                     "type": "Cvičení",

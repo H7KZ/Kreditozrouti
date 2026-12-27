@@ -11,6 +11,7 @@ import StudologRating from '@web/components/courses/StudologRating.vue'
 import { useCourseLabels, useScheduleSummary } from '@web/composables'
 
 import { useCoursesStore, useFiltersStore, useTimetableStore } from '@web/stores'
+import { getCoursePeriod } from '@web/utils/course'
 import IconChevronDown from '~icons/lucide/chevron-down'
 import IconChevronsUpDown from '~icons/lucide/chevrons-up-down'
 import IconChevronUp from '~icons/lucide/chevron-up'
@@ -88,7 +89,7 @@ function getFacts(course: CourseWithRelationsDTO): string {
 
 function getMobileBorderClass(course: CourseWithRelationsDTO): string {
 	const status = timetableStore.getCourseStatus(course.id)?.status
-	const hasConflict = status === 'conflict' || (!status && (course.units?.some(u => timetableStore.unitHasConflicts(u)) ?? false))
+	const hasConflict = status === 'conflict' || (!status && (course.units?.some(u => timetableStore.unitHasConflicts(u, getCoursePeriod(course))) ?? false))
 	return hasConflict ? 'border-(--insis-danger-border)' : status !== undefined ? 'border-(--insis-blue-lighter)' : 'border-(--insis-border)'
 }
 </script>

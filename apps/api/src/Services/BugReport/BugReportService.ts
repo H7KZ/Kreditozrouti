@@ -1,15 +1,12 @@
 import type { BugReportRequest, BugReportResponse } from '@kreditozrouti/types'
-import { RateLimiterRedis } from 'rate-limiter-flexible'
-import { redis } from '@api/clients'
 import Config from '@api/Config/Config'
 import { logger } from '@api/logger'
+import { createLimiter } from '@api/Middlewares/RateLimitMiddleware'
 import { buildBugReportPayload } from '@api/Services/BugReport/BugReportPayload'
 
 const DISCORD_TIMEOUT_MS = 5000
 
-/** Bounds what a flood from many addresses can post to the channel. */
-const DAILY_BUDGET = 100
-const dailyBudget = new RateLimiterRedis({ storeClient: redis, keyPrefix: 'bug-report:day', points: DAILY_BUDGET, duration: 24 * 60 * 60 })
+const dailyBudget = createLimiter('bugReportsPerDay')
 
 const BugReportService = {
 	/** Posts a report to Discord. Never throws: the visitor gets an answer whatever Discord or Redis does. */

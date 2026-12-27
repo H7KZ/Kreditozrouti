@@ -1,5 +1,9 @@
 import { randomBytes } from 'crypto'
+import { parseProxyHops } from '@kreditozrouti/core/utils'
 import { parseAllowedRedirectHosts } from '@mcp/OAuth/RedirectUri'
+
+/** The public website, which has the guide for people who open the MCP address in a browser. */
+export const SITE_URL = 'https://kreditozrouti.cz'
 
 interface Config {
 	mysqlUri: string
@@ -9,6 +13,8 @@ interface Config {
 	baseUrl: string
 	jwtSecret: string
 	allowedRedirectHosts: string[]
+	/** How many entries at the end of `X-Forwarded-For` our own proxies wrote; limits count the visitor before them. */
+	trustedProxyHops: number
 	/** The running build (`APP_VERSION`, `GIT_SHA`), stamped into the image at build time. */
 	build: { version: string; commit: string }
 }
@@ -39,6 +45,7 @@ const config: Config = {
 	baseUrl: process.env.MCP_BASE_URL ?? 'http://localhost:3000',
 	jwtSecret: resolveJwtSecret(),
 	allowedRedirectHosts: parseAllowedRedirectHosts(process.env.MCP_ALLOWED_REDIRECT_HOSTS),
+	trustedProxyHops: parseProxyHops('MCP_TRUSTED_PROXY_HOPS', process.env.MCP_TRUSTED_PROXY_HOPS, nodeEnv === 'development' ? 0 : 1),
 	build: { version: process.env.APP_VERSION ?? 'unknown', commit: process.env.GIT_SHA ?? 'unknown' }
 }
 

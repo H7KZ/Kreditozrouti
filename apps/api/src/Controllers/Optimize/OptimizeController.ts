@@ -1,6 +1,6 @@
-import type { OptimizeRequest } from '@kreditozrouti/types'
+import type { OptimizeRequest, OptimizeResponseDTO } from '@kreditozrouti/types'
 import { MAX_EXPLORE_POOL_SIZE, MAX_POOL_SIZE } from '@kreditozrouti/core/domain'
-import OptimizerService from '@kreditozrouti/core/services/OptimizerService'
+import OptimizerService, { UnknownUnitsError } from '@kreditozrouti/core/services/OptimizerService'
 import { Request, Response } from 'express'
 import * as z from 'zod'
 import { mysql } from '@api/clients'
@@ -9,8 +9,6 @@ import { Errors } from '@api/Errors'
 import { DaySchema, TimeSelectionSchema } from '@api/Validations'
 
 const SolverConstraintsSchema = z.object({
-	required_course_ids: z.array(z.coerce.number()).optional(),
-	excluded_course_ids: z.array(z.coerce.number()).optional(),
 	credit_min: z.coerce.number().min(0).optional(),
 	credit_max: z.coerce.number().min(0).optional(),
 	blackout_windows: z.array(TimeSelectionSchema.refine(data => data.day != null, { message: 'blackout_windows require a day' })).optional(),
@@ -30,6 +28,16 @@ const OptimizeRequestSchema = z.object({
 	explore_course_ids: z.array(z.coerce.number()).max(MAX_EXPLORE_POOL_SIZE).optional()
 }) satisfies z.ZodType<OptimizeRequest>
 
+/** A page that was open before the last release still reads the title of a course from these. */
+const withFormerNames = (response: OptimizeResponseDTO) => ({
+	...response,
+	removal_candidates: response.removal_candidates.map(candidate => ({
+		...candidate,
+		dropped_course_id: candidate.dropped_course.course_id,
+		dropped_course_title: candidate.dropped_course.course_title
+	}))
+})
+
 /**
  * Runs the timetable solver against a candidate course pool and returns
  * ranked, diversity-filtered timetable candidates.
@@ -45,9 +53,10 @@ export default async function OptimizeController(req: Request, res: Response) {
 
 	if (!result.success) throw Errors.validation(result.error.issues)
 
-	// The solver lives in core (shared with MCP) and throws plain errors; keep the API's 500 shape.
 	const response = await OptimizerService.optimize(mysql, result.data).catch((error: unknown) => {
-		throw Errors.internal(error instanceof Error ? error.message : 'Failed to optimize timetable')
+		if (error instanceof UnknownUnitsError)
+			throw Errors.validation([{ code: 'custom', path: ['locked_unit_ids'], message: error.message, input: result.data.locked_unit_ids }])
+		throw error
 	})
 
 	LoggerAPIContext.add({
@@ -56,5 +65,5 @@ export default async function OptimizeController(req: Request, res: Response) {
 		mode: result.data.mode
 	})
 
-	return res.status(200).send(response)
+	return res.status(200).send(withFormerNames(response))
 }

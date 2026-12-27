@@ -1,0 +1,41 @@
+# Throwaway MySQL and Redis with the images and settings of production, for `pnpm test:db` and the restore rehearsal.
+# The scripts start it under a project name of their own and remove it, volumes included; Docker picks free ports.
+# Image, command and limits come from the production file, so a test never passes on a server production does not have.
+
+services:
+    mysql:
+        extends:
+            file: deployment/production/docker-compose.production.yml
+            service: mysql
+        restart: !override 'no'
+        ports: ['127.0.0.1::3306']
+        volumes: !override
+            - mysql:/var/lib/mysql
+        networks: !override [default]
+        healthcheck:
+            interval: 3s
+
+    redis:
+        extends:
+            file: deployment/production/docker-compose.production.yml
+            service: redis
+        restart: !override 'no'
+        ports: ['127.0.0.1::6379']
+        volumes: !override
+            - redis:/data
+        networks: !override [default]
+        healthcheck:
+            interval: 3s
+
+    # Stands for the api container in the restore rehearsal: a restore has to stop it and start it again.
+    api:
+        profiles: [rehearsal]
+        extends: redis
+        command: !override [sleep, '3600']
+        ports: !reset []
+        volumes: !reset []
+        healthcheck: !reset null
+
+volumes:
+    mysql:
+    redis:

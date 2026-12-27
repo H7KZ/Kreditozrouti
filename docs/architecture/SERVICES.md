@@ -7,6 +7,6 @@
 | [Scraper](../../apps/scraper/AGENTS.md) | InSIS HTTP requests and HTML extraction, BullMQ request jobs                              | Schedulers or database writes |
 | [MCP](../../apps/mcp/AGENTS.md)         | Tools, resources, prompts, MySQL-backed public data access                                | API HTTP calls or scrape jobs |
 
-MySQL stores course and study-plan data. Redis backs BullMQ queues, sessions, and cache. Production Redis uses a persistent volume with AOF; local Redis uses the [local Compose configuration](../../docker-compose.local.yml).
+MySQL stores course and study-plan data. Redis backs BullMQ queues, shares, calendars, limits, and cache. Production Redis uses a persistent volume with AOF; local Redis uses the [local Compose configuration](../../docker-compose.local.yml).
 
 The deployed web image is served by Nginx. Infrastructure's Traefik handles public routing and TLS. See [container topology](CONTAINERS.md) and [runbooks](../runbooks/deploy-and-release.md).

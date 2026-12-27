@@ -3,7 +3,7 @@ import type { Ref } from 'vue'
 import { computed } from 'vue'
 import { useTimetableStore } from '@web/stores'
 import { CourseUnitType, CourseUnitWithSlots, SelectedCourseUnit, UnitGroup, UnitGroupMap } from '@web/types'
-import { getSlotType } from '@web/utils/course'
+import { getCoursePeriod, getSlotType } from '@web/utils/course'
 
 /**
  * Options for the course unit selection composable.
@@ -244,12 +244,17 @@ export function useCourseUnitSelection(options: UseCourseUnitSelectionOptions) {
 		return conflicts.filter(c => !replaced.has(c.unitId))
 	}
 
+	function period() {
+		const course = getCourse()
+		return course ? getCoursePeriod(course) : undefined
+	}
+
 	function getSlotConflicts(slot: CourseUnitSlotDTO): SelectedCourseUnit[] {
-		return withoutReplaced(slot, timetableStore.getSlotConflicts(slot))
+		return withoutReplaced(slot, timetableStore.getSlotConflicts(slot, period()))
 	}
 
 	function getSlotCampusConflicts(slot: CourseUnitSlotDTO): SelectedCourseUnit[] {
-		return withoutReplaced(slot, timetableStore.getSlotCampusConflicts(slot))
+		return withoutReplaced(slot, timetableStore.getSlotCampusConflicts(slot, period()))
 	}
 
 	function unitHasConflicts(unit: CourseUnitDTO): boolean {

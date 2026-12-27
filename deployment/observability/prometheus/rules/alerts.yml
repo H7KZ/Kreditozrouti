@@ -12,6 +12,7 @@ groups:
                 summary: Kreditozrouti api is down
                 description: No production api container has been scrapeable for 5 minutes (stopped, crash-looping, or its /metrics endpoint is failing).
                 dashboard: https://grafana.jankominek.com/d/kreditozrouti-overview
+                runbook_url: https://github.com/H7KZ/Kreditozrouti/blob/main/docs/runbooks/alerts.md#servicedown
           - alert: ServiceDown
             expr: (max by (project, service, env) (up{project="kreditozrouti", service="scraper", env="production"}) == 0) or absent(up{project="kreditozrouti", service="scraper", env="production"})
             for: 5m
@@ -22,6 +23,7 @@ groups:
                 summary: Kreditozrouti scraper is down
                 description: No production scraper container has been scrapeable for 5 minutes (stopped, crash-looping, or its /metrics endpoint is failing).
                 dashboard: https://grafana.jankominek.com/d/kreditozrouti-overview
+                runbook_url: https://github.com/H7KZ/Kreditozrouti/blob/main/docs/runbooks/alerts.md#servicedown
           - alert: OriginProbeFailing
             expr: max by (project, service, env) (probe_success{project="kreditozrouti", service="api", env="production"}) == 0
             for: 3m
@@ -30,8 +32,9 @@ groups:
                 service: api
             annotations:
                 summary: Kreditozrouti api is not serving through Traefik
-                description: The internal probe of https://kreditozrouti.cz/api/health via Traefik has failed for 3 minutes. Cloudflare edge outages are not visible here.
+                description: The probe of https://kreditozrouti.cz/api/health, through Cloudflare like a visitor, has failed for 3 minutes.
                 dashboard: https://grafana.jankominek.com/d/kreditozrouti-overview
+                runbook_url: https://github.com/H7KZ/Kreditozrouti/blob/main/docs/runbooks/alerts.md#originprobefailing
           - alert: OriginProbeFailing
             expr: max by (project, service, env) (probe_success{project="kreditozrouti", service="web", env="production"}) == 0
             for: 3m
@@ -40,8 +43,9 @@ groups:
                 service: web
             annotations:
                 summary: Kreditozrouti web is not serving through Traefik
-                description: The internal probe of https://kreditozrouti.cz/ via Traefik has failed for 3 minutes. Cloudflare edge outages are not visible here.
+                description: The probe of https://kreditozrouti.cz/, through Cloudflare like a visitor, has failed for 3 minutes.
                 dashboard: https://grafana.jankominek.com/d/kreditozrouti-overview
+                runbook_url: https://github.com/H7KZ/Kreditozrouti/blob/main/docs/runbooks/alerts.md#originprobefailing
           - alert: OriginProbeFailing
             expr: max by (project, service, env) (probe_success{project="kreditozrouti", service="mcp", env="production"}) == 0
             for: 3m
@@ -50,8 +54,9 @@ groups:
                 service: mcp
             annotations:
                 summary: Kreditozrouti mcp is not serving through Traefik
-                description: The internal probe of https://kreditozrouti.cz/mcp/health via Traefik has failed for 3 minutes. Cloudflare edge outages are not visible here.
+                description: The probe of https://kreditozrouti.cz/mcp/health, through Cloudflare like a visitor, has failed for 3 minutes.
                 dashboard: https://grafana.jankominek.com/d/kreditozrouti-service-mcp
+                runbook_url: https://github.com/H7KZ/Kreditozrouti/blob/main/docs/runbooks/alerts.md#originprobefailing
           - alert: EdgeErrorBudgetBurnFast
             expr: project_service:edge_errors:ratio_rate1h{project="kreditozrouti", env="production"} > 0.144 and project_service:edge_errors:ratio_rate5m{project="kreditozrouti", env="production"} > 0.144 and project_service:edge_requests:rate1h{project="kreditozrouti", env="production"} * 3600 > 30
             for: 2m
@@ -61,6 +66,7 @@ groups:
                 summary: Kreditozrouti {{ $labels.service }} is burning its error budget fast
                 description: More than 14.4% of requests through Traefik failed with 5xx over both the last hour and the last 5 minutes. At this rate the monthly 99% budget is gone in about two days.
                 dashboard: https://grafana.jankominek.com/d/kreditozrouti-overview
+                runbook_url: https://github.com/H7KZ/Kreditozrouti/blob/main/docs/runbooks/alerts.md#edgeerrorbudgetburnfast
           - alert: EdgeErrorBudgetBurnSlow
             expr: project_service:edge_errors:ratio_rate6h{project="kreditozrouti", env="production"} > 0.06 and project_service:edge_errors:ratio_rate30m{project="kreditozrouti", env="production"} > 0.06 and project_service:edge_requests:rate6h{project="kreditozrouti", env="production"} * 21600 > 180
             for: 15m
@@ -70,6 +76,7 @@ groups:
                 summary: Kreditozrouti {{ $labels.service }} is steadily burning its error budget
                 description: More than 6% of requests through Traefik failed with 5xx over the last 6 hours and 30 minutes.
                 dashboard: https://grafana.jankominek.com/d/kreditozrouti-overview
+                runbook_url: https://github.com/H7KZ/Kreditozrouti/blob/main/docs/runbooks/alerts.md#edgeerrorbudgetburnslow
           - alert: ApiSlowRequests
             expr: project_service:http_slow_requests:rate5m{project="kreditozrouti", service="api", env="production"} / project_service:http_slo_requests:rate5m{project="kreditozrouti", service="api", env="production"} > 0.05 and project_service:http_slo_requests:rate5m{project="kreditozrouti", service="api", env="production"} * 300 > 20
             for: 10m
@@ -79,6 +86,7 @@ groups:
                 summary: Kreditozrouti api is slow
                 description: More than 5% of api requests took longer than 1 s over 10 minutes.
                 dashboard: https://grafana.jankominek.com/d/kreditozrouti-service-api
+                runbook_url: https://github.com/H7KZ/Kreditozrouti/blob/main/docs/runbooks/alerts.md#apislowrequests
           - alert: WorkerJobsFailing
             expr: project_queue:worker_failures:increase15m{project="kreditozrouti", env="production", queue="ScraperResponseQueue"} > 3
             for: 1m
@@ -89,6 +97,7 @@ groups:
                 summary: Kreditozrouti ScraperResponseQueue jobs are failing
                 description: More than 3 ScraperResponseQueue jobs failed in the last 15 minutes.
                 dashboard: https://grafana.jankominek.com/d/kreditozrouti-service-api
+                runbook_url: https://github.com/H7KZ/Kreditozrouti/blob/main/docs/runbooks/alerts.md#workerjobsfailing
           - alert: QueueBacklog
             expr: max by (project, env, queue) (bullmq_job_count{project="kreditozrouti", env="production", queue="ScraperResponseQueue", state="waiting"}) > 50
             for: 15m
@@ -99,6 +108,7 @@ groups:
                 summary: Kreditozrouti ScraperResponseQueue queue is backing up
                 description: More than 50 jobs have been waiting in ScraperResponseQueue for 15 minutes.
                 dashboard: https://grafana.jankominek.com/d/kreditozrouti-service-api
+                runbook_url: https://github.com/H7KZ/Kreditozrouti/blob/main/docs/runbooks/alerts.md#queuebacklog
           - alert: ScheduledJobStale
             expr: (time() - max by (project, env, job_name) (worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", job_name="InSIS Gap Sweep (at 0:00, 4:00, 8:00, 12:00, 16:00, 20:00)"}) > 28800) or (absent_over_time(worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", job_name="InSIS Gap Sweep (at 0:00, 4:00, 8:00, 12:00, 16:00, 20:00)"}[28800s]))
             for: 10m
@@ -110,6 +120,7 @@ groups:
                 summary: Kreditozrouti scheduled job InSIS Gap Sweep (at 0:00, 4:00, 8:00, 12:00, 16:00, 20:00) has not succeeded
                 description: InSIS Gap Sweep (at 0:00, 4:00, 8:00, 12:00, 16:00, 20:00) runs every 4 h but has not completed successfully in 8 h.
                 dashboard: https://grafana.jankominek.com/d/kreditozrouti-service-api
+                runbook_url: https://github.com/H7KZ/Kreditozrouti/blob/main/docs/runbooks/alerts.md#scheduledjobstale
           - alert: PartnerQuotaStoreUnavailable
             expr: sum by (project, env) (increase(api_quota_store_errors_total{project="kreditozrouti", env="production"}[5m])) > 0
             for: 5m
@@ -120,6 +131,7 @@ groups:
                 summary: Kreditozrouti partner API quota is not being enforced
                 description: Partner API requests were let through unmetered for 5 minutes because the quota store (Redis) failed. The limiter fails open on purpose so a Redis blip does not take the partner's UI down.
                 dashboard: https://grafana.jankominek.com/d/kreditozrouti-service-api
+                runbook_url: https://github.com/H7KZ/Kreditozrouti/blob/main/docs/runbooks/alerts.md#partnerquotastoreunavailable
           - alert: ScheduledJobStale
             expr: (time() - max by (project, env, job_name) (worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", job_name="Partner usage flush (hourly at :05)"}) > 10800) or (absent_over_time(worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", job_name="Partner usage flush (hourly at :05)"}[10800s]))
             for: 10m
@@ -131,6 +143,7 @@ groups:
                 summary: Kreditozrouti partner usage flush is stale
                 description: The hourly partner usage flush has not succeeded for 3 hours; per-consumer usage is not reaching api_usage_hourly.
                 dashboard: https://grafana.jankominek.com/d/kreditozrouti-service-api
+                runbook_url: https://github.com/H7KZ/Kreditozrouti/blob/main/docs/runbooks/alerts.md#scheduledjobstale
           - alert: WorkerJobsFailing
             expr: project_queue:worker_failures:increase15m{project="kreditozrouti", env="production", queue="ScraperRequestQueue"} > 3
             for: 1m
@@ -141,6 +154,7 @@ groups:
                 summary: Kreditozrouti ScraperRequestQueue jobs are failing
                 description: More than 3 ScraperRequestQueue jobs failed in the last 15 minutes.
                 dashboard: https://grafana.jankominek.com/d/kreditozrouti-service-scraper
+                runbook_url: https://github.com/H7KZ/Kreditozrouti/blob/main/docs/runbooks/alerts.md#workerjobsfailing
           - alert: QueueBacklog
             # A full scrape queues thousands of jobs with a priority, so only one that does not drain is a problem.
             expr: max by (project, env, queue) (sum by (project, env, queue, instance) (bullmq_job_count{project="kreditozrouti", env="production", queue="ScraperRequestQueue", state=~"waiting|prioritized"})) > 50
@@ -152,6 +166,7 @@ groups:
                 summary: Kreditozrouti ScraperRequestQueue queue is backing up
                 description: More than 50 jobs have been waiting in ScraperRequestQueue for 3 hours.
                 dashboard: https://grafana.jankominek.com/d/kreditozrouti-service-scraper
+                runbook_url: https://github.com/H7KZ/Kreditozrouti/blob/main/docs/runbooks/alerts.md#queuebacklog
           - alert: ScraperSilentFailures
             expr: sum by (project, env, job_type) (increase(scraper_silent_failures_total{project="kreditozrouti", env="production"}[6h])) > 50
             labels:
@@ -161,6 +176,7 @@ groups:
                 summary: Kreditozrouti {{ $labels.job_type }} scrapes skip pages
                 description: More than 50 pages were skipped or came back empty in the last 6 hours, although their jobs succeeded.
                 dashboard: https://grafana.jankominek.com/d/kreditozrouti-service-scraper
+                runbook_url: https://github.com/H7KZ/Kreditozrouti/blob/main/docs/runbooks/alerts.md#scrapersilentfailures
           - alert: ScheduledJobStale
             expr: (time() - max by (project, env, job_name) (worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", job_name="InSIS Academic Schedules Request (daily at 1 AM)"}) > 172800) or (absent_over_time(worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", job_name="InSIS Academic Schedules Request (daily at 1 AM)"}[172800s]))
             for: 10m
@@ -172,6 +188,151 @@ groups:
                 summary: Kreditozrouti scheduled job InSIS Academic Schedules Request (daily at 1 AM) has not succeeded
                 description: InSIS Academic Schedules Request (daily at 1 AM) runs every 1 d but has not completed successfully in 2 d.
                 dashboard: https://grafana.jankominek.com/d/kreditozrouti-service-scraper
+                runbook_url: https://github.com/H7KZ/Kreditozrouti/blob/main/docs/runbooks/alerts.md#scheduledjobstale
+          - alert: ReplicaDown
+            # A stopped container leaves discovery, so its `up` goes away instead of turning 0: count the two that should answer.
+            expr: count by (project, service, env) (up{project="kreditozrouti", service=~"api|scraper", env="production"} == 1) < 2
+            for: 5m
+            labels:
+                severity: warning
+            annotations:
+                summary: One Kreditozrouti {{ $labels.service }} replica is down
+                description: Only one of the two production {{ $labels.service }} containers has answered for 5 minutes. It still does the work, but nothing takes over if it stops too.
+                dashboard: https://grafana.jankominek.com/d/kreditozrouti-overview
+                runbook_url: https://github.com/H7KZ/Kreditozrouti/blob/main/docs/runbooks/alerts.md#replicadown
+          - alert: DataStoreDown
+            # The api asks both stores at scrape time; one replica that still reaches the store is enough to stay silent.
+            expr: max by (project, env, store) (data_store_up{project="kreditozrouti", env="production"}) == 0
+            for: 2m
+            labels:
+                severity: critical
+                service: api
+            annotations:
+                summary: Kreditozrouti cannot use {{ $labels.store }}
+                description: No api replica has got a usable answer from {{ $labels.store }} for 2 minutes. MySQL has to answer a query, Redis has to accept a write (a full or read-only Redis counts as down).
+                dashboard: https://grafana.jankominek.com/d/kreditozrouti-service-api
+                runbook_url: https://github.com/H7KZ/Kreditozrouti/blob/main/docs/runbooks/alerts.md#datastoredown
+          - alert: RedisMemoryHigh
+            # Both replicas report the same server, so max. No ratio while maxmemory is 0.
+            expr: max by (project, env) (redis_memory_used_bytes{project="kreditozrouti", env="production"}) / max by (project, env) (redis_memory_max_bytes{project="kreditozrouti", env="production"} > 0) > 0.8
+            for: 5m
+            labels:
+                severity: critical
+                service: api
+            annotations:
+                summary: Kreditozrouti Redis is nearly full
+                description: Redis has used more than 80% of its memory limit for 5 minutes. At the limit it refuses writes, which stops sharing, calendars, refreshes and the scrape queues.
+                dashboard: https://grafana.jankominek.com/d/kreditozrouti-service-api
+                runbook_url: https://github.com/H7KZ/Kreditozrouti/blob/main/docs/runbooks/alerts.md#redismemoryhigh
+          - alert: ScrapeResultsFailed
+            # Only jobs without attempts left are in the failed set, so one is enough. It empties when they are repeated or after 24 h.
+            expr: max by (project, env, queue) (bullmq_job_count{project="kreditozrouti", env="production", queue="ScraperResponseQueue", state="failed"}) > 0
+            for: 5m
+            labels:
+                severity: warning
+                service: api
+            annotations:
+                summary: Kreditozrouti scrape results were not stored
+                description: Jobs in ScraperResponseQueue used up all their attempts. Their data is missing until they are repeated or scraped again.
+                dashboard: https://grafana.jankominek.com/d/kreditozrouti-service-api
+                runbook_url: https://github.com/H7KZ/Kreditozrouti/blob/main/docs/runbooks/alerts.md#scraperesultsfailed
+          - alert: InSISRefusesUs
+            # The scraper stops asking by itself and tests again after 1, then 4, then 16 minutes, so ten minutes mean that a test failed.
+            # The gauge comes from Redis and is the same on both replicas.
+            expr: max by (project, env) (scraper_insis_breaker_open{project="kreditozrouti", env="production"}) == 1
+            for: 10m
+            labels:
+                severity: warning
+                service: scraper
+            annotations:
+                summary: InSIS limits or refuses Kreditozrouti
+                description: For 10 minutes InSIS has refused or limited the scraper or sent unusable pages, and the tests after the first pauses failed too. Courses are not refreshed until it answers again.
+                dashboard: https://grafana.jankominek.com/d/kreditozrouti-service-scraper
+                runbook_url: https://github.com/H7KZ/Kreditozrouti/blob/main/docs/runbooks/alerts.md#insisrefusesus
+          - alert: StudologKeyRefused
+            # Two hours, because after a refusal the api asks again only once an hour.
+            expr: sum by (project, env) (increase(studolog_responses_total{project="kreditozrouti", env="production", status=~"401|403"}[2h])) > 0
+            for: 0m
+            labels:
+                severity: warning
+                service: api
+            annotations:
+                summary: Studolog refuses the Kreditozrouti key
+                description: Studolog answered 401 or 403 in the last 2 hours. Course ratings are no longer refreshed and disappear when they are 7 days old.
+                dashboard: https://grafana.jankominek.com/d/kreditozrouti-service-api
+                runbook_url: https://github.com/H7KZ/Kreditozrouti/blob/main/docs/runbooks/alerts.md#studologkeyrefused
+          - alert: CatalogDataStale
+            # Exported only while a registration is near or open, when every course is scraped daily: a day, plus six hours for the scrape.
+            expr: time() - max by (project, env, semester, year) (catalog_median_scrape_timestamp_seconds{project="kreditozrouti", env="production"} > 0) > 108000
+            for: 10m
+            labels:
+                severity: critical
+                service: api
+            annotations:
+                summary: Kreditozrouti courses for {{ $labels.semester }} {{ $labels.year }} are out of date
+                description: A registration is near or open, and half of the courses of {{ $labels.semester }} {{ $labels.year }} were last scraped more than 30 hours ago. The daily scrape did not run or did not finish.
+                dashboard: https://grafana.jankominek.com/d/kreditozrouti-service-scraper
+                runbook_url: https://github.com/H7KZ/Kreditozrouti/blob/main/docs/runbooks/alerts.md#catalogdatastale
+          - alert: CatalogListingRefused
+            # Two nights in a row, because one listing can be cut short by a page that failed. It is counted once for each semester.
+            expr: (sum by (project, env) (increase(catalog_listings_total{project="kreditozrouti", env="production", outcome="refused"}[24h])) > 0) and (sum by (project, env) (increase(catalog_listings_total{project="kreditozrouti", env="production", outcome="refused"}[24h] offset 24h)) > 0)
+            for: 10m
+            labels:
+                severity: warning
+                service: api
+            annotations:
+                summary: The nightly InSIS catalog lists too few Kreditozrouti courses
+                description: On two nights in a row, a catalog listing missed more than 5 % of the stored courses and was not compared. Courses that InSIS has cancelled stay in the search until a listing is compared again.
+                dashboard: https://grafana.jankominek.com/d/kreditozrouti-service-scraper
+                runbook_url: https://github.com/H7KZ/Kreditozrouti/blob/main/docs/runbooks/alerts.md#cataloglistingrefused
+          - alert: CatalogDataMissing
+            # The first scrape of a period starts at 3:00 of the night after its window opens at noon.
+            expr: max by (project, env, semester, year) (catalog_median_scrape_timestamp_seconds{project="kreditozrouti", env="production"}) == 0
+            for: 1d
+            labels:
+                severity: critical
+                service: api
+            annotations:
+                summary: Kreditozrouti has no courses for {{ $labels.semester }} {{ $labels.year }}
+                description: A registration is near or open, and for a day no course of {{ $labels.semester }} {{ $labels.year }} has been stored.
+                dashboard: https://grafana.jankominek.com/d/kreditozrouti-service-scraper
+                runbook_url: https://github.com/H7KZ/Kreditozrouti/blob/main/docs/runbooks/alerts.md#catalogdatamissing
+          - alert: ScheduledJobStale
+            expr: (time() - max by (project, env, job_name) (worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", job_name="InSIS Study Plans Scrape Check (daily at 2 AM)"}) > 93600) or (absent_over_time(worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", job_name="InSIS Study Plans Scrape Check (daily at 2 AM)"}[93600s]))
+            for: 10m
+            labels:
+                severity: warning
+                job_name: 'InSIS Study Plans Scrape Check (daily at 2 AM)'
+                service: api
+            annotations:
+                summary: Kreditozrouti scheduled job InSIS Study Plans Scrape Check (daily at 2 AM) has not succeeded
+                description: InSIS Study Plans Scrape Check (daily at 2 AM) runs daily but has not completed successfully in 26 h.
+                dashboard: https://grafana.jankominek.com/d/kreditozrouti-service-api
+                runbook_url: https://github.com/H7KZ/Kreditozrouti/blob/main/docs/runbooks/alerts.md#scheduledjobstale
+          - alert: ScheduledJobStale
+            expr: (time() - max by (project, env, job_name) (worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", job_name="InSIS Catalog Scrape Check (daily at 3 AM)"}) > 93600) or (absent_over_time(worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", job_name="InSIS Catalog Scrape Check (daily at 3 AM)"}[93600s]))
+            for: 10m
+            labels:
+                severity: warning
+                job_name: 'InSIS Catalog Scrape Check (daily at 3 AM)'
+                service: api
+            annotations:
+                summary: Kreditozrouti scheduled job InSIS Catalog Scrape Check (daily at 3 AM) has not succeeded
+                description: InSIS Catalog Scrape Check (daily at 3 AM) runs daily but has not completed successfully in 26 h.
+                dashboard: https://grafana.jankominek.com/d/kreditozrouti-service-api
+                runbook_url: https://github.com/H7KZ/Kreditozrouti/blob/main/docs/runbooks/alerts.md#scheduledjobstale
+          - alert: ScheduledJobStale
+            expr: (time() - max by (project, env, job_name) (worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", job_name="InSIS Faculty Timetables Request (weekly Sunday midnight)"}) > 691200) or (absent_over_time(worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", job_name="InSIS Faculty Timetables Request (weekly Sunday midnight)"}[691200s]))
+            for: 10m
+            labels:
+                severity: warning
+                job_name: 'InSIS Faculty Timetables Request (weekly Sunday midnight)'
+                service: scraper
+            annotations:
+                summary: Kreditozrouti scheduled job InSIS Faculty Timetables Request (weekly Sunday midnight) has not succeeded
+                description: InSIS Faculty Timetables Request (weekly Sunday midnight) runs weekly but has not completed successfully in 8 d.
+                dashboard: https://grafana.jankominek.com/d/kreditozrouti-service-scraper
+                runbook_url: https://github.com/H7KZ/Kreditozrouti/blob/main/docs/runbooks/alerts.md#scheduledjobstale
           - alert: ContainerOOMKilled
             expr: increase(container_oom_events_total{project="kreditozrouti"}[10m]) > 0
             for: 0m
@@ -181,12 +342,4 @@ groups:
                 summary: Kreditozrouti {{ $labels.service }} ({{ $labels.env }}) was OOM-killed
                 description: The container hit its memory limit and was killed by the kernel in the last 10 minutes.
                 dashboard: https://grafana.jankominek.com/d/kreditozrouti-overview
-          - alert: ContainerRestartLoop
-            expr: changes(container_start_time_seconds{project="kreditozrouti"}[15m]) >= 3
-            for: 0m
-            labels:
-                severity: warning
-            annotations:
-                summary: Kreditozrouti {{ $labels.service }} ({{ $labels.env }}) keeps restarting
-                description: The container restarted at least 3 times in 15 minutes.
-                dashboard: https://grafana.jankominek.com/d/kreditozrouti-overview
+                runbook_url: https://github.com/H7KZ/Kreditozrouti/blob/main/docs/runbooks/alerts.md#containeroomkilled

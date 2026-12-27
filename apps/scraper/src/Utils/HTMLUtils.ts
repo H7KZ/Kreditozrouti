@@ -3,8 +3,8 @@ import * as cheerio from 'cheerio'
 import Config from '@scraper/Config/Config'
 import MarkdownService from '@scraper/Services/MarkdownService'
 
-/** What InSIS prints in a field nobody filled in: "-- obsah této položky nebyl definován --". */
-const UNDEFINED_VALUE_TEXT = 'obsah této položky nebyl definován'
+/** What InSIS prints in a field nobody filled in, on the Czech and on the English page. */
+const UNDEFINED_VALUE = /^-* ?(?:obsah této položky nebyl definován|item not defined) ?-*$/
 
 /**
  * Cleans text by normalizing whitespace and removing nbsp entities.
@@ -16,6 +16,13 @@ export function cleanText(text: string | null | undefined): string {
 		.replace(/\u00A0|&nbsp;/g, ' ')
 		.replace(/\s+/g, ' ')
 		.trim()
+}
+
+/**
+ * Whether the page has this title. Tells an empty list from a login or maintenance page, which has nothing in it either.
+ */
+export function hasTitle(html: string, title: string): boolean {
+	return cleanText(/<title[^>]*>([^<]*)/i.exec(html)?.[1]).includes(title)
 }
 
 /**
@@ -58,7 +65,7 @@ export function getRowValueCaseInsensitive($: CheerioAPI, targetLabel: string): 
 		}
 	})
 	const value = serializeValue(foundValue)
-	return value?.includes(UNDEFINED_VALUE_TEXT) ? null : value
+	return value && UNDEFINED_VALUE.test(value) ? null : value
 }
 
 /**
@@ -71,7 +78,8 @@ export function getSectionContent($: CheerioAPI, headerText: string): string | n
 		.parent('tr')
 
 	if (headerRow.length && headerRow.next('tr').length) {
-		return MarkdownService.formatCheerioElementToMarkdown(headerRow.next('tr').find('td'))
+		const cell = headerRow.next('tr').find('td')
+		return UNDEFINED_VALUE.test(cleanText(cell.first().text())) ? null : MarkdownService.formatCheerioElementToMarkdown(cell)
 	}
 
 	return null

@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import type { Day, SelectedCourseUnitDTO } from '@kreditozrouti/types'
+import type { SelectedCourseUnitDTO } from '@kreditozrouti/types'
 import { computed } from 'vue'
 import { WEEKDAYS } from '@web/constants/timetable'
+import { groupUnitsByDay } from '@web/utils/timetable'
 
 const props = defineProps<{
 	units: SelectedCourseUnitDTO[]
@@ -11,11 +12,8 @@ const props = defineProps<{
 const TIME_START = 7 * 60 // 07:00
 const TIME_RANGE = 14 * 60 // 07:00-21:00 span
 
-function unitsByDay(day: Day): SelectedCourseUnitDTO[] {
-	return props.units.filter(u => u.day === day)
-}
-
-const activeWeekdays = computed(() => WEEKDAYS.filter(day => props.units.some(u => u.day === day)))
+const unitsByDay = computed(() => groupUnitsByDay(props.units))
+const activeWeekdays = computed(() => WEEKDAYS.filter(day => unitsByDay.value.get(day)!.length > 0))
 
 function blockStyle(unit: SelectedCourseUnitDTO): Record<string, string> {
 	const left = ((unit.timeFrom - TIME_START) / TIME_RANGE) * 100
@@ -35,8 +33,8 @@ function blockStyle(unit: SelectedCourseUnitDTO): Record<string, string> {
 			</span>
 			<div class="relative h-2.5 flex-1 overflow-hidden rounded-sm bg-(--insis-surface-2)">
 				<div
-					v-for="unit in unitsByDay(day)"
-					:key="unit.unitId"
+					v-for="unit in unitsByDay.get(day)"
+					:key="unit.slotId"
 					class="absolute top-0 h-full rounded-sm"
 					:class="highlightUnitIds?.includes(unit.unitId) ? 'bg-(--insis-warning)' : 'bg-(--insis-blue)'"
 					:style="blockStyle(unit)"

@@ -27,8 +27,8 @@
         "last_modified_date": "13. 3. 2023",
         "last_modified_by": "Ing. Tomáš Löster, Ph.D.",
         "study_load": "[{\"activity\":\"Účast na cvičeních/seminářích/tutoriálech\",\"hours\":\"52 h\"},{\"activity\":\"Příprava na přednášky a cvičení samostudiem\",\"hours\":\"26 h\"},{\"activity\":\"Příprava semestrální práce\",\"hours\":\"52 h\"},{\"activity\":\"Příprava prezentace nebo obhajoby\",\"hours\":\"26 h\"}]",
-        "literature_required": null,
-        "literature_recommended": "JAMES, Gareth. _An introduction to statistical learning : with applications in R._ New York: Springer, 2013. ISBN 978-1-4614-7137-0.[](https://library.vse.cz/sysno?000259316)",
+        "literature_required": "JABLONSKÝ, Josef. _Operační výzkum : kvantitativní modely pro ekonomické rozhodování._ Praha: Professional Publishing, 2007. ISBN 978-80-86946-44-3.[](https://library.vse.cz/sysno?000101595)\n\nCIPRA, Tomáš. _Finanční ekonometrie._ Praha: Ekopress, 2013. ISBN 978-80-86929-93-4.[](https://library.vse.cz/sysno?000264584)",
+        "literature_recommended": "JAMES, Gareth. _An introduction to statistical learning : with applications in R._ New York: Springer, 2013. ISBN 978-1-4614-7137-0.[](https://library.vse.cz/sysno?000259316)\n\nZEILEIS, Achim; KLEIBER, Christian. _Applied econometrics with R._ \\[New York\\]: Springer, 2008. ISBN 978-0-387-77316-2.[](https://library.vse.cz/sysno?000130935)\n\nALBERT, J., RIZZO, M. R by example. New York: Springer, 2012. ISBN 978-1-4614-1364-6.\n\nLEDOLTER, J. Data mining and business analytics with R. Hoboken: Wiley, 2013. ISBN 978-1-118-44714-7.",
         "aims_of_the_course_en": null,
         "learning_outcomes_en": null,
         "course_contents_en": null,
@@ -68,6 +68,7 @@
             "lecturer": "doc. Mgr. Vladimír Holý, Ph.D.",
             "capacity": 20,
             "note": null,
+            "has_exceptions": false,
             "slots": [
                 {
                     "type": "Cvičení",

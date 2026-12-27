@@ -10,11 +10,24 @@ export type CourseUnitType = (typeof CourseUnitTypeValues)[number]
 export const InSISSemesterValues = ['LS', 'ZS'] as const
 export type InSISSemester = (typeof InSISSemesterValues)[number]
 
+/** One semester of an academic year. `year` is the first calendar year, so January 2027 belongs to LS 2026. */
+export interface AcademicSemester {
+	semester: InSISSemester
+	year: number
+}
+
 /** Time window in minutes from midnight (0-1439), optionally pinned to a weekday or a calendar date. */
 export interface TimeSelection {
 	slot_id?: number
+	/** Course the time belongs to. Another class of that course would replace it, so it is not judged against it. */
+	course_id?: number
+	/** Set when the class meets only in odd or only in even calendar weeks. */
+	weeks?: WeekParity
+	/** Semester of the class. Without it the time is busy in every semester. */
+	period?: AcademicSemester
 	day?: Day | null
-	date?: Date | null
+	/** A string is `YYYY-MM-DD`. */
+	date?: Date | string | null
 	time_from: number
 	time_to: number
 }
@@ -66,6 +79,9 @@ export type Campus = 'jizni-mesto' | 'zizkov' | 'unknown'
 export const KnownCampusValues = ['zizkov', 'jizni-mesto'] as const
 export type KnownCampus = (typeof KnownCampusValues)[number]
 
+/** Calendar weeks a fortnightly class meets in, by ISO week number. */
+export type WeekParity = 'odd' | 'even'
+
 /** A slot on the timeline used for conflict checks: a weekday or a date plus a time window in minutes from midnight. */
 export interface ScheduledUnit {
 	day?: Day
@@ -73,13 +89,20 @@ export interface ScheduledUnit {
 	timeFrom: number
 	timeTo: number
 	location?: string
+	/** Slots of one unit belong together and never clash with each other. */
+	unitId?: number
+	/** Missing when the class meets every week. */
+	weeks?: WeekParity
+	/** Classes of two different semesters never clash. Missing on timetables stored before it was recorded. */
+	period?: AcademicSemester
 }
+
+/** How often a slot repeats. `odd_week` and `even_week` meet every other calendar week; null is an entry InSIS left without it. */
+export const SlotFrequencyValues = ['weekly', 'odd_week', 'even_week', 'single'] as const
+export type SlotFrequency = (typeof SlotFrequencyValues)[number]
 
 /** Unit metadata carried with a scheduled slot. `snapshotAvailableTypes` is captured when the course is added, so later course changes do not alter it. */
 export interface ScheduledCourseUnit {
 	unitType: CourseUnitType
 	snapshotAvailableTypes?: CourseUnitType[]
 }
-
-/** Filter key for a group of InSIS assessment methods (for example the final test or oral exam group). Each key expands to its method labels in core. */
-export type AssessmentBucketKey = 'final_test' | 'oral_exam' | 'ongoing_tests' | 'paper_project' | 'presentation' | 'activity'

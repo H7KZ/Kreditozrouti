@@ -2,25 +2,24 @@ import type { Faro } from '@grafana/faro-web-sdk'
 import type { App } from 'vue'
 import { ErrorsInstrumentation, initializeFaro, WebVitalsInstrumentation } from '@grafana/faro-web-sdk'
 import { redactUrl } from '@web/analytics'
+import { readSetting } from '@web/utils/settings'
 
 let _faro: Faro | null = null
 
 const faroModule = {
 	isEnabled(): boolean {
-		// Read through a variable: a direct import.meta.env check is folded at build time, and the image's placeholder is truthy.
-		const env: Record<string, string | undefined> = import.meta.env
-		return !!env['VITE_FARO_COLLECTOR_URL']
+		return readSetting('VITE_FARO_COLLECTOR_URL') !== ''
 	},
 
 	init(app: App): void {
 		if (!faroModule.isEnabled()) return
 
 		_faro = initializeFaro({
-			url: import.meta.env.VITE_FARO_COLLECTOR_URL as string,
+			url: readSetting('VITE_FARO_COLLECTOR_URL'),
 			app: {
 				name: 'web',
-				version: (import.meta.env.VITE_APP_VERSION as string | undefined) ?? 'unknown',
-				environment: (import.meta.env.VITE_APP_ENV as string | undefined) ?? import.meta.env.MODE
+				version: readSetting('VITE_APP_VERSION') || 'unknown',
+				environment: readSetting('VITE_APP_ENV') || import.meta.env.MODE
 			},
 			// Session tracking is intentionally disabled: no persistent pseudonymous
 			// identifier is stored in web storage. This keeps Faro out of ePrivacy

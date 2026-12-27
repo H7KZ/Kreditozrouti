@@ -8,7 +8,7 @@ Traefik discovering services by Docker labels on the external `public-network`. 
 
 | Service | Runtime        | Internal port | Health                           | Image source              |
 | ------- | -------------- | ------------- | -------------------------------- | ------------------------- |
-| API     | Node, non-root | 80            | `GET /health`                    | `apps/api/Dockerfile`     |
+| API     | Node, non-root | 80            | `GET /serving`                   | `apps/api/Dockerfile`     |
 | Web     | nginx          | 80            | BusyBox `wget` on `127.0.0.1:80` | `apps/web/Dockerfile`     |
 | Scraper | Node worker    | 9101 metrics  | Container and scrape checks      | `apps/scraper/Dockerfile` |
 | MCP     | Node, non-root | 3000          | `GET /health`                    | `apps/mcp/Dockerfile`     |
@@ -43,8 +43,8 @@ append-only persistence and `noeviction`; retain its volume when redeploying.
    digest together.
 3. **Compose.** Add the service to `deployment/production/docker-compose.production.yml` with
    `image: ${IMAGE_REGISTRY}/${IMAGE_PREFIX}/<name>${<NAME>_IMAGE_REFERENCE:-:${<NAME>_IMAGE_TAG:-latest}}`
-   (toolkit pins the digest; the variables are set by `package-release.py`), a healthcheck, bounded logging and resource
-   limits. Pin third-party images to an exact version tag, never `latest`.
+   (toolkit pins the digest; the variables are set by `package-release.py`), a healthcheck, bounded logging, resource
+   limits and the restrictions of the other application containers (`<<: *least-privilege`). Pin third-party images to an exact version tag, never `latest`.
 4. **Routing.** Join `public-network` and set the Traefik labels (the same contract in every ingress mode):
 
     ```yaml
@@ -74,9 +74,9 @@ append-only persistence and `noeviction`; retain its volume when redeploying.
 
 A value the application reads: add the GitHub secret or variable ([Secrets and config](secrets-and-config.md)), map it in
 the `Build private incoming packet` step of `_deploy.yml`, write it in `deployment/render-env.sh` (`require` it if
-mandatory) and reference it from the Compose `environment:`. A web `VITE_*` value is compiled as a placeholder and replaced
-at container start: also add it to `apps/web/Dockerfile`, `apps/web/docker-entrypoint.sh` and `build.env` in the root
-`turbo.json`.
+mandatory) and reference it from the Compose `environment:`. A web `VITE_*` value is a placeholder in the page and replaced
+at container start: also add it to `apps/web/Dockerfile`, `apps/web/docker-entrypoint.sh`, `PAGE_SETTINGS` in
+`apps/web/vite.config.ts` and `build.env` in the root `turbo.json`, and read it with `readSetting()`.
 
 ## New environment
 
@@ -103,8 +103,8 @@ MySQL root credentials. Never add an `/ops` router without the basicAuth middlew
 
 The root [`docker-compose.local.yml`](../../docker-compose.local.yml) is developer-only and has its own pinned Traefik.
 `make dev` starts only MySQL and Redis and runs the watchers on the host; `make up` builds and starts the four services
-behind local Traefik (`/` web, `/api` API, `/mcp` MCP; dashboard at `http://localhost:8080/dashboard/`); `make admin` adds
-Adminer on `127.0.0.1:48080`. It has no observability services and nothing here changes it.
+behind local Traefik (`/` web, `/api` API, `/mcp` MCP; dashboard at `http://localhost:8080/dashboard/`); the Compose profile
+`admin` adds Adminer on `127.0.0.1:48080`. It has no observability services and nothing here changes it.
 
 ## Verify
 

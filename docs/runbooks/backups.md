@@ -13,13 +13,13 @@ the schedule is `BACKUP_AT` in [`deployment/toolkit.conf`](../../deployment/tool
 | Component | Source                     | Drill (`BACKUP_DRILL`)                                         |
 | --------- | -------------------------- | -------------------------------------------------------------- |
 | `mysql`   | `mysqldump --databases`    | `mysql`, image from `production/docker-compose.production.yml` |
-| `redis`   | whole RDB over replication | `redis`, plus a check that counts `share:*` and `ical:*`       |
+| `redis`   | whole RDB over replication | `redis`, plus a count of the share and calendar links          |
 
 Schedule (UTC, minute :35 so repositories sharing a host do not collide): every component every four hours at 00, 04, 08,
 12, 16 and 20 h into `daily/`; the first run of each UTC Sunday also fills `weekly/`. A capture holds only this repository's lock (waits up to 30
 minutes), never the host lock, and releases it before uploading. Object Lock gives a 14-day detection budget.
 
-Not in backups: secrets (`.env` values, API tokens, mail credentials, B2 keys, the age identity). Restore them from GitHub
+Not in backups: the Studolog ratings (we may keep them for a week only; the api fetches them again) and secrets (`.env` values, API tokens, mail credentials, B2 keys, the age identity). Restore the secrets from GitHub
 secrets and the offline recovery kit ([Secrets and config](secrets-and-config.md)).
 
 ## Set up
@@ -59,7 +59,8 @@ Record how long it takes: that is your recovery time.
 
 ## Restore
 
-Restoring is never automatic. Fetch on a trusted machine, then load into the running production containers.
+Restoring is never automatic. Fetch on a trusted machine, copy the files to the server, load them into the running
+production containers.
 
 ```bash
 # local: fetch (same environment variables as the drill)
@@ -75,41 +76,76 @@ scp mysql.sql dump.rdb deploy@<host>:/tmp/                                 # dat
 After an attack on the writer key, read pre-attack object versions with `--version-at <time before the attack>` (inside the
 14-day lock window). If an outage outlasts 14 days, copy the last good set to `pinned/` with the admin key before it ages out.
 
-### MySQL
-
-The dump creates and selects its own database (`--databases`) and drops tables before creating them, so it can load over
-the empty schema the API migrations created on first start. Stop the writers first.
+Then, on the VPS, from a checkout of the revision you trust. Both commands work on a new server, on a running one with
+damaged data, and again after an interrupted attempt; they read the passwords from the running containers.
 
 ```bash
 # VPS as deploy
-svc() { docker ps -q --filter label=com.docker.compose.project="$1" --filter label=com.docker.compose.service="$2"; }
-writers="$(svc kreditozrouti api) $(svc kreditozrouti mcp) $(svc kreditozrouti scraper)"
-docker stop $writers
-docker exec -i "$(svc kreditozrouti mysql)" sh -c 'export MYSQL_PWD="$MYSQL_ROOT_PASSWORD"; exec mysql --user=root' < /tmp/mysql.sql
-docker start $writers
+cd ~/kreditozrouti-checkout && git pull
+bash deployment/backup/restore.sh mysql /tmp/mysql.sql
+bash deployment/backup/restore.sh redis /tmp/dump.rdb
+shred -u /tmp/mysql.sql /tmp/dump.rdb
+```
+
+Delete the files only after both commands ended with `ok`.
+
+### MySQL
+
+[`restore.sh mysql`](../../deployment/backup/restore.sh) stops `api`, `mcp` and `scraper`, replaces the whole database with
+the dump and starts them again. Everything written since the backup is gone, tables of a newer release included; the api
+creates those again when it starts. A file that is cut off or belongs to another database is refused before anything
+changes. If loading stops halfway, the writers stay stopped: fix the cause and run the command again.
+
+Backups made before `--set-gtid-purged=OFF` was added to `components.sh` also set the server's transaction history. A
+server with a history of its own refuses that (`ERROR 3546 ... GTID_PURGED`), so such a dump cannot be loaded twice or into
+a running server by hand. `restore.sh` leaves the statement out. Without the script, do the same:
+
+```bash
+sed -e '/^SET @@GLOBAL.GTID_PURGED=/{' -e ':next' -e '/;$/d' -e 'N' -e 'b next' -e '}' mysql.sql > mysql-without-gtid.sql
 ```
 
 The Umami database is no longer backed up here: it belongs to the shared observability stack and is backed up (with a drill) by the Infrastructure repository.
 
-### Redis: only `share:*` and `ical:*`
+### Redis: only the share and calendar links
 
-The RDB holds everything, including queues, cache and counters, which must not come back. Load it into a scratch Redis on
-the production Redis network and copy just the durable keys with `MIGRATE`, which keeps their expiry:
+The RDB holds everything, including queues, cache and counters, which must not come back.
+[`restore.sh redis`](../../deployment/backup/restore.sh) opens it in a scratch Redis and copies only `share:<id>` and
+`ical:<id>` into the running one, with the time each link has left. It ends with `ok` only when the running Redis holds as
+many links as the dump and has confirmed that they are on disk.
+
+Never put `dump.rdb` into the volume of the production Redis. Production uses append-only files, and such a server ignores
+the RDB: when its `appendonlydir` is missing it starts empty, without an error. The same happens after a damaged volume, so
+after every start of Redis on a new or repaired volume count the links, and restore them when the number is far too low:
 
 ```bash
-# VPS as deploy, in the directory holding dump.rdb
-docker run -d --name scratch-redis --network kreditozrouti-redis-network-prod -v "$PWD:/data" \
-  redis:8.10.5-alpine redis-server --appendonly no --dir /data --dbfilename dump.rdb
-read -rs REDIS_PASSWORD && export REDIS_PASSWORD
-for pattern in 'share:*' 'ical:*'; do
-  docker exec scratch-redis redis-cli --scan --pattern "$pattern" |
-    docker exec -i -e REDIS_PASSWORD scratch-redis sh -c 'xargs -r -n 100 redis-cli MIGRATE redis 6379 "" 0 10000 COPY REPLACE AUTH "$REDIS_PASSWORD" KEYS'
-done
-docker rm -f scratch-redis
-shred -u dump.rdb /tmp/mysql.sql 2>/dev/null || rm -f dump.rdb /tmp/mysql.sql
+# VPS as deploy
+redis="$(docker ps -q --filter label=com.docker.compose.project=kreditozrouti --filter label=com.docker.compose.service=redis)"
+read -rs REDISCLI_AUTH && export REDISCLI_AUTH
+docker exec -e REDISCLI_AUTH "$redis" redis-cli --scan | grep -cE '^(share|ical):[A-Za-z0-9_-]+$'
 ```
 
-Never load the RDB into the production Redis itself.
+## Rehearsal
+
+`pnpm rehearse:restore` ([script](../../scripts/restore-rehearsal.mjs)) runs all of the above on a machine with Docker and
+Bash, without a real backup and without secrets. It fills a throwaway MySQL and Redis with the images and settings of
+production, backs them up with `components.sh`, destroys the data and restores it with `restore.sh`: into the running
+servers, twice in a row, from a dump that sets the transaction history, and into new servers after both volumes are lost. Each time
+it compares the row counts, opens a share link made before the loss and checks that everything survives a restart. Run it
+after a change to `components.sh`, `restore.sh` or the MySQL and Redis images. The drill above proves that the real backups
+can be fetched, decrypted and loaded; this proves the procedure.
+
+Two runs on a busy developer PC with 2,200 courses, 750 plans and 2,001 links (45 MB of SQL):
+
+| Step                                | Time    |
+| ----------------------------------- | ------- |
+| Back up MySQL                       | 1 s     |
+| Back up Redis                       | 6 s     |
+| Start new, empty servers            | 12-15 s |
+| First start of the api (migrations) | 9-12 s  |
+| Restore MySQL                       | 10-36 s |
+| Restore Redis                       | 5-16 s  |
+
+Add the time to fetch and copy the files, and to rebuild the host if it is gone ([Fresh server](fresh-server.md)).
 
 ## Moving to another host
 

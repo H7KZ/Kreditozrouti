@@ -1,4 +1,5 @@
 import type { ScraperRequestJob } from '@kreditozrouti/types'
+import type { StudyPlansJobData } from '@scraper/Jobs/ScraperRequestInSISStudyPlansJob'
 import { DelayedError, Job } from 'bullmq'
 import LoggerJobContext from '@scraper/Context/LoggerJobContext'
 import { InSISRateLimitError } from '@scraper/Errors/InSISErrors'
@@ -11,10 +12,16 @@ import ScraperRequestInSISFacultyTimetablesJob from '@scraper/Jobs/ScraperReques
 import ScraperRequestInSISStudyPlanJob from '@scraper/Jobs/ScraperRequestInSISStudyPlanJob'
 import ScraperRequestInSISStudyPlansJob from '@scraper/Jobs/ScraperRequestInSISStudyPlansJob'
 
+/** Only jobs a scrape queued have a priority; one somebody waits for has none. */
+const originOf = (job: Job<ScraperRequestJob>) => ({ isBulk: Boolean(job.opts.priority), isRepeat: job.attemptsMade > 0 })
+
 const handlers = new Map<string, (job: Job<ScraperRequestJob>) => Promise<unknown>>([
 	['InSIS:Catalog', job => ScraperRequestInSISCatalogJob(job.data as Parameters<typeof ScraperRequestInSISCatalogJob>[0])],
-	['InSIS:Course', job => ScraperRequestInSISCourseJob(job.data as Parameters<typeof ScraperRequestInSISCourseJob>[0])],
-	['InSIS:StudyPlans', job => ScraperRequestInSISStudyPlansJob(job.data as Parameters<typeof ScraperRequestInSISStudyPlansJob>[0])],
+	['InSIS:Course', job => ScraperRequestInSISCourseJob(job.data as Parameters<typeof ScraperRequestInSISCourseJob>[0], originOf(job))],
+	[
+		'InSIS:StudyPlans',
+		job => ScraperRequestInSISStudyPlansJob(job.data as StudyPlansJobData, walk => job.updateData({ ...job.data, walk } as StudyPlansJobData))
+	],
 	['InSIS:StudyPlan', job => ScraperRequestInSISStudyPlanJob(job.data as Parameters<typeof ScraperRequestInSISStudyPlanJob>[0])],
 	['InSIS:AcademicSchedules', job => ScraperRequestInSISAcademicSchedulesJob(job.data as Parameters<typeof ScraperRequestInSISAcademicSchedulesJob>[0])],
 	['InSIS:AcademicSchedule', job => ScraperRequestInSISAcademicScheduleJob(job.data as Parameters<typeof ScraperRequestInSISAcademicScheduleJob>[0])],

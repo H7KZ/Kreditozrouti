@@ -1,11 +1,21 @@
-import type { CoursesFilter, Database, InSISDay, KnownCampus } from '@kreditozrouti/types'
+import type { ResolvedCoursesFilter } from './resolveFilters.js'
+import type { Database, KnownCampus } from '@kreditozrouti/types'
 import type { Kysely, RawBuilder } from 'kysely'
 import { AliasedExpression, Nullable, SelectQueryBuilder, sql } from 'kysely'
-import { CourseAssessmentTable, CourseTable, CourseUnitSlotTable, CourseUnitTable, StudologRatingTable, StudyPlanCourseTable } from '@kreditozrouti/types'
+import {
+	CourseAssessmentTable,
+	CourseTable,
+	CourseUnitSlotTable,
+	CourseUnitTable,
+	DayValues,
+	StudologRatingTable,
+	StudyPlanCourseTable
+} from '@kreditozrouti/types'
 import { ASSESSMENT_BUCKETS } from '../domain/assessment.js'
-import { INSIS_DAY_DENORM, LANGUAGE_DENORM, LEVEL_DENORM, MODE_OF_COMPLETION_DENORM } from '../domain/constants.js'
-import { CAMPUS_LOCATION_PREFIXES } from '../domain/timetable.js'
-import { buildSlotConflictConditions } from './slotConflict.js'
+import { COMPLETION_NOT_STATED, INSIS_DAY_DENORM, LANGUAGE_DENORM, LEVEL_DENORM, MODE_OF_COMPLETION_DENORM } from '../domain/constants.js'
+import { CAMPUS_LOCATION_PREFIXES, scheduledDay } from '../domain/timetable.js'
+import { escapeLike, namedLike } from './courseText.js'
+import { toBusyTime } from './timetableClash.js'
 
 type QueryBuilder = SelectQueryBuilder<
 	Database & { c1: CourseTable } & { cu1: Nullable<CourseUnitTable> } & { cus1: Nullable<CourseUnitSlotTable> } & {
@@ -13,9 +23,9 @@ type QueryBuilder = SelectQueryBuilder<
 	} & {
 		ca1: Nullable<CourseAssessmentTable>
 	} & {
-		fts: Nullable<{ fts_id: number; relevance_score: number }>
+		found: Nullable<{ found_id: number; position: number }>
 	},
-	'c1' | 'cu1' | 'cus1' | 'spc1' | 'ca1' | 'fts',
+	'c1' | 'cu1' | 'cus1' | 'spc1' | 'ca1' | 'found',
 	object
 >
 
@@ -28,7 +38,7 @@ export class CourseFilterBuilder {
 	 * Builds the base Kysely query for filtering courses, applying all necessary table joins
 	 * and filter predicates.
 	 *
-	 * @param {Partial<CoursesFilter>} filters - Active filter criteria to apply.
+	 * @param {ResolvedCoursesFilter} filters - Active filter criteria to apply.
 	 * @param {string} [ignore] - The filter key to exclude for cross-filtering facet computation.
 	 * @param {{ units?: boolean; slots?: boolean; studyPlan?: boolean }} [forceJoin={}] - Forces
 	 *   inclusion of unit/slot/studyPlan joins even when filters don't require them (used by facet
@@ -37,7 +47,7 @@ export class CourseFilterBuilder {
 	 */
 	public static buildFilterQuery(
 		db: Kysely<Database>,
-		filters: Partial<CoursesFilter>,
+		filters: ResolvedCoursesFilter,
 		ignore?: string,
 		forceJoin: { units?: boolean; slots?: boolean; studyPlan?: boolean; assessments?: boolean } = {}
 	): QueryBuilder {
@@ -82,25 +92,27 @@ export class CourseFilterBuilder {
 	}
 
 	/**
-	 * @param {Partial<CoursesFilter>} filters - Active filter criteria.
+	 * @param {ResolvedCoursesFilter} filters - Active filter criteria.
 	 * @param {string} [ignore] - Filter key to skip (used for cross-filtering).
 	 * @returns {boolean} true when lecturers filter is active and not ignored.
 	 */
-	public static requiresUnitsJoin(filters: Partial<CoursesFilter>, ignore?: string): boolean {
+	public static requiresUnitsJoin(filters: ResolvedCoursesFilter, ignore?: string): boolean {
 		return !!filters.lecturers?.length && ignore !== 'lecturers'
 	}
 
 	/**
-	 * @param {Partial<CoursesFilter>} filters - Active filter criteria.
+	 * @param {ResolvedCoursesFilter} filters - Active filter criteria.
 	 * @param {string} [ignore] - Filter key to skip (used for cross-filtering).
-	 * @returns {boolean} true when a campus, include_times or exclude_times filter is active and not ignored.
+	 * @returns {boolean} true when a campus or include_times filter is active and not ignored.
 	 */
-	public static requiresSlotsJoin(filters: Partial<CoursesFilter>, ignore?: string): boolean {
-		return (
-			(!!filters.campuses?.length && ignore !== 'campuses') ||
-			(!!filters.include_times?.length && ignore !== 'include_times') ||
-			(!!filters.exclude_times?.length && ignore !== 'exclude_times')
-		)
+	public static requiresSlotsJoin(filters: ResolvedCoursesFilter, ignore?: string): boolean {
+		return (!!filters.campuses?.length && ignore !== 'campuses') || (!!filters.include_times?.length && ignore !== 'include_times')
+	}
+
+	/** Weekday of the joined slot as the InSIS label. A slot on a single date stores no weekday, so it comes from the date. */
+	public static slotDay(): RawBuilder<string | null> {
+		const labels = DayValues.map(day => sql.lit(INSIS_DAY_DENORM[day]))
+		return sql`COALESCE(cus1.day, ELT(WEEKDAY(STR_TO_DATE(cus1.date, '%d.%m.%Y')) + 1, ${sql.join(labels)}))`
 	}
 
 	/** Pattern for the joined slot's location, matching what `getCampus` does with the same prefixes. */
@@ -110,11 +122,11 @@ export class CourseFilterBuilder {
 	}
 
 	/**
-	 * @param {Partial<CoursesFilter>} filters - Active filter criteria.
+	 * @param {ResolvedCoursesFilter} filters - Active filter criteria.
 	 * @param {string} [ignore] - Filter key to skip (used for cross-filtering).
 	 * @returns {boolean} true when study_plan_ids, groups, or categories filter is active and not ignored.
 	 */
-	public static requiresStudyPlanJoin(filters: Partial<CoursesFilter>, ignore?: string): boolean {
+	public static requiresStudyPlanJoin(filters: ResolvedCoursesFilter, ignore?: string): boolean {
 		return (
 			(!!filters.study_plan_ids?.length && ignore !== 'study_plan_ids') ||
 			(!!filters.groups?.length && ignore !== 'groups') ||
@@ -126,34 +138,19 @@ export class CourseFilterBuilder {
 	 * True when a search names study plans and a period. A plan lists course codes and links each to its newest course
 	 * row, which may belong to another semester, so the rows of a period are then found by code instead of by link.
 	 */
-	public static isPeriodScoped(filters: Partial<CoursesFilter>): boolean {
+	public static isPeriodScoped(filters: ResolvedCoursesFilter): boolean {
 		return !!filters.study_plan_ids?.length && (!!filters.semesters?.length || !!filters.years?.length)
-	}
-
-	/**
-	 * Sanitizes a raw user search string into a boolean-mode MySQL FULLTEXT query string.
-	 * Special characters are stripped, words are prefixed with `+` and `*` wildcard.
-	 *
-	 * @param {string} input - Raw user search string.
-	 * @returns {string} Boolean-mode MySQL FULLTEXT query string with special chars stripped and
-	 *   words prefixed with `+` and `*` wildcard. Returns empty string if no valid words found.
-	 */
-	public static sanitizeFulltextQuery(input: string): string {
-		const cleaned = input.replace(/[+\-><()~*"@]/g, ' ').trim()
-		if (!cleaned) return ''
-		const words = cleaned.split(/\s+/).filter(w => w.length >= 2)
-		return words.map(w => `+${w}*`).join(' ')
 	}
 
 	/**
 	 * Applies all active filter predicates to the given query builder.
 	 *
 	 * @param {QueryBuilder} query - The base Kysely query builder to extend.
-	 * @param {Partial<CoursesFilter>} filters - Active filter criteria.
+	 * @param {ResolvedCoursesFilter} filters - Active filter criteria.
 	 * @param {string} [ignore] - Filter key to skip (used for cross-filtering).
 	 * @returns {QueryBuilder} Query builder with all active filter predicates applied.
 	 */
-	public static applyAllFilters(db: Kysely<Database>, query: QueryBuilder, filters: Partial<CoursesFilter>, ignore?: string) {
+	public static applyAllFilters(db: Kysely<Database>, query: QueryBuilder, filters: ResolvedCoursesFilter, ignore?: string) {
 		// Identity filters
 		if (filters.ids?.length && !['id', 'ids'].includes(ignore!)) {
 			query = query.where('c1.id', 'in', filters.ids)
@@ -163,15 +160,8 @@ export class CourseFilterBuilder {
 			query = query.where(eb => eb.or(filters.idents!.map((v: string) => eb('c1.ident', 'like', `%${v}%`))))
 		}
 
-		if (filters.title) {
-			query = query.where(eb =>
-				eb.or([
-					eb('c1.title', 'like', `%${filters.title}%`),
-					eb('c1.title_cs', 'like', `%${filters.title}%`),
-					eb('c1.title_en', 'like', `%${filters.title}%`),
-					eb('c1.ident', 'like', `%${filters.title}%`)
-				])
-			)
+		if (filters.title?.trim()) {
+			query = query.where(namedLike(filters.title))
 		}
 
 		// Academic period filters
@@ -189,13 +179,14 @@ export class CourseFilterBuilder {
 		}
 
 		if (filters.levels?.length && !['level', 'levels'].includes(ignore!)) {
-			const rawLevels = filters.levels.map(v => LEVEL_DENORM[v] ?? v)
-			query = query.where('c1.level', 'in', rawLevels)
+			// InSIS can name several levels in one value: "bakalářský: 3; magisterský navazující".
+			const labels = filters.levels.map(v => (LEVEL_DENORM[v] ?? v).replace(/[^\p{L}\p{N} ]/gu, '.'))
+			query = query.where(sql<boolean>`c1.level REGEXP ${`(^|; *)(${labels.join('|')})(:|;|$)`}`)
 		}
 
 		if (filters.languages?.length && !['language', 'languages'].includes(ignore!)) {
 			const rawLanguages = filters.languages.map(v => LANGUAGE_DENORM[v] ?? v)
-			query = query.where(eb => eb.or(rawLanguages.map((v: string) => eb('c1.languages', 'like', `%${v}%`))))
+			query = query.where(eb => eb.or(rawLanguages.map((v: string) => eb('c1.languages', 'like', `%${escapeLike(v)}%`))))
 		}
 
 		if (filters.campuses?.length && ignore !== 'campuses') {
@@ -206,40 +197,22 @@ export class CourseFilterBuilder {
 		if (filters.include_times?.length && !['include_times'].includes(ignore!)) {
 			query = query.where(eb =>
 				eb.or(
-					filters
-						.include_times!.filter(t => t.day !== undefined)
-						.map(exc =>
-							eb.and([
-								eb('cus1.day', '=', INSIS_DAY_DENORM[exc.day!] as InSISDay),
-								eb('cus1.time_from', '<', exc.time_to),
-								eb('cus1.time_to', '>', exc.time_from)
-							])
-						)
+					filters.include_times!.map(toBusyTime).flatMap(wanted => {
+						const day = scheduledDay(wanted)
+						if (!day) return []
+						return eb.and([
+							eb(this.slotDay(), '=', INSIS_DAY_DENORM[day]),
+							eb('cus1.time_from', '<', wanted.timeTo),
+							eb('cus1.time_to', '>', wanted.timeFrom),
+							...(wanted.date ? [eb.or([eb('cus1.date', 'is', null), eb('cus1.date', '=', wanted.date)])] : [])
+						])
+					})
 				)
 			)
 		}
 
-		if (filters.exclude_times?.length && !['exclude_times'].includes(ignore!)) {
-			query = query.where(eb => {
-				return eb.or([
-					// Case 1: The course has NO units (catalog-only entry) - keep these
-					eb.not(eb.exists(eb.selectFrom(`${CourseUnitTable._table} as cu2`).select('cu2.id').whereRef('cu2.course_id', '=', 'c1.id'))),
-					// Case 2: The course has at least one unit with at least one NON-conflicting slot
-					// INNER JOIN ensures the slot actually exists (not vacuous truth), then we verify
-					// the slot does NOT match ANY of the exclusion conflict conditions
-					eb.exists(
-						eb
-							.selectFrom(`${CourseUnitTable._table} as cu3`)
-							.innerJoin(`${CourseUnitSlotTable._table} as cus3`, 'cu3.id', 'cus3.unit_id')
-							.select('cus3.id')
-							.whereRef('cu3.course_id', '=', 'c1.id')
-							.where(ebSlot => {
-								const allConflictConditions = filters.exclude_times!.flatMap(exc => buildSlotConflictConditions(ebSlot, exc, 'cus3'))
-								return allConflictConditions.length > 0 ? ebSlot.not(ebSlot.or(allConflictConditions)) : ebSlot.val(true)
-							})
-					)
-				])
-			})
+		if (filters.clashing_ids?.length) {
+			query = query.where('c1.id', 'not in', filters.clashing_ids)
 		}
 
 		// Personnel filters
@@ -268,7 +241,12 @@ export class CourseFilterBuilder {
 
 		if (filters.mode_of_completions?.length && !['mode_of_completion', 'mode_of_completions'].includes(ignore!)) {
 			const rawModes = filters.mode_of_completions.map(v => MODE_OF_COMPLETION_DENORM[v] ?? v)
-			query = query.where('c1.mode_of_completion', 'in', rawModes)
+			query = query.where(eb =>
+				eb.or([
+					eb('c1.mode_of_completion', 'in', rawModes),
+					...(filters.mode_of_completions!.includes(COMPLETION_NOT_STATED) ? [eb('c1.mode_of_completion', 'is', null)] : [])
+				])
+			)
 		}
 
 		if (filters.mode_of_deliveries?.length && !['mode_of_delivery', 'mode_of_deliveries'].includes(ignore!)) {
@@ -297,6 +275,9 @@ export class CourseFilterBuilder {
 				)
 			)
 		}
+
+		if (filters.studolog_min_score !== undefined || filters.studolog_difficulties?.length)
+			query = query.where(sql<boolean>`c1.ident IN (SELECT ident FROM studolog_ratings WHERE checked_at >= CURRENT_TIMESTAMP - INTERVAL 7 DAY)`)
 
 		// Rounded like the score people see, so a course shown with 4.5 passes a minimum of 4.5. Without the cast MySQL
 		// rounds the binary value, and 4.45 becomes 4.4.
@@ -328,28 +309,13 @@ export class CourseFilterBuilder {
 			)
 		}
 
-		// Full-text search filter
-		if (filters.search && filters.search.trim().length >= 2 && ignore !== 'search') {
-			const term = filters.search.trim()
-			const sanitized = this.sanitizeFulltextQuery(term)
-
-			if (sanitized) {
-				const ftsQuery = db
-					.selectFrom(`${CourseTable._table} as fts_c`)
-					.select([
-						'fts_c.id as fts_id',
-						sql<number>`MATCH(fts_c.title_cs, fts_c.title_en, fts_c.aims_of_the_course, fts_c.learning_outcomes, fts_c.course_contents) AGAINST(${sanitized} IN BOOLEAN MODE)`.as(
-							'relevance_score'
-						)
-					])
-					.where(
-						sql`MATCH(fts_c.title_cs, fts_c.title_en, fts_c.aims_of_the_course, fts_c.learning_outcomes, fts_c.course_contents) AGAINST(${sanitized} IN BOOLEAN MODE)`,
-						'>',
-						0
-					)
-
-				query = query.innerJoin(ftsQuery.as('fts'), join => join.onRef('c1.id', '=', 'fts.fts_id'))
-			}
+		if (filters.found_ids && ignore !== 'search') {
+			// One parameter however many courses were found, and the place in the list is the order by relevance.
+			const found = sql<{
+				found_id: number
+				position: number
+			}>`JSON_TABLE(${JSON.stringify(filters.found_ids)}, '$[*]' COLUMNS (position FOR ORDINALITY, found_id INT PATH '$'))`
+			query = query.innerJoin(found.as('found'), join => join.onRef('c1.id', '=', 'found.found_id'))
 		}
 
 		return query
@@ -397,15 +363,15 @@ export class CourseFilterBuilder {
 	}
 
 	/**
-	 * @param {CoursesFilter} filters - The full filter object for the current request.
+	 * @param {ResolvedCoursesFilter} filters - The full filter object for the current request.
 	 * @returns {boolean} true when any filter that reads other tables (times, lecturers, study
 	 *   plan, ratings) is active.
 	 */
-	public static filtersRequireJoins(filters: CoursesFilter): boolean {
+	public static filtersRequireJoins(filters: ResolvedCoursesFilter): boolean {
 		return (
 			!!filters.campuses?.length ||
 			!!filters.include_times?.length ||
-			!!filters.exclude_times?.length ||
+			!!filters.clashing_ids?.length ||
 			!!filters.lecturers?.length ||
 			!!filters.study_plan_ids?.length ||
 			!!filters.groups?.length ||
@@ -413,7 +379,7 @@ export class CourseFilterBuilder {
 			!!filters.assessment_methods?.length ||
 			filters.studolog_min_score !== undefined ||
 			!!filters.studolog_difficulties?.length ||
-			!!filters.search?.trim()
+			!!filters.found_ids
 		)
 	}
 }

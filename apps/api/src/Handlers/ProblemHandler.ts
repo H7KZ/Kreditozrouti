@@ -1,6 +1,6 @@
 import { NextFunction, Request, Response } from 'express'
-import { ApiError } from '@api/Errors'
-import { logger } from '@api/logger'
+import { toPublicError } from '@api/Errors/toPublicError'
+import { recordCause } from '@api/Handlers/ErrorHandler'
 
 const PROBLEM_TITLES: Record<string, string> = {
 	UNAUTHORIZED: 'Unauthorized',
@@ -8,6 +8,7 @@ const PROBLEM_TITLES: Record<string, string> = {
 	VALIDATION: 'Validation failed',
 	NOT_FOUND: 'Not found',
 	RATE_LIMITED: 'Too many requests',
+	UNAVAILABLE: 'Temporarily unavailable',
 	INTERNAL: 'Internal server error'
 }
 
@@ -24,34 +25,21 @@ export function problemType(type: string): string {
 export function ProblemHandler(err: unknown, req: Request, res: Response, _next: NextFunction): void {
 	const request_id = typeof res.locals.wideEvent?.request_id === 'string' ? res.locals.wideEvent.request_id : undefined
 
-	if (err instanceof ApiError) {
-		res.status(err.status)
-			.type('application/problem+json')
-			.json({
-				type: problemType(err.type),
-				title: PROBLEM_TITLES[err.type] ?? err.type,
-				status: err.status,
-				detail: err.message,
-				instance: req.originalUrl.split('?')[0],
-				request_id,
-				// Validation issues go under `errors`; other details (such as the rate limit window) are extension members.
-				...(err.details?.issues ? { errors: err.details.issues } : (err.details ?? {}))
-			})
-		return
-	}
+	const answer = toPublicError(err)
+	recordCause(err, answer, res)
 
-	logger.error({ err }, 'express.unhandled_error')
-
-	// Never echo internal error messages to a partner.
-	res.status(500)
+	if (answer.retryAfterSeconds !== undefined) res.setHeader('Retry-After', answer.retryAfterSeconds)
+	res.status(answer.status)
 		.type('application/problem+json')
 		.json({
-			type: problemType('INTERNAL'),
-			title: PROBLEM_TITLES.INTERNAL,
-			status: 500,
-			detail: 'Internal server error',
+			type: problemType(answer.type),
+			title: PROBLEM_TITLES[answer.type] ?? answer.type,
+			status: answer.status,
+			detail: answer.message,
 			instance: req.originalUrl.split('?')[0],
-			request_id
+			request_id,
+			// Validation issues go under `errors`; other details (such as the rate limit window) are extension members.
+			...(answer.details?.issues ? { errors: answer.details.issues } : (answer.details ?? {}))
 		})
 }
 

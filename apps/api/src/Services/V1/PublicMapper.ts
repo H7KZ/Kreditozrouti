@@ -1,5 +1,5 @@
 import type { PublicCourse, PublicCourseDetail, PublicLecturerRef, PublicSlot, PublicStudyPlan, PublicUnit } from '@kreditozrouti/types'
-import { minutesToTime } from '@kreditozrouti/core/domain'
+import { minutesToTime, slotWeeks } from '@kreditozrouti/core/domain'
 import { CourseWithRelations, StudyPlan } from '@api/Database/types'
 
 /** MySQL datetimes come back as Date from mysql2 but are typed loosely, so accept both. */
@@ -28,7 +28,9 @@ export const PublicMapper = {
 		return {
 			// getSlotType / INSIS_DAY_NORM already normalised these in CourseQueryService, the row types are just wider.
 			type: slot.type as PublicSlot['type'],
-			frequency: slot.frequency,
+			// Weeks are a field of their own, so consumers that know only the two old values keep working.
+			frequency: slot.frequency === 'single' || slot.frequency === null ? slot.frequency : 'weekly',
+			weeks: slotWeeks(slot.frequency) ?? null,
 			day: slot.day as PublicSlot['day'],
 			date: slot.date,
 			time_from: time(slot.time_from),
@@ -44,6 +46,7 @@ export const PublicMapper = {
 			...(includeLecturers ? { lecturer: unit.lecturer && unit.lecturer.trim() !== '-' ? unit.lecturer : null } : {}),
 			capacity: unit.capacity,
 			note: unit.note,
+			has_exceptions: unit.has_exceptions,
 			slots: unit.slots.map(slot => PublicMapper.slot(slot))
 		}
 	},

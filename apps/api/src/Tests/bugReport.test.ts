@@ -2,7 +2,8 @@ import { once } from 'node:events'
 import type { AddressInfo } from 'node:net'
 import express from 'express'
 import { resolveDiscordWebhookUrl } from '../Config/Config'
-import { buildBugReportPayload, redactMessage, redactPath } from '../Services/BugReport/BugReportPayload'
+import { buildBugReportPayload, redactMessage } from '../Services/BugReport/BugReportPayload'
+import { redactPath } from '../Utils/redaction'
 
 const WEBHOOK = 'https://discord.com/api/webhooks/123/secret-token'
 const config = vi.hoisted(() => ({ webhookUrl: '' }))
@@ -28,6 +29,35 @@ describe('bug report payload', () => {
 		expect(redactMessage('see https://kreditozrouti.cz/s/Ab3-xY_9 and /ical/Zz12')).toBe('see https://kreditozrouti.cz/s/[id] and /ical/[id]')
 		expect(redactMessage('write me: jan.novak@vse.cz, +420 777 123 456, 10.0.0.1')).toBe('write me: [e-mail], [phone], [ip]')
 		expect(redactMessage('4IT101 (226055) v 9:15-10:45 má 6 kreditů')).toBe('4IT101 (226055) v 9:15-10:45 má 6 kreditů')
+	})
+
+	it.each([
+		['2001:db8::8a2e:370:7334 nejde', '[ip] nejde'],
+		['IP: fe80::1.', 'IP: [ip].'],
+		['adresa [2001:0db8:0:0:0:0:0:1]:443', 'adresa [[ip]]:443'],
+		['::ffff:10.0.0.1', '[ip]'],
+		['jiří@vse.cz', '[e-mail]'],
+		['jan.novák@seznam.cz', '[e-mail]'],
+		['mail:jan@škola.cz', 'mail:[e-mail]'],
+		['603.123.456', '[phone]'],
+		['volej (+420) 603/123/456.', 'volej [phone].'],
+		['00420 603 123 456', '[phone]'],
+		['603 - 123 - 456', '[phone]'],
+		['(603) 123 456', '[phone]'],
+		['kreditozrouti.cz/S/Ab3-xY_9', 'kreditozrouti.cz/S/[id]'],
+		['odkaz s/Ab3-xY_9', 'odkaz s/[id]'],
+		['Share/Ab3-xY_9', 'Share/[id]']
+	])('removes them however they are written: %s', (typed, sent) => {
+		expect(redactMessage(typed)).toBe(sent)
+	})
+
+	it.each([
+		'4IT101 od 10.09.2026 do 11.09.2026, 9:15-10:45',
+		'kurz 226055/226056 v 10:45:00',
+		'filtr s/bez kolize a std::vector',
+		'verze 1.2.3, NB 177, 12:45::'
+	])('keeps ordinary text: %s', text => {
+		expect(redactMessage(text)).toBe(text)
 	})
 
 	it('cannot ping anyone or hide a link behind text', () => {
@@ -65,7 +95,8 @@ describe('POST /bug-report', () => {
 	async function startApp() {
 		vi.resetModules()
 		const { default: routes } = await import('../Routes/BugReportRoutes')
-		const server = express().use('/bug-report', routes).listen(0)
+		const { default: errorHandler } = await import('../Handlers/ErrorHandler')
+		const server = express().use('/bug-report', routes).use(errorHandler).listen(0)
 		await once(server, 'listening')
 		const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/bug-report`
 

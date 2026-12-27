@@ -30,7 +30,7 @@ services:
             MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
             MYSQL_DATABASE: ${MYSQL_DATABASE:-kreditozrouti}
         ports:
-            - '${MYSQL_HOST_PORT:-43306}:3306'
+            - '127.0.0.1:${MYSQL_HOST_PORT:-43306}:3306'
         volumes:
             - ./data/mysql:/var/lib/mysql
         healthcheck:
@@ -62,7 +62,7 @@ services:
         container_name: kreditozrouti-redis
         command: ['redis-server', '--save', '20', '1', '--appendonly', 'yes', '--loglevel', 'warning']
         ports:
-            - '${REDIS_HOST_PORT:-46379}:6379'
+            - '127.0.0.1:${REDIS_HOST_PORT:-46379}:6379'
         healthcheck:
             test: ['CMD', 'redis-cli', 'ping']
             interval: 5s
@@ -82,17 +82,15 @@ services:
             NODE_ENV: production
             API_PORT: 80
             API_URI: http://localhost/api
-            API_DOMAIN: localhost
             API_ALLOWED_ORIGINS: http://localhost
-            API_SESSION_SECRET: ${API_SESSION_SECRET:-local}
+            # `ENV: local` trusts no proxy, but this api sits behind Traefik.
+            API_TRUSTED_PROXY_HOPS: 1
             API_COMMAND_TOKEN: ${API_COMMAND_TOKEN:-local}
             API_STUDOLOG_KEY: ${API_STUDOLOG_KEY:-}
             DISCORD_BUG_WEBHOOK_URL: ${DISCORD_BUG_WEBHOOK_URL:-}
             WEB_URI: http://localhost
             MYSQL_URI: mysql://root:${MYSQL_ROOT_PASSWORD:-root}@mysql:3306/${MYSQL_DATABASE:-kreditozrouti}
             REDIS_URI: redis://redis:6379
-            GOOGLE_USER: ${GOOGLE_USER:-}
-            GOOGLE_APP_PASSWORD: ${GOOGLE_APP_PASSWORD:-}
         depends_on:
             mysql:
                 condition: service_healthy
@@ -135,12 +133,10 @@ services:
             dockerfile: apps/web/Dockerfile
         container_name: kreditozrouti-web
         environment:
-            VITE_API_URL: http://localhost/api
             VITE_FARO_COLLECTOR_URL: ''
             VITE_APP_VERSION: local
             VITE_APP_ENV: local
             VITE_UMAMI_WEBSITE_ID: ''
-            VITE_UMAMI_SRC: ''
         depends_on:
             - api
         labels:

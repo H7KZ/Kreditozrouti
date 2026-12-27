@@ -38,8 +38,8 @@
     "learning_outcomes": "Po úspěšném absolvování předmětu budou studenti umět:  \n\\- Základy informační architektury uživatelských rozhraní  \n\\- Pojmenovat, definovat a navrhnout UI komponenty  \n\\- Základy estetiky ve vizuálním designu (typografie, barvy)  \n\\- Vytvořit wireframy i interaktivní prototypy rozhraní podle aktuálně platných principů  \n\\- Definovat aspekty Design Operations a proč jsou v design týmech důležité (design systémy a nástroje)  \n\\- Pokročile pracovat s vybraným designovým nástrojem (Figma)",
     "course_contents": "1\\. Základy UI Designu (teoretická východiska, analýza, uspořádání, konzistence, jednoduchost atd.)  \n2\\. Vizuální design 1 (barva, kompozice, typografie)  \n3\\. Vizuální design 2 (metody vizuální prezentace informací)  \n4\\. Metody vizuální prezentace informací  \n5\\. Přístupnost (překážky, guideliny, nástroje)  \n6\\. Informační architektura a UI komponenty (fotografie, seznamy, tabulky, vizualizace dat atd.)  \n7\\. UI modely (Fitts's law, Hick's law, GOMS, Keystroke-level model)  \n8\\. Platformy (desktop, mobil - iOS, Android, tablet)  \n9\\. Prototypování (nástroje, wireframy, interaktivní prototypy) - 2 přednášky  \n10\\. Design Operations (design systém, optimalizace, nástroje, měření, integrace atd.)  \n11\\. Design Engineering (design fyzických produktů, budov atd.)  \n12\\. Nedigitální a nefyzická rozhraní a uživatelská zkušenost",
     "special_requirements": "žádné",
-    "literature_required": null,
-    "literature_recommended": "MONTEIRO, M. Design a job. A Book Apart, 2012. ISBN 978-1-937557-04-1",
+    "literature_required": "TIDWELL, Jenifer. _Designing interfaces._ Sebastopol: O'Reilly Media, 2005. ISBN 0-596-00803-1.[](https://library.vse.cz/sysno?000158428)",
+    "literature_recommended": "MONTEIRO, M. Design a job. A Book Apart, 2012. ISBN 978-1-937557-04-1\n\nNIELSEN, J. Usability Engineering. Morgan Kaufmann, 1993. ISBN 0125184069.\n\nPREECE, J., ROGERS, Y., SHARP, H., BENYON, D., HOLLAND, S., CAREY, T. Human-Computer Interaction: Concepts And Design. Addison Wesley, 1994. ISBN 0201627698.\n\nSHNEIDERMAN, B. Designing the user interface : strategies for effective human-computer interaction. Reading: Addison-Wesley, 2004. ISBN 0321197860.",
     "assessment_methods": [
         {
             "method": "Vypracování semestrální práce",
@@ -62,6 +62,7 @@
             "lecturer": "Bc. Petr Ševcovic",
             "capacity": 21,
             "note": null,
+            "has_exceptions": true,
             "slots": [
                 {
                     "type": "Přednáška",
@@ -78,6 +79,7 @@
             "lecturer": "Bc. Petr Ševcovic",
             "capacity": 21,
             "note": null,
+            "has_exceptions": false,
             "slots": [
                 {
                     "type": "Cvičení",

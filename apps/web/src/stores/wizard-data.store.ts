@@ -1,4 +1,4 @@
-import type { CourseDTO, FacetItem, StudyPlanWithRelationsDTO } from '@kreditozrouti/types'
+import type { CourseNameDTO, FacetItem, StudyPlanWithRelationsDTO } from '@kreditozrouti/types'
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
 import { i18n } from '@web/i18n'
@@ -17,7 +17,7 @@ export const useWizardDataStore = defineStore('wizardData', () => {
 	const yearFacets = ref<FacetItem[]>([])
 	const levelFacets = ref<FacetItem[]>([])
 	const studyPlans = ref<StudyPlanWithRelationsDTO[]>([])
-	const studyPlanCourses = ref<CourseDTO[]>([])
+	const studyPlanCourses = ref<CourseNameDTO[]>([])
 
 	const loading = ref(false)
 	const studyPlanCoursesLoading = ref(false)

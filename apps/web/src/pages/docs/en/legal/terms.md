@@ -25,7 +25,7 @@ You may use Kreditožrouti to:
 ## Important limitations
 
 **Kreditožrouti is a planning tool only.** It does not submit registrations to InSIS. Any schedule you build here must
-be registered manually through the official InSIS enrollment system during the designated enrollment period.
+be registered manually through the official InSIS enrollment system during registration.
 
 **Data may not be fully up to date.** Course data is scraped from InSIS on a scheduled basis. There may be a delay
 between changes in InSIS and their appearance in Kreditožrouti. Always verify course details and availability in the

@@ -1,8 +1,8 @@
+import type { ICalConfig } from '@kreditozrouti/types'
 import type { Period, SelectedCourseUnit } from '@web/types'
-import type { ICalCourseConfig } from '@web/utils/ical'
+import { generateIcal } from '@kreditozrouti/core/domain/ical'
 import analytics from '@web/analytics'
 import { createICalLink } from '@web/services'
-import { generateIcal } from '@web/utils/ical'
 
 /**
  * Usual teaching weeks of a semester, offered as the default in the export dialog where the student can correct them.
@@ -12,15 +12,11 @@ export function getDefaultSemesterDates({ semester, year }: Period): { start: st
 	return semester === 'ZS' ? { start: `${year}-09-21`, end: `${year}-12-18` } : { start: `${year + 1}-02-16`, end: `${year + 1}-05-17` }
 }
 
-// webcal:// uses same host/path as the HTTP API, just a different scheme
-const API_BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? ''
-const WEBCAL_BASE = API_BASE.replace(/^https?:\/\//, 'webcal://')
-
 export function useICalExport() {
-	function exportIcal(units: SelectedCourseUnit[], configs: ICalCourseConfig[], semesterStart: string, semesterEnd: string): void {
+	function exportIcal(units: SelectedCourseUnit[], configs: ICalConfig[], semesterStart: string, semesterEnd: string): void {
 		if (units.length === 0) return
 
-		const icsContent = generateIcal(units, configs, new Date(semesterStart), new Date(semesterEnd))
+		const icsContent = generateIcal(units, configs, { semesterStart, semesterEnd })
 		const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' })
 		const url = URL.createObjectURL(blob)
 		const a = document.createElement('a')
@@ -34,9 +30,11 @@ export function useICalExport() {
 		analytics.track('ical_exported', { unit_count: units.length })
 	}
 
-	async function generateWebcalLink(units: SelectedCourseUnit[], configs: ICalCourseConfig[], semesterStart: string, semesterEnd: string): Promise<string> {
+	async function generateWebcalLink(units: SelectedCourseUnit[], configs: ICalConfig[], semesterStart: string, semesterEnd: string): Promise<string> {
 		const { id } = await createICalLink({ units, configs, semesterStart, semesterEnd })
-		return `${WEBCAL_BASE}/ical/${id}`
+		// The address of the API is a path of this site in the image and a full one in development.
+		const api = new URL(import.meta.env.VITE_API_URL ?? '/api', window.location.origin)
+		return `webcal://${api.host}${api.pathname.replace(/\/$/, '')}/ical/${id}`
 	}
 
 	return { exportIcal, generateWebcalLink }

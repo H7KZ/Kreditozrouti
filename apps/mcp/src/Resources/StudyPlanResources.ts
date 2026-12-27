@@ -1,51 +1,25 @@
-import type { Database } from '@kreditozrouti/types'
+import type { Catalogue } from '@mcp/Catalogue/Catalogue'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
-import type { Kysely } from 'kysely'
 import { ResourceTemplate } from '@modelcontextprotocol/sdk/server/mcp.js'
-import StudyPlanService from '@kreditozrouti/core/services/StudyPlanService'
-import { defineResource, registerResource, registerResourceTemplate } from '@mcp/tools'
+import { parseFaculty } from '@mcp/Courses/CourseSearch'
+import { registerResource, registerResourceTemplate } from '@mcp/tools'
+import { describePlan } from '@mcp/Tools/StudyPlanTools'
 
 export default class StudyPlanResources {
-	private static readonly allPlansResource = defineResource({
-		name: 'VŠE Study Plans',
-		uri: 'vse://study-plans',
-		description: 'All VŠE study plans across all faculties.',
-		mimeType: 'application/json',
-		handler: async (_uri, db) => {
-			const plans = await StudyPlanService.list(db)
-			return {
-				contents: [
-					{
-						uri: 'vse://study-plans',
-						mimeType: 'application/json',
-						text: JSON.stringify(plans, null, 2)
-					}
-				]
-			}
-		}
-	})
-
-	static register(server: McpServer, db: Kysely<Database>): void {
-		registerResource(server, db, StudyPlanResources.allPlansResource)
-
-		const byFacultyTemplate = new ResourceTemplate('vse://study-plans/{faculty_id}', { list: undefined })
-		registerResourceTemplate(server, db, {
+	static register(server: McpServer, catalogue: Catalogue): void {
+		registerResource(server, {
+			name: 'VŠE Study Plans',
+			uri: 'vse://study-plans',
+			description: 'All VŠE study plans with their ids. Long: vse_list_study_plans finds a single plan faster.',
+			read: async () => (await catalogue.studyPlans()).map(describePlan)
+		})
+		registerResourceTemplate(server, {
 			name: 'VŠE Study Plans by Faculty',
-			template: byFacultyTemplate,
-			description: 'Study plans for a specific VŠE faculty. URI: vse://study-plans/{faculty_id}',
-			mimeType: 'application/json',
-			handler: async (uri, variables, db) => {
-				const faculty_id = variables.faculty_id ?? ''
-				const plans = await StudyPlanService.list(db, faculty_id)
-				return {
-					contents: [
-						{
-							uri: uri.toString(),
-							mimeType: 'application/json',
-							text: JSON.stringify(plans, null, 2)
-						}
-					]
-				}
+			template: new ResourceTemplate('vse://study-plans/{faculty_id}', { list: undefined }),
+			description: 'Study plans of one faculty, for example vse://study-plans/FIS.',
+			read: async ({ faculty_id = '' }) => {
+				const faculty = await parseFaculty(catalogue, faculty_id)
+				return (await catalogue.studyPlans()).filter(plan => plan.faculty_id === faculty).map(describePlan)
 			}
 		})
 	}

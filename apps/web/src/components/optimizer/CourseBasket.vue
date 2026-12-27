@@ -125,9 +125,11 @@ function closeWhenLeft(event: FocusEvent) {
 					@focus="open = true"
 				/>
 			</div>
+			<!-- Safari gives a pressed button no focus, so the field would lose it and the list would close before the click. -->
 			<ul
 				v-if="open && suggestions.length > 0"
 				class="absolute z-30 mt-1 w-full overflow-hidden rounded border border-(--insis-border) bg-(--insis-surface) shadow-(--insis-shadow-lg)"
+				@mousedown.prevent
 			>
 				<li v-for="course in suggestions" :key="course.id">
 					<button

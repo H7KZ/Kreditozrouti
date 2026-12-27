@@ -23,12 +23,12 @@
         "learning_outcomes": "Po úspěšném absolvování budou studenti schopni:  \n\\- pochopit podstatu bankovních rizik včetně nástrojů jejich regulace při zapojení a vyhodnocení přístupu ESG a osvojit si praktické využití metod jejich měření a řízení;  \n\\- pochopit podstatu derivátových kontraktů včetně způsobu jejich obchodování a oceňování;  \n\\- využít deriváty k zajištění bankovních rizik i jako investičního nástroje včetně schopnosti samostatné analýzy jejich výnosnosti a rizikovosti",
         "course_contents": "1\\. Bankovní bilance  \n2\\. Úrokové, tržní a měnové riziko, jejich měření, řízení a regulace, včetně zohlednění dopadu ESG rizikových faktorů  \n3\\. Podstata derivátů  \n4\\. Forvardové kontrakty, CFD, financial futures , swapy  \n5\\. Opce, cap, floor, collar  \n6\\. Likviditní riziko, jeho měření, řízení a regulace  \n7\\. Úvěrové riziko, jeho měření, řízení a regulace. Zohlednění fyzických a tranzitivních enviromentálních rizik při vyhodnocování a monitoringu úvěrů, zelené úvěry  \n8\\. Kreditní deriváty  \n9\\. Kapitálové riziko, jeho měření, řízení a regulace  \n10\\. Operační riziko banky a zajištění fungování a případné obnovy činnosti banky při výskytu nepříznivé události včetně ESG  \n11\\. Měření a řízení ziskovosti banky  \n12\\. Účetní zobrazení derivátů",
         "special_requirements": "Nutnou podmínkou pro přihlášení k závěrečnému testu je řádné odevzdání semestrální práce. (Tento kurz byl spolufinancován Evropskou unií, Národním plánem obnovy z projektu NPO\\_VSE\\_MSMT-2146/2024-5.)",
-        "guarantors": null,
+        "guarantors": "doc. Ing. Petr Dvořák, Ph.D.",
         "last_modified_date": "22. 9. 2025",
         "last_modified_by": "Ing. Jana Víchová",
         "study_load": "[{\"activity\":\"Účast na přednáškách\",\"hours\":\"52 h\"},{\"activity\":\"Příprava na přednášky a cvičení samostudiem\",\"hours\":\"26 h\"},{\"activity\":\"Příprava semestrální práce\",\"hours\":\"39 h\"},{\"activity\":\"Příprava na závěrečný test\",\"hours\":\"39 h\"}]",
-        "literature_required": null,
-        "literature_recommended": "KAŠPAROVSKÁ, Vlasta. _Řízení obchodních bank : vybrané kapitoly._ Praha: Beck, 2006. ISBN 80-7179-381-7.[](https://library.vse.cz/sysno?000094328)",
+        "literature_required": "DVOŘÁK, Petr. _Bankovnictví pro bankéře a klienty._ Praha: Linde, 2005. ISBN 80-7201-515-X.[](https://library.vse.cz/sysno?000085668)\n\nDVOŘÁK, Petr. _Deriváty._ Praha: Oeconomica, 2008. ISBN 978-80-245-1435-2.[](https://library.vse.cz/sysno?000131180)\n\nMACDONALD, Steven Scott a KOCH, Timothy W. _Bank management._ Mason: South-Western/Cengage Learning, 2010. ISBN 978-0-324-65578-0.[](https://library.vse.cz/sysno?000180763)",
+        "literature_recommended": "KAŠPAROVSKÁ, Vlasta. _Řízení obchodních bank : vybrané kapitoly._ Praha: Beck, 2006. ISBN 80-7179-381-7.[](https://library.vse.cz/sysno?000094328)\n\nPOLOUČEK, Stanislav. _Bankovnictví._ V Praze: Beck, 2006. ISBN 80-7179-462-7.[](https://library.vse.cz/sysno?000097408)\n\nJÍLEK, Josef. _Finanční a komoditní deriváty v praxi._ Praha: Grada, 2010. ISBN 978-80-247-3696-9.[](https://library.vse.cz/sysno?000177651)\n\nBESSIS, Joël. _Risk management in banking._ Chichester: John Wiley & Sons, 2010. ISBN 978-0-470-01913-9.[](https://library.vse.cz/sysno?000179487)",
         "aims_of_the_course_en": null,
         "learning_outcomes_en": null,
         "course_contents_en": null,
@@ -63,6 +63,7 @@
             "lecturer": "doc. Ing. Petr Dvořák, Ph.D.",
             "capacity": 120,
             "note": null,
+            "has_exceptions": false,
             "slots": [
                 {
                     "type": "Přednáška",

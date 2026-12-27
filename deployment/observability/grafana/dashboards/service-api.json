@@ -247,7 +247,7 @@
       "description": "Time since the oldest running process started.",
       "targets": [
         {
-          "expr": "time() - max(process_start_time_seconds{project=\"kreditozrouti\", service=\"api\", env=\"$env\"})",
+          "expr": "time() - min(process_start_time_seconds{project=\"kreditozrouti\", service=\"api\", env=\"$env\"})",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -358,7 +358,7 @@
         "orientation": "auto"
       },
       "title": "Origin probe",
-      "description": "GET /api/health through Traefik with the public Host header.",
+      "description": "GET /api/health of the public address, through Cloudflare like a visitor.",
       "targets": [
         {
           "expr": "min(probe_success{project=\"kreditozrouti\", service=\"api\", env=\"$env\"})",
@@ -766,7 +766,7 @@
           "reverse": false
         },
         "filterValues": {
-          "le": 1e-9
+          "le": 1e-09
         },
         "showValue": "auto",
         "cellGap": 1,
@@ -1944,12 +1944,391 @@
     {
       "type": "row",
       "collapsed": false,
+      "id": 1,
+      "panels": [],
+      "title": "Data and stores",
+      "gridPos": {
+        "x": 0,
+        "y": 81,
+        "h": 1,
+        "w": 24
+      }
+    },
+    {
+      "type": "timeseries",
+      "transparent": false,
+      "repeatDirection": "h",
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none"
+            }
+          },
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "blue"
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "title": "Stores reachable",
+      "description": "data_store_up as the api sees MySQL and Redis: 1 is reachable. Behind DataStoreDown.",
+      "targets": [
+        {
+          "expr": "min by (store) (data_store_up{project=\"kreditozrouti\", env=\"$env\"})",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "legendFormat": "{{store}}",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 82
+      }
+    },
+    {
+      "type": "timeseries",
+      "transparent": false,
+      "repeatDirection": "h",
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none"
+            }
+          },
+          "unit": "percentunit",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "blue"
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "title": "Redis memory",
+      "description": "Share of the limit in use. Redis refuses writes when it is full.",
+      "targets": [
+        {
+          "expr": "max(redis_memory_used_bytes{project=\"kreditozrouti\", env=\"$env\"}) / max(redis_memory_max_bytes{project=\"kreditozrouti\", env=\"$env\"})",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "legendFormat": "used",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 82
+      }
+    },
+    {
+      "type": "timeseries",
+      "transparent": false,
+      "repeatDirection": "h",
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none"
+            }
+          },
+          "unit": "s",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "blue"
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "title": "Age of the course data",
+      "description": "Time since the median course of a semester was read from InSIS. Behind CatalogDataStale.",
+      "targets": [
+        {
+          "expr": "time() - (max by (semester, year) (catalog_median_scrape_timestamp_seconds{project=\"kreditozrouti\", env=\"$env\"}) > 0)",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "legendFormat": "{{semester}} {{year}}",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 90
+      }
+    },
+    {
+      "type": "timeseries",
+      "transparent": false,
+      "repeatDirection": "h",
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 60,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "normal"
+            }
+          },
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "blue"
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "title": "Answers of Studolog",
+      "description": "studolog_responses_total by HTTP status, a minute.",
+      "targets": [
+        {
+          "expr": "sum by (status) (rate(studolog_responses_total{project=\"kreditozrouti\", env=\"$env\"}[$__rate_interval])) * 60",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "legendFormat": "{{status}}",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 90
+      }
+    },
+    {
+      "type": "timeseries",
+      "transparent": false,
+      "repeatDirection": "h",
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 60,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "normal"
+            }
+          },
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "blue"
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "title": "Partner requests",
+      "description": "api_consumer_requests_total by partner and result, a minute.",
+      "targets": [
+        {
+          "expr": "sum by (consumer, status_class) (rate(api_consumer_requests_total{project=\"kreditozrouti\", env=\"$env\"}[$__rate_interval])) * 60",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "legendFormat": "{{consumer}} {{status_class}}",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 98
+      }
+    },
+    {
+      "type": "timeseries",
+      "transparent": false,
+      "repeatDirection": "h",
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none"
+            }
+          },
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "blue"
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "title": "Quota store errors",
+      "description": "api_quota_store_errors_total: the quota of a partner could not be read or counted.",
+      "targets": [
+        {
+          "expr": "sum(increase(api_quota_store_errors_total{project=\"kreditozrouti\", env=\"$env\"}[$__rate_interval]))",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "legendFormat": "errors",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 98
+      }
+    },
+    {
+      "type": "row",
+      "collapsed": false,
       "id": 0,
       "panels": [],
       "title": "Logs",
       "gridPos": {
         "x": 0,
-        "y": 81,
+        "y": 106,
         "h": 1,
         "w": 24
       }
@@ -2013,7 +2392,7 @@
         "h": 6,
         "w": 24,
         "x": 0,
-        "y": 82
+        "y": 107
       }
     },
     {
@@ -2050,7 +2429,7 @@
         "h": 10,
         "w": 24,
         "x": 0,
-        "y": 88
+        "y": 113
       }
     }
   ]

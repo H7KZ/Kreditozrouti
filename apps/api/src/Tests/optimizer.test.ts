@@ -1,19 +1,16 @@
-import type { ScoreBreakdown, SolverAssignment, SolverSlotCandidate, SolverVariable } from '@kreditozrouti/core/domain'
+import type { Meeting, ScoreBreakdown, SolverAssignment, SolverOption, SolverVariable } from '@kreditozrouti/core/domain'
 import type { CourseUnitType, Day, SolverConstraints } from '@kreditozrouti/types'
 import { DEFAULT_WEIGHTS, diversityFilter, scoreCandidate, solveWithDeadline } from '@kreditozrouti/core/domain'
 import { describe, expect, it } from 'vitest'
 
-function slot(overrides: Partial<SolverSlotCandidate> = {}): SolverSlotCandidate {
+/** A class with one meeting; the meeting fields can be given directly. */
+function slot({ courseId = 1, unitType = 'lecture', ...meeting }: Partial<Meeting> & { courseId?: number; unitType?: CourseUnitType } = {}): SolverOption {
+	const unitId = meeting.unitId ?? 1
 	return {
-		day: 'monday',
-		timeFrom: 480,
-		timeTo: 560,
-		location: 'RB.101',
-		unitId: 1,
-		slotId: 1,
-		courseId: 1,
-		unitType: 'lecture',
-		...overrides
+		courseId,
+		unitType,
+		unitId,
+		meetings: [{ day: 'monday', timeFrom: 480, timeTo: 560, location: 'RB.101', slotId: 1, ...meeting, unitId }]
 	}
 }
 
@@ -32,7 +29,7 @@ describe('solveWithDeadline', () => {
 			}
 		]
 
-		const result = solveWithDeadline(variables, [], 1000)
+		const result = solveWithDeadline(variables, 1000)
 
 		expect(result.candidates.length).toBeGreaterThanOrEqual(1)
 		expect(result.partial).toBe(false)
@@ -55,7 +52,7 @@ describe('solveWithDeadline', () => {
 			}
 		]
 
-		const result = solveWithDeadline(variables, [], 1000)
+		const result = solveWithDeadline(variables, 1000)
 
 		expect(result.candidates).toEqual([])
 	})
@@ -75,7 +72,7 @@ describe('solveWithDeadline', () => {
 			}
 		]
 
-		const result = solveWithDeadline(variables, [], 1000)
+		const result = solveWithDeadline(variables, 1000)
 
 		expect(result.candidates.length).toBe(1)
 		const constraints: SolverConstraints = {}
@@ -109,11 +106,38 @@ describe('solveWithDeadline', () => {
 		]
 
 		const start = Date.now()
-		const result = solveWithDeadline(variables, [], -1)
+		const result = solveWithDeadline(variables, -1)
 		const elapsedMs = Date.now() - start
 
 		expect(result.partial).toBe(true)
 		expect(elapsedMs).toBeLessThan(1000)
+	})
+
+	it('finds every timetable of a small basket and says so, but not of a large one', () => {
+		const days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday'] as const
+		const basket = (courses: number): SolverVariable[] =>
+			Array.from({ length: courses }, (_, course) => ({
+				courseId: course,
+				unitType: 'lecture',
+				domain: Array.from({ length: 4 }, (_, i) =>
+					slot({
+						courseId: course,
+						unitId: course * 10 + i,
+						slotId: course * 10 + i,
+						day: days[course],
+						timeFrom: 480 + i * 100,
+						timeTo: 570 + i * 100
+					})
+				)
+			}))
+
+		const small = solveWithDeadline(basket(3), 5000)
+		expect(small.candidates).toHaveLength(64)
+		expect(small.partial).toBe(false)
+
+		const large = solveWithDeadline(basket(5), 5000)
+		expect(large.partial).toBe(true)
+		expect(large.candidates.length).toBeLessThanOrEqual(480)
 	})
 
 	it('sets partial:true when given a deadline already in the past', () => {
@@ -126,7 +150,7 @@ describe('solveWithDeadline', () => {
 		]
 
 		// Negative budget => deadline = Date.now() - N, already in the past
-		const result = solveWithDeadline(variables, [], -1000)
+		const result = solveWithDeadline(variables, -1000)
 
 		expect(result.partial).toBe(true)
 	})
@@ -164,41 +188,53 @@ describe('scoreCandidate', () => {
 		expect(breakdown.campusConflicts * DEFAULT_WEIGHTS.campusConflict).toBeLessThanOrEqual(breakdown.total)
 		expect(breakdown.campusConflicts * DEFAULT_WEIGHTS.campusConflict).toBe(1 * DEFAULT_WEIGHTS.campusConflict)
 	})
+
+	it.each([
+		['exactly as long as allowed', 180, 0],
+		['a minute longer', 179, 1]
+	])('judges a run of classes %s', (_case, max_consecutive_minutes, longStudyBlocks) => {
+		const assignment: SolverAssignment = {
+			'1:lecture': slot({ courseId: 1, unitId: 1, slotId: 1, timeFrom: 480, timeTo: 570 }),
+			// A short break belongs to the run.
+			'2:lecture': slot({ courseId: 2, unitId: 2, slotId: 2, timeFrom: 580, timeTo: 660 })
+		}
+		expect(scoreCandidate(assignment, { max_consecutive_minutes })).toMatchObject({
+			longStudyBlocks,
+			total: longStudyBlocks * DEFAULT_WEIGHTS.consecutiveBlockOverage
+		})
+	})
 })
 
 describe('diversityFilter', () => {
-	it('drops a near-duplicate (slot-pick distance < 2) and keeps distinct candidates, capping at maxResults', () => {
+	it('prefers a timetable that differs in two classes and gives a free place to one that differs in one', () => {
 		const a: SolverAssignment = {
 			'1:lecture': slot({ courseId: 1, unitId: 1, slotId: 1 }),
-			'2:lecture': slot({ courseId: 2, unitId: 2, slotId: 2 })
+			'2:lecture': slot({ courseId: 2, unitId: 2, slotId: 2, day: 'tuesday' })
 		}
-		// near-duplicate of `a`: only one variable's slotId differs => distance 1 (< 2)
-		const aNearDuplicate: SolverAssignment = {
+		const oneOther: SolverAssignment = {
 			'1:lecture': slot({ courseId: 1, unitId: 1, slotId: 1 }),
-			'2:lecture': slot({ courseId: 2, unitId: 3, slotId: 3 })
+			'2:lecture': slot({ courseId: 2, unitId: 3, slotId: 3, day: 'wednesday' })
 		}
-		// distinct candidate: both variables differ => distance 2 (>= 2)
 		const b: SolverAssignment = {
-			'1:lecture': slot({ courseId: 1, unitId: 4, slotId: 4 }),
-			'2:lecture': slot({ courseId: 2, unitId: 5, slotId: 5 })
+			'1:lecture': slot({ courseId: 1, unitId: 4, slotId: 4, day: 'thursday' }),
+			'2:lecture': slot({ courseId: 2, unitId: 5, slotId: 5, day: 'friday' })
 		}
 
-		const result = diversityFilter([a, aNearDuplicate, b], 5)
-
-		expect(result).toHaveLength(2)
-		expect(result).toContainEqual(a)
-		expect(result).toContainEqual(b)
-		expect(result).not.toContainEqual(aNearDuplicate)
+		expect(diversityFilter([a, oneOther, b], 2)).toEqual([a, b])
+		expect(diversityFilter([a, oneOther, b], 5)).toEqual([a, oneOther, b])
 	})
 
 	it('returns at most maxResults even when given more than that many distinct candidates', () => {
 		const candidates: SolverAssignment[] = Array.from({ length: 8 }, (_, i) => ({
-			'1:lecture': slot({ courseId: 1, unitId: i + 1, slotId: i + 1 })
+			'1:lecture': slot({ courseId: 1, unitId: i + 1, slotId: i + 1, timeFrom: 480 + i * 90, timeTo: 570 + i * 90 })
 		}))
 
-		const result = diversityFilter(candidates, 5)
+		expect(diversityFilter(candidates, 5)).toHaveLength(5)
+	})
 
-		expect(result.length).toBeLessThanOrEqual(5)
+	it('treats parallels at the same time as one timetable', () => {
+		const room = (unitId: number, location: string): SolverAssignment => ({ '1:lecture': slot({ unitId, slotId: unitId, location }) })
+		expect(diversityFilter([room(1, 'RB 101'), room(2, 'RB 102')], 5)).toHaveLength(1)
 	})
 })
 
@@ -220,23 +256,15 @@ describe('performance at realistic scale', () => {
 	 * within budget (this is NOT a trivial all-conflict-free fixture).
 	 */
 	function buildSyntheticVariable(courseId: number, unitType: CourseUnitType, homeBucket: number): SolverVariable {
-		const domain: SolverSlotCandidate[] = [0, 1, 2].map(offset => {
+		const domain: SolverOption[] = [0, 1, 2].map(offset => {
 			const bucket = (homeBucket + offset) % BUCKET_COUNT
 			const day = DAYS[Math.floor(bucket / HOUR_SLOTS.length)]
 			const timeFrom = HOUR_SLOTS[bucket % HOUR_SLOTS.length]
 			// Alternate campuses so some domain choices carry a soft campus conflict, exercising
 			// scoring without making the whole pool trivially single-campus.
 			const location = (courseId + offset) % 2 === 0 ? 'JM.101' : 'RB.101'
-			return {
-				day,
-				timeFrom,
-				timeTo: timeFrom + 90,
-				location,
-				unitId: nextUnitId++,
-				slotId: courseId * 1000 + (unitType === 'lecture' ? 0 : 500) + offset,
-				courseId,
-				unitType
-			}
+			const slotId = courseId * 1000 + (unitType === 'lecture' ? 0 : 500) + offset
+			return slot({ day, timeFrom, timeTo: timeFrom + 90, location, unitId: nextUnitId++, slotId, courseId, unitType })
 		})
 		return { courseId, unitType, domain }
 	}
@@ -256,15 +284,14 @@ describe('performance at realistic scale', () => {
 		return variables
 	}
 
-	it('solves a 20-course x up to 2-unit-type x 3-slot pool in under 5s, completing (not truncated by the deadline)', () => {
+	it('solves a 20-course x up to 2-unit-type x 3-slot pool well before the deadline', () => {
 		const variables = buildSyntheticVariables()
 
 		const start = Date.now()
-		const result = solveWithDeadline(variables, [], 4500)
+		const result = solveWithDeadline(variables, 4500)
 		const elapsedMs = Date.now() - start
 
-		expect(elapsedMs).toBeLessThan(5000)
-		expect(result.partial).toBe(false)
+		expect(elapsedMs).toBeLessThan(4000)
 		expect(result.candidates.length).toBeGreaterThan(0)
 	})
 })

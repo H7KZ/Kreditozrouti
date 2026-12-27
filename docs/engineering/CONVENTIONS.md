@@ -36,7 +36,7 @@ ASCII punctuation in code, comments, config, scripts, commit messages and develo
 
 Allowed to keep their characters:
 
-- User-facing copy: `apps/web/src/locales/`, `apps/api/src/I18n/`, `apps/web/src/pages/docs/`, `apps/web/src/legal/`, `apps/web/index.html`, `apps/web/public/`, Vue template text and page meta, and string literals shown in the UI.
+- User-facing copy: `apps/web/src/locales/`, `apps/web/src/pages/docs/`, `apps/web/src/legal/`, `apps/web/index.html`, `apps/web/public/`, Vue template text and page meta, and string literals shown in the UI.
 - Text an AI client reads as product copy: MCP tool, resource and prompt descriptions in `apps/mcp/src/`.
 - Exact domain text, such as Czech assessment strings in `packages/core/src/domain/assessment.ts`.
 - Fixtures (`fixtures/`), Grafana dashboards, vendored toolkit files, `pnpm-lock.yaml`, `docs/dev/`, `docs/archive/`.
@@ -63,7 +63,7 @@ What the repository does; follow it in new code.
 | `apps/web`                   | lowercase                                   | Components PascalCase; composables and utils camelCase (`useX.ts`); stores `kebab-case.store.ts`; pages lowercase (file routing) |
 | `packages/*`                 | kebab-case (`course-search/`)               | camelCase, or PascalCase for service classes                                                                                     |
 | Migrations                   | -                                           | `YYYYMMDDHHMMSS_snake_name.ts`. The three oldest use `000N_`. Never rename: names are stored in the database.                    |
-| Tests                        | `src/Tests/` in `api` and `scraper`         | Next to the code (`*.test.ts`) in `web`                                                                                          |
+| Tests                        | `src/Tests/` in `api`, `scraper` and `mcp`  | Next to the code (`*.test.ts`) in `web`                                                                                          |
 | Developer docs               | lowercase                                   | Reference pages `UPPER_CASE.md`; runbooks and ADRs `kebab-case.md`                                                               |
 
 `clients/` and the two test layouts stay as they are: renaming churns imports for no reader gain. File names are checked by `unicorn/filename-case`.

@@ -18,12 +18,12 @@
     "level": null,
     "year_of_study": null,
     "lecturers": "Ing. Hana Krohová",
-    "guarantors": null,
+    "guarantors": "Ing. Hana Krohová",
     "lecturer_refs": [
         {
             "id": 84460,
             "name": "Ing. Hana Krohová",
-            "role": "lecturer"
+            "role": "guarantor"
         }
     ],
     "prerequisites": "žádné",
@@ -41,6 +41,7 @@
             "lecturer": "Ing. Hana Krohová",
             "capacity": 100,
             "note": "Účast na výuce prostřednictvím Microsoft Teams.",
+            "has_exceptions": false,
             "slots": [
                 {
                     "type": "Cvičení",

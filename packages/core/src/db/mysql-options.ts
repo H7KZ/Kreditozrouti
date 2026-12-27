@@ -17,8 +17,9 @@ export function mysqlConnectionOptions(uri: string): { uri: string; allowPublicK
 }
 
 /**
- * Most connections one process of each service may open; a query waits when its pool is full. The sum over all replicas, doubled
- * for the minutes of a deploy, stays under `max_connections` with room for the backup and an operator.
+ * Most connections one process of each service may open. MySQL refuses everybody, visitors included, once its
+ * `max_connections` is reached, while a full pool only makes a query wait its turn. The sum over all replicas, doubled for
+ * the minutes of a deploy, must leave room for the backup and an operator.
  */
 const POOL_SIZE = { api: 8, mcp: 5 }
 

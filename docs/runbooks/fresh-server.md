@@ -21,8 +21,7 @@ This repository has no ingress of its own.
 
 ## 1. Accounts and DNS (before touching the server)
 
-- **Cloudflare:** the `kreditozrouti.cz` zone with proxying on. Standalone mode also needs a scoped API token
-  (`Zone:DNS:Edit` on that zone) for the DNS-01 certificate challenge, and a hostname for the Traefik dashboard.
+- **Cloudflare:** the `kreditozrouti.cz` zone with proxying on.
 - **Backblaze B2 and Healthchecks.io:** the host's bucket, writer and reader keys, the offline age identity and the
   Healthchecks project. The Toolkit's `scripts/setup-secrets.py --apply` puts them into this repository's secrets and
   creates the backup checks ([Backups](backups.md#set-up)). If they exist already (moving servers) keep them.

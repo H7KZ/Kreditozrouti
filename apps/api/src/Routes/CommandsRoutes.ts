@@ -8,7 +8,6 @@ import RunInSISStudyPlanScraperController from '@api/Controllers/Commands/RunInS
 import RunInSISStudyPlansScraperController from '@api/Controllers/Commands/RunInSISStudyPlansScraperController'
 import RunInSISSweeperController from '@api/Controllers/Commands/RunInSISSweeperController'
 import CommandMiddleware from '@api/Middlewares/CommandMiddleware'
-import LoggerMiddleware from '@api/Middlewares/LoggerMiddleware'
 import { ParserJSONMiddleware } from '@api/Middlewares/ParserMiddleware'
 
 /**
@@ -19,16 +18,16 @@ import { ParserJSONMiddleware } from '@api/Middlewares/ParserMiddleware'
  */
 const CommandsRoutes = Router()
 
-CommandsRoutes.post('/insis/catalog', ParserJSONMiddleware, CommandMiddleware, LoggerMiddleware, RunInSISCatalogScraperController)
-CommandsRoutes.post('/insis/course', ParserJSONMiddleware, CommandMiddleware, LoggerMiddleware, RunInSISCourseScraperController)
+CommandsRoutes.post('/insis/catalog', ParserJSONMiddleware, CommandMiddleware, RunInSISCatalogScraperController)
+CommandsRoutes.post('/insis/course', ParserJSONMiddleware, CommandMiddleware, RunInSISCourseScraperController)
 
-CommandsRoutes.post('/insis/studyplans', ParserJSONMiddleware, CommandMiddleware, LoggerMiddleware, RunInSISStudyPlansScraperController)
-CommandsRoutes.post('/insis/studyplan', ParserJSONMiddleware, CommandMiddleware, LoggerMiddleware, RunInSISStudyPlanScraperController)
+CommandsRoutes.post('/insis/studyplans', ParserJSONMiddleware, CommandMiddleware, RunInSISStudyPlansScraperController)
+CommandsRoutes.post('/insis/studyplan', ParserJSONMiddleware, CommandMiddleware, RunInSISStudyPlanScraperController)
 
-CommandsRoutes.post('/insis/academic-schedules', ParserJSONMiddleware, CommandMiddleware, LoggerMiddleware, RunInSISAcademicSchedulesScraperController)
-CommandsRoutes.post('/insis/faculty-timetables', ParserJSONMiddleware, CommandMiddleware, LoggerMiddleware, RunInSISFacultyTimetablesScraperController)
-CommandsRoutes.post('/insis/sweep', CommandMiddleware, LoggerMiddleware, RunInSISSweeperController)
+CommandsRoutes.post('/insis/academic-schedules', ParserJSONMiddleware, CommandMiddleware, RunInSISAcademicSchedulesScraperController)
+CommandsRoutes.post('/insis/faculty-timetables', ParserJSONMiddleware, CommandMiddleware, RunInSISFacultyTimetablesScraperController)
+CommandsRoutes.post('/insis/sweep', CommandMiddleware, RunInSISSweeperController)
 
-CommandsRoutes.post('/insis/retry-failed', ParserJSONMiddleware, CommandMiddleware, LoggerMiddleware, RetryFailedInSISScrapesController)
+CommandsRoutes.post('/insis/retry-failed', ParserJSONMiddleware, CommandMiddleware, RetryFailedInSISScrapesController)
 
 export default CommandsRoutes

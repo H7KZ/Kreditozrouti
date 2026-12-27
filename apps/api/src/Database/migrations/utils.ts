@@ -1,5 +1,10 @@
 import { Expression, Kysely, sql } from 'kysely'
 
+/** Only "the index is there already". Duplicate rows (ER_DUP_ENTRY) mean that a unique index was not created. */
+function isIndexExistsError(error: unknown): boolean {
+	return typeof error === 'object' && error !== null && 'code' in error && error.code === 'ER_DUP_KEYNAME'
+}
+
 export async function createIndexSafe(db: Kysely<any>, indexName: string, tableName: string, columns: string[] | Expression<any>): Promise<void> {
 	try {
 		let query = db.schema.createIndex(indexName).on(tableName)
@@ -12,17 +17,7 @@ export async function createIndexSafe(db: Kysely<any>, indexName: string, tableN
 
 		await query.execute()
 	} catch (error: unknown) {
-		// Error 1061: Duplicate key name (Index already exists)
-		// Error 1062: Duplicate entry (Index already exists)
-		if (
-			error &&
-			typeof error === 'object' &&
-			(('code' in error && (error.code === 'ER_DUP_KEYNAME' || error.code === 'ER_DUP_ENTRY')) ||
-				('errno' in error && (error.errno === 1061 || error.errno === 1062)))
-		) {
-			return // Safely ignore
-		}
-		throw error
+		if (!isIndexExistsError(error)) throw error
 	}
 }
 
@@ -30,17 +25,7 @@ export async function createUniqueIndexSafe(db: Kysely<any>, indexName: string, 
 	try {
 		await db.schema.createIndex(indexName).unique().on(tableName).columns(columns).execute()
 	} catch (error: unknown) {
-		// Error 1061: Duplicate key name (Index already exists)
-		// Error 1062: Duplicate entry (Index already exists)
-		if (
-			error &&
-			typeof error === 'object' &&
-			(('code' in error && (error.code === 'ER_DUP_KEYNAME' || error.code === 'ER_DUP_ENTRY')) ||
-				('errno' in error && (error.errno === 1061 || error.errno === 1062)))
-		) {
-			return // Safely ignore
-		}
-		throw error
+		if (!isIndexExistsError(error)) throw error
 	}
 }
 

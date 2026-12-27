@@ -4,15 +4,12 @@ set -Eeuo pipefail
 # ==============================================================================
 # Script Name: validate.sh
 # Description: Validates this repository's observability bundle before it ships:
-#              promtool rule check and rule unit tests (the image the shared stack's
-#              Prometheus runs), YAML/JSON parse of the Loki rules and dashboards, and
-#              the contract checks (every rule selects project="kreditozrouti"; every
-#              dashboard datasource uid is `prometheus`, `loki-kreditozrouti` or `umami`).
+#              promtool checks of scrape.yml and the rules and rule unit tests (the image
+#              the shared stack's Prometheus runs), and contract.py for what promtool cannot see.
 #              Files are copied into a throwaway container with `docker cp`, not
 #              bind-mounted, so it behaves the same on a laptop and on the self-hosted runner.
 #
 # Usage:       bash deployment/observability/validate.sh
-#              (Git Bash on Windows: MSYS_NO_PATHCONV=1 bash deployment/observability/validate.sh)
 # ==============================================================================
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -24,15 +21,20 @@ source "$SCRIPT_DIR/../vendor/toolkit/log.sh"
 # The image whose promtool judges the rules; keep it on the Prometheus line the shared stack runs.
 readonly PROMETHEUS_IMAGE='prom/prometheus:v3.17.0'
 
-FAILED=()
+# Git Bash on Windows would turn the paths inside the container into Windows ones.
+export MSYS_NO_PATHCONV=1
 
-# run <name> <entrypoint> <target dir> [args...]: copies the bundle's prometheus/ directory into the container.
+FAILED=()
+WORK_DIR="$(mktemp -d)"
+trap 'rm -rf "$WORK_DIR"' EXIT
+
+# run <name> <entrypoint> <target dir> [args...]: copies the bundle's rules, tests and scrape.yml into the container.
 run() {
     local name="$1" entrypoint="$2" target="$3"
     shift 3
-    local id output status=0 source="$SCRIPT_DIR/prometheus"
+    local id output status=0 source="$WORK_DIR"
     id="$(docker create --entrypoint "$entrypoint" "$PROMETHEUS_IMAGE" "$@")"
-    # Git Bash on Windows: hand docker a native path (run with MSYS_NO_PATHCONV=1 there).
+    # Git Bash on Windows: hand docker a native path.
     command -v cygpath >/dev/null && source="$(cygpath -m "$source")"
     docker cp "$source/." "$id:$target" >/dev/null
     output="$(docker start --attach "$id" 2>&1)" || status=$?
@@ -46,53 +48,17 @@ run() {
     fi
 }
 
-# Parses every file and enforces the bundle contract (docs/architecture/MONITORING.md).
+# What promtool cannot see: selectors, runbook links, a firing and a silent test per alert, datasources.
 contract() {
-    local dir="$SCRIPT_DIR" python
+    local root="$SCRIPT_DIR/../.." python
     python="$(command -v python3 || command -v python)" || {
         log_error 'python is required for the contract check'
         FAILED+=('contract')
         return
     }
-    if "$python" - "$dir" <<'PY'
-import glob, json, re, sys
-import yaml
-
-root = sys.argv[1]
-problems = []
-
-for path in sorted(glob.glob(f"{root}/prometheus/rules/*.yml") + glob.glob(f"{root}/loki/rules/*.yml")):
-    for group in yaml.safe_load(open(path, encoding="utf-8"))["groups"]:
-        for rule in group["rules"]:
-            name = rule.get("alert") or rule.get("record")
-            if 'project="kreditozrouti"' not in rule["expr"] and rule.get("alert") != "Watchdog":
-                problems.append(f'{path}: {name} does not select project="kreditozrouti"')
-
-allowed = {"prometheus", "loki-kreditozrouti", "umami", "-- Grafana --"}
-
-def datasources(node):
-    if isinstance(node, dict):
-        ds = node.get("datasource")
-        if isinstance(ds, dict) and "uid" in ds:
-            yield ds["uid"]
-        for value in node.values():
-            yield from datasources(value)
-    elif isinstance(node, list):
-        for value in node:
-            yield from datasources(value)
-
-for path in sorted(glob.glob(f"{root}/grafana/dashboards/*.json")):
-    dashboard = json.load(open(path, encoding="utf-8"))
-    for uid in set(datasources(dashboard)):
-        if uid not in allowed and not re.fullmatch(r"\$\{?\w+\}?", uid):
-            problems.append(f"{path}: datasource uid {uid!r} is not one the shared stack provisions")
-
-if problems:
-    print("\n".join(problems))
-    sys.exit(1)
-PY
-    then
-        log_ok 'bundle contract (project selectors, datasource uids, rule and dashboard syntax)'
+    command -v cygpath >/dev/null && root="$(cygpath -m "$root")"
+    if "$python" "$root/deployment/observability/contract.py" "$root"; then
+        log_ok 'bundle contract (project selectors, runbook links, tests per alert, datasource uids)'
     else
         log_error 'bundle contract'
         FAILED+=('contract')
@@ -100,8 +66,14 @@ PY
 }
 
 main() {
-    run 'promtool check rules' sh /bundle -c 'promtool check rules /bundle/rules/*.yml'
-    run 'promtool test rules' promtool /bundle test rules /bundle/tests/alerts.test.yml
+    cp -R "$SCRIPT_DIR"/prometheus/* "$SCRIPT_DIR/scrape.yml" "$WORK_DIR/"
+    # Loads scrape.yml the way the shared stack does.
+    printf 'rule_files: [rules/*.yml]\nscrape_config_files: [scrape.yml]\n' >"$WORK_DIR/prometheus.yml"
+
+    run 'promtool check config (scrape.yml)' promtool /bundle check config --syntax-only /bundle/prometheus.yml
+    # The shared stack's installer refuses two alerts with the same name and labels.
+    run 'promtool check rules' sh /bundle -c 'promtool check rules --lint=duplicate-rules --lint-fatal /bundle/rules/*.yml'
+    run 'promtool test rules' sh /bundle -c 'promtool test rules /bundle/tests/*.test.yml'
     contract
 
     if [[ ${#FAILED[@]} -gt 0 ]]; then

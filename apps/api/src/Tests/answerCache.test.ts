@@ -5,20 +5,39 @@ const stored = new Map<string, Buffer>()
 const memory = { used: 40 * MB, max: 256 * MB }
 const info = vi.fn(() => Promise.resolve(`# Memory\r\nused_memory:${memory.used}\r\nused_memory_human:x\r\nmaxmemory:${memory.max}\r\n`))
 
-vi.mock('@api/clients', () => ({
-	redis: {
+const state = new Map<string, string>()
+const set = vi.fn((key: string, value: Buffer | string, ...options: unknown[]) => {
+	if (typeof value !== 'string') return Promise.resolve(void stored.set(key, value))
+	const previous = state.get(key) ?? null
+	if (previous === null || !options.includes('NX')) state.set(key, value)
+	return Promise.resolve(previous)
+})
+
+vi.mock('@api/clients', () => {
+	const redis = {
 		getBuffer: (key: string) => Promise.resolve(stored.get(key) ?? null),
-		set: (key: string, value: Buffer) => Promise.resolve(stored.set(key, value)),
+		set,
+		/** The one script of the cache: store when the state is still the one the answer was computed from. */
+		eval: (_script: string, _keys: number, key: string, stateKey: string, value: Buffer, _ttl: number, current: string) =>
+			state.get(stateKey) === current ? set(key, value) : Promise.resolve(null),
+		del: (...keys: string[]) => Promise.resolve(keys.forEach(key => stored.delete(key) || state.delete(key))),
+		scan: (_cursor: string, _match: string, pattern: string) =>
+			Promise.resolve(['0', [...stored.keys()].filter(key => key.startsWith(pattern.slice(0, -1)))]),
 		info
 	}
-}))
+	return { redis, queueRedis: redis }
+})
 
-const { readAnswer, storeAnswer } = await import('../Services/answerCache')
+const { dropCatalogAnswers, lookUpAnswer } = await import('../Services/answerCache')
+
+const readAnswer = async (key: string) => (await lookUpAnswer(key)).json
+const storeAnswer = async (key: string, json: string, ttl: number) => (await lookUpAnswer(key)).store(json, ttl)
 
 /** The memory reading is reused for a moment, so every test starts later than the one before. */
 let now = 1_000_000
 beforeEach(() => {
 	stored.clear()
+	state.clear()
 	info.mockClear()
 	memory.used = 40 * MB
 	memory.max = 256 * MB
@@ -87,6 +106,38 @@ describe('cached answers', () => {
 		info.mockRejectedValueOnce(new Error('connection lost'))
 
 		await expect(storeAnswer('cache:a', courses, 300)).resolves.toBeUndefined()
+		expect(stored.size).toBe(0)
+
+		vi.setSystemTime(now + 5_000)
+		const place = await lookUpAnswer('cache:a')
+		set.mockRejectedValueOnce(new Error('OOM command not allowed'))
+		await expect(place.store(courses, 300)).resolves.toBeUndefined()
+		expect(stored.size).toBe(0)
+	})
+
+	it.each(['cache:a', 'course:facets:a', 'studyplan:facets:a'])('are not stored under %s when the catalog changed while they were computed', async key => {
+		const place = await lookUpAnswer(key)
+		await dropCatalogAnswers()
+		await place.store(courses, 300)
+		expect(await readAnswer(key)).toBeNull()
+
+		await storeAnswer(key, courses, 300)
+		expect(await readAnswer(key)).toBe(courses)
+	})
+
+	it('of Studolog stay when the catalog changes, also one being fetched', async () => {
+		await storeAnswer('studolog:a', '1', 300)
+		const place = await lookUpAnswer('studolog:b')
+		await dropCatalogAnswers()
+		await place.store('2', 300)
+
+		expect([await readAnswer('studolog:a'), await readAnswer('studolog:b')]).toEqual(['1', '2'])
+	})
+
+	it('are not stored when the state of the catalog is unknown', async () => {
+		set.mockRejectedValueOnce(new Error('connection lost'))
+		await storeAnswer('cache:a', courses, 300)
+
 		expect(stored.size).toBe(0)
 	})
 })

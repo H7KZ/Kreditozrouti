@@ -18,12 +18,12 @@
     "level": "bakalářský (první cyklus): 3",
     "year_of_study": "bakalářský (první cyklus): 3",
     "lecturers": "Mgr. Karolina Anna Kania, Ph.D.",
-    "guarantors": null,
+    "guarantors": "Mgr. Karolina Anna Kania, Ph.D.",
     "lecturer_refs": [
         {
             "id": 167671,
             "name": "Mgr. Karolina Anna Kania, Ph.D.",
-            "role": "lecturer"
+            "role": "guarantor"
         }
     ],
     "prerequisites": "žádné",
@@ -33,8 +33,8 @@
     "learning_outcomes": "Po úspěšném absolvování kurzu budou studenti schopni:  \n  \n• porozumět klíčovým konceptům a teoriím obchodní, designové a organizační antropologie a aplikovat je na reálný svět;  \n• vysvětlit a aplikovat antropologické výzkumné metody a techniky pro shromažďování údajů o problémech podnikání, chování spotřebitelů, kulturních hodnotách a potřebách;  \n• používat metody etnografického výzkumu ke sběru, analýze a interpretaci dat, která slouží jako podklad pro návrh produktů, služeb a zkušeností zákazníků;  \n• identifikovat a vyhodnotit etické aspekty při provádění antropologického výzkumu v podnikatelském prostředí;  \n• rozvíjet schopnost kritického myšlení pro posouzení dopadu kulturní rozmanitosti na obchodní postupy a výsledky;  \n• efektivně sdělovat své myšlenky prostřednictvím písemných zpráv a prezentací.",
     "course_contents": "1\\. Úvod do antropologie podnikání a designu  \n2\\. Etnografické metody v podnikovém a organizačním výzkumu 1. část.  \n3\\. Výzkumné postupy (Research Ops) a etika  \n4\\. Etnografické metody v podnikovém a organizačním výzkumu 2. část.  \n5\\. Efektivní analýza dat - analýza hloubkových rozhovorů, poznatky, prezentace  \n6\\. Storytelling  \n7\\. Prezentace výsledků výzkumu  \n8\\. Úvod do testování použitelnosti - úvod, příprava a vedení výzkumu  \n9\\. Testování použitelnosti - analýza dat a doporučení  \n10\\. Ideační workshop  \n11\\. Příprava finálních konceptů a konzultace  \n12\\. Závěrečné prezentace",
     "special_requirements": "žádné",
-    "literature_required": null,
-    "literature_recommended": "Alison J. Clarke: Design Anthropology: Object Culture in the 21st Century, Austria, SpringerWienNewYork, 2011, 978–3–7091–0233–6",
+    "literature_required": "NORMAN, Donald A. _The design of everyday things._ New York: Basic Books, 2013. ISBN 978-0-465-05065-9.[](https://library.vse.cz/sysno?000299499)",
+    "literature_recommended": "Alison J. Clarke: Design Anthropology: Object Culture in the 21st Century, Austria, SpringerWienNewYork, 2011, 978–3–7091–0233–6\n\nGRUN W.: Design Anthropology: Theory and Practice, UK, Bloomsbury Academic, 2013, 9780857853691\n\nTETT G.: Anthro-Vision: A New Way to See in Business and Life, USA, Avid Reader Press / Simon & Schuster, 2021, 1982140968",
     "assessment_methods": [
         {
             "method": "Vypracování semestrální práce",
@@ -52,6 +52,7 @@
             "lecturer": "Mgr. Karolina Anna Kania, Ph.D.",
             "capacity": 25,
             "note": null,
+            "has_exceptions": false,
             "slots": [
                 {
                     "type": "Přednáška",
@@ -68,6 +69,7 @@
             "lecturer": "Mgr. Karolina Anna Kania, Ph.D.",
             "capacity": 25,
             "note": null,
+            "has_exceptions": false,
             "slots": [
                 {
                     "type": "Cvičení",

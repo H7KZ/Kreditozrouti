@@ -4,7 +4,9 @@ The API uses Kysely with MySQL. Table interfaces and the `Database` type are def
 
 ## Connections
 
-Pool sizes are set in one place, `mysqlPoolOptions` in [`packages/core/src/db/mysql-options.ts`](../../packages/core/src/db/mysql-options.ts), and a query waits when the pool is full. A test checks that all replicas, doubled for a deploy, stay under `max_connections` in the production Compose file; change the pool size, the replicas and that limit together. A larger pool did not answer searches faster in a local load test.
+Pool sizes are set in one place, `mysqlPoolOptions` in [`packages/core/src/db/mysql-options.ts`](../../packages/core/src/db/mysql-options.ts), and a query waits when the pool is full. A test checks that all replicas, doubled for a deploy, stay under `max_connections` in the production Compose file; change the pool size, the replicas and that limit together. A larger pool than this brought no more answers in a local load test, so it is not worth the connections it takes.
+
+The web app gives up on a request after 10 s, so [`clients/mysql.ts`](../../apps/api/src/clients/mysql.ts) and the client of the MCP server end sooner, with the limits in [`packages/core/src/db/abandon-reads.ts`](../../packages/core/src/db/abandon-reads.ts): 3 s for a new connection and 4 s for a `SELECT` (`max_execution_time`, plus a limit in the client for a server that does not answer or a table that is locked; the connection of such a read is closed, never used again). It holds for the reads of jobs too. Writes have no limit. Migrations run on a connection of their own without one, because a second starting replica waits in a read until the first has finished.
 
 ## Tables
 
@@ -13,7 +15,7 @@ Pool sizes are set in one place, `mysqlPoolOptions` in [`packages/core/src/db/my
 | `insis_faculties`                        | Faculty identity and public timetable visibility                                                                                     |
 | `insis_courses`                          | Course metadata, bilingual syllabus, prerequisites, content hash, scrape time                                                        |
 | `insis_courses_assessments`              | Assessment methods and weights                                                                                                       |
-| `insis_courses_units`                    | Lecture, exercise, and seminar groups                                                                                                |
+| `insis_courses_units`                    | Lecture, exercise, and seminar groups, and whether InSIS lists exceptions to their times                                             |
 | `insis_courses_units_slots`              | Scheduled time and place for a unit                                                                                                  |
 | `insis_study_plans`                      | Plan metadata                                                                                                                        |
 | `insis_study_plans_courses`              | Linked course records and plan categories                                                                                            |
@@ -38,4 +40,21 @@ Slot `time_from` and `time_to` are integer minutes from midnight: `08:00` is `48
 
 Add a Kysely migration in `apps/api/src/Database/migrations/` and update the matching table interface in `packages/types/src/db.ts`. Keep the API query and response projections in sync. See [engineering setup](../engineering/SETUP.md) for local MySQL.
 
-A release also starts on a database that a newer release has migrated: `rollbackSafeMigrations` passes over executed migrations it has no file for. That holds only while migrations expand the schema.
+A release also starts on a database that a newer release has migrated: `createMigrator` passes over executed migrations it has no file for, and runs a pending one even when its date is older than an executed one. Both hold only while migrations expand the schema, which [`migration-lint.mjs`](../../scripts/migration-lint.mjs) checks in CI: drops, renames, type changes, deletes and required columns without a default are refused, in the Kysely builder, in the helpers of `migrations/utils.ts` and in raw SQL.
+
+`createUniqueIndexSafe` passes over an index that exists already and fails when the table holds duplicates. Remove those in the same migration first.
+
+## Writes
+
+A course and a study plan are each written in one transaction. A deadlock repeats the job (`withDeadlockRetry`). After the write the cached answers are dropped, see [response cache](INTERNALS.md).
+
+Every list that is read in pages ends its order with the primary key. MySQL returns equal rows in any order, so without it a row can be on two pages or on none.
+
+## Tests on a real MySQL and Redis
+
+```bash
+pnpm test:db                                     # needs Docker
+node scripts/test-db.mjs pnpm --filter=@kreditozrouti/api exec vitest run --config vitest.db.config.ts courseSearch   # one file
+```
+
+[`scripts/test-db.mjs`](../../scripts/test-db.mjs) starts [`docker-compose.testdb.yml`](../../docker-compose.testdb.yml) under a project name of its own on free ports, runs `src/Tests/db/*.dbtest.ts` of the api and the scraper and removes the containers and volumes, also after a failure. Image, command and limits are taken from the production Compose file. Each test file gets an empty database. The tests are not part of `pnpm test` or `pnpm verify`, which stay offline and without Docker. Put a test there when the answer comes from the server: SQL of a filter, locks, transactions, migrations, expiry of keys.

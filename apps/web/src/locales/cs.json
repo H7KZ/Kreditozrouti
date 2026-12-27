@@ -654,6 +654,18 @@
 		}
 	},
 	"stores": {
+		"storage": {
+			"blocked": {
+				"title": "Prohlížeč nedovoluje ukládat data",
+				"description": "Rozvrh po zavření stránky zmizí, ulož si ho odkazem."
+			},
+			"unsaved": {
+				"title": "Rozvrh se nepodařilo uložit do prohlížeče",
+				"description": "Než stránku zavřeš, pošli si ho odkazem."
+			},
+			"unreadable": "Část uloženého rozvrhu nejde přečíst. Zkontroluj, jestli ti v něm nic nechybí.",
+			"otherTab": "Načetli jsme změny z jiné karty."
+		},
 		"timetable": {
 			"errors": {
 				"slotAlreadySelected": "Tento slot je již vybrán",
@@ -709,8 +721,15 @@
 		"title": "Líbí se ti Kreditožrouti?",
 		"thumbsUp": "Aplikace se mi líbí",
 		"thumbsDown": "Aplikace se mi nelíbí",
-		"ratingScaleLabel": "Kolik sušenek nám dáš?",
-		"cookieLabel": "Hodnotit {n} z 5 sušenek",
+		"announcement": "Líbí se ti Kreditožrouti? Hodnocení najdeš na konci stránky.",
+		"ratingScaleLabel": "Jak se ti s aplikací pracuje? (nepovinné)",
+		"ratings": {
+			"terrible": "Hrozně",
+			"poor": "Špatně",
+			"okay": "Ujde to",
+			"good": "Dobře",
+			"great": "Skvěle"
+		},
 		"commentLabel": "Chceš něco dodat? (nepovinné)",
 		"commentPlaceholder": "Napiš nám, co ti vyhovovalo a co ne",
 		"piiHint": "Prosím neuváděj žádné osobní údaje.",

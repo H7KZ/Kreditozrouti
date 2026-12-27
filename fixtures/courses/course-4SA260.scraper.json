@@ -18,12 +18,12 @@
     "level": "magisterský navazující (druhý cyklus): 1",
     "year_of_study": "magisterský navazující (druhý cyklus): 1",
     "lecturers": "Ing. PhDr. Antonín Pavlíček, Ph.D.",
-    "guarantors": null,
+    "guarantors": "Ing. PhDr. Antonín Pavlíček, Ph.D.",
     "lecturer_refs": [
         {
             "id": 30614,
             "name": "Ing. PhDr. Antonín Pavlíček, Ph.D.",
-            "role": "lecturer"
+            "role": "guarantor"
         }
     ],
     "prerequisites": "žádné",
@@ -34,7 +34,7 @@
     "course_contents": "Vysvětlení způsobu vypracovávání DP (formální náležitosti, obsahové náležitosti, akademické zvyklosti, ...).  \nStanovení hlavních kroků a postupu práce.  \nNalezení vhodného tématu a stanovení vedoucího DP.  \nFormální zapsání DP do informačního systému.  \n  \nVe spolupráci s vedoucím DP pak následně:  \nNávrh struktury práce a harmonogramu řešení diplomové práce.  \nShromáždění a výběr informačních zdrojů.  \nVýběr vhodných vědeckých metod.  \nNávrh textu diplomové práce.  \nNávrh závěrů diplomové práce.  \nPrezentace rozpracovaných částí diplomové práce.",
     "special_requirements": "V případě, že student nebude mít do konce 7. týdne výuky, kdy má předmět zapsán, téma diplomové práce zadané v InSIS, předmět je zakončen známkou \"nevyhověl\".",
     "literature_required": null,
-    "literature_recommended": "Kastens, K, at al., How to Write Your Thesis, http://www.ldeo.columbia.edu/~martins/sen\\_sem/thesis\\_org.html",
+    "literature_recommended": "Kastens, K, at al., How to Write Your Thesis, http://www.ldeo.columbia.edu/~martins/sen\\_sem/thesis\\_org.html\n\nBui, I, N, How to Write a Master's Thesis, SAGE Publications, Inc; Second Edition, 2013, ISBN 978-1452203515",
     "assessment_methods": [
         {
             "method": "Aktivita na přednáškách/cvičeních/seminářích",
@@ -57,6 +57,7 @@
             "lecturer": "Ing. PhDr. Antonín Pavlíček, Ph.D.",
             "capacity": 30,
             "note": null,
+            "has_exceptions": false,
             "slots": [
                 {
                     "type": "Cvičení",

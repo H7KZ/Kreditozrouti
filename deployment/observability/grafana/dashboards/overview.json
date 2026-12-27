@@ -261,7 +261,7 @@
         "orientation": "auto"
       },
       "title": "web",
-      "description": "Origin probe (GET / through Traefik) for web in $env.",
+      "description": "Origin probe (GET /, through Cloudflare like a visitor) for web in $env.",
       "targets": [
         {
           "expr": "min(probe_success{project=\"kreditozrouti\", service=\"web\", env=\"$env\"}) or vector(0)",
@@ -335,7 +335,7 @@
         "orientation": "auto"
       },
       "title": "mcp",
-      "description": "Origin probe (GET /mcp/health through Traefik) for mcp in $env.",
+      "description": "Origin probe (GET /mcp/health, through Cloudflare like a visitor) for mcp in $env.",
       "targets": [
         {
           "expr": "min(probe_success{project=\"kreditozrouti\", service=\"mcp\", env=\"$env\"}) or vector(0)",

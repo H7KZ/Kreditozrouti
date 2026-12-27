@@ -2,11 +2,12 @@ import { getPeriodsForLastYears } from '@kreditozrouti/core/domain'
 import Config from '@api/Config/Config'
 import { ApiError } from '@api/Errors'
 import { logger } from '@api/logger'
+import { STUDOLOG_SHARES } from '@api/Services/StudologQuota'
 import { StudologRatingStore } from '@api/Services/StudologRatingStore'
 import StudologService from '@api/Services/StudologService'
 
-/** Runs every minute, so this is also the number of lookups per minute. The rest of Studolog's quota stays for visitors. */
-const RATINGS_PER_RUN = 10
+/** Runs every minute, so this is also the number of lookups per minute. */
+const RATINGS_PER_RUN = STUDOLOG_SHARES.refresh
 
 /**
  * Looks up a few ratings that are missing or old, for the semesters the course list offers. All courses take some hours,
@@ -21,7 +22,7 @@ export default async function RefreshStudologRatingsJob(): Promise<void> {
 	let refreshed = 0
 	for (const ident of idents) {
 		try {
-			await StudologService.refresh(ident)
+			await StudologService.refresh(ident, 'refresh')
 			refreshed++
 		} catch (error) {
 			if (!(error instanceof ApiError)) throw error

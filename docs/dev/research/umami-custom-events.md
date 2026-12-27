@@ -202,8 +202,7 @@ Sources:
 - Umami **v1** used `POST /api/collect` and an older event model; if the self-hosted instance were v1
   these paths/limits would differ. This repo loads the v2-era tracker (`data-website-id` script injection
   in `../../../apps/web`), so v2 applies.
-- The exact tracker script version is whatever the self-hosted server serves at `VITE_UMAMI_SRC`
-  (`/script.js` on the Umami host); it is pinned to that server's Umami release, not hard-coded in this
+- The exact tracker script version is whatever the self-hosted server serves at `/stats/stats.js`; it is pinned to that server's Umami release, not hard-coded in this
   repo.
   Sources: https://docs.umami.is/docs/tracker-functions , https://docs.umami.is/docs/api/sending-stats
 

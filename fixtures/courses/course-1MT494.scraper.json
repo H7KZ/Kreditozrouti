@@ -43,8 +43,8 @@
     "learning_outcomes": "Po úspěšném absolvování budou studenti schopni:  \n\\- vysvětlit a zanalyzovat ekonomický vývoj země pomocí základních makroekonomických indikátorů  \n\\- rozlišovat mezi ekonomickým růstem a ekonomickým rozvojem  \n\\- pochopit makroekonomické implikace monetární a fiskální politiky  \n\\- kategorizovat a vyhodnocovat dopady finančních a ekonomických krizí  \n\\- porozumět významu sociálních, politických a institucionálních faktorů v moderní ekonomice  \n\\- identifikovat a zhodnotit vzájemné vztahy mezi děním na trhu práce a vývojem základních makroekonomických veličin  \n\\- umět vyhodnocovat výstupy makroekonomické analýzy prováděné národními a mezinárodními organizacemi",
     "course_contents": "1\\. Úvod do aplikované ekonomie: Praktický pohled skrze data a makroekonomické ukazatele  \n2\\. Teorie ekonomického růstu ve světle reálných dat  \n3\\. Inflace a inflační očekávání: percepce, přizpůsobení a makroekonomické implikace  \n4\\. Monetární politika: typy, cíle a makroekonomické implikace  \n5\\. Behaviorální monetární makroekonomie I.: neoklasická kritika, psychologické faktory a makroekonomické frikce  \n6\\. Behaviorální monetární makroekonomie II.: implikace koordinačního selhání na agregátní úrovni, ekonomické a finanční krize  \n7\\. Fiskální politika: typy, cíle a makroekonomické implikace  \n8\\. Role a význam institucí pro ekonomický rozvoj. Vliv sociopolitických faktorů na ekonomický růst, strukturu a chování veřejných a soukromých ekonomických agentů  \n9\\. Ekonomické dopady veřejného a soukromého zadlužení na různé sektory národního hospodářství  \n10\\. Vztahy mezi trhem práce a důchodem, inflací a ekonomickým růstem  \n11\\. Dopady ekonomických a finančních cyklů na nezaměstnanost za podmínky mzdové rigidity  \n12\\. Ekonomická analýza v praxi: využití ekonomických a finančních indikátorů pro zhodnocení ekonomiky",
     "special_requirements": "žádné",
-    "literature_required": null,
-    "literature_recommended": "BLANCHARD, Olivier. _Macroeconomics._ Harlow: Pearson, 2021. ISBN 978-1-292-35147-6.[](https://library.vse.cz/sysno?000684001)",
+    "literature_required": "MANKIW, N. Gregory. _Macroeconomics._ New York: Macmillan International Higher Education, 2019. ISBN 978-1-319-24358-6.[](https://library.vse.cz/sysno?000687229)",
+    "literature_recommended": "BLANCHARD, Olivier. _Macroeconomics._ Harlow: Pearson, 2021. ISBN 978-1-292-35147-6.[](https://library.vse.cz/sysno?000684001)\n\nSCHADLER, Susan a LIPSCHITZ, Leslie. _Macroeconomics for professionals : a guide for analysts and those who need to understand them._ Cambridge: Cambridge University Press, 2019. ISBN 978-1-316-51589-1.[](https://library.vse.cz/sysno?000634401)",
     "assessment_methods": [
         {
             "method": "Vypracování semestrální práce",
@@ -67,6 +67,7 @@
             "lecturer": "doc. Ing. Helena Chytilová, Ph.D., M.A.",
             "capacity": 25,
             "note": null,
+            "has_exceptions": true,
             "slots": [
                 {
                     "type": "Přednáška",

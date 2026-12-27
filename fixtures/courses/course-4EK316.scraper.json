@@ -48,8 +48,8 @@
     "learning_outcomes": "Po úspěšném absolvování budou studenti schopni řešit problémy z praxe v prostředí R. Předmět připraví studenty na práci analytika a konzultanta i na účast v data science soutěžích.",
     "course_contents": "Studenti v průběhu hodin řeší několik případových studií motivovaných praxí. Jednotlivé projekty se skládají z návrhu řešení, čištění dat, implementace, odhadu modelů, verifikace a backtestingu. Hlavním nástrojem analýzy je software R. Mezi řešené problémy patří:  \n• Vyhodnocení efektu marketingových aktivit. Lineární regresní model.  \n• Analýza a predikce poptávky e-shopu. Simulační model.  \n• Optimalizace časového harmonogramu společenských událostí a veletrhů. Přiřazovací problém.  \n• Optimalizační model pro cestovní kancelář. Heuristiky úlohy obchodního cestujícího velkého rozsahu.  \n• Odhad pravděpodobnosti selhání při splácení úvěru. Selekce proměnných, korelační analýza, scoring, backtesting.  \n• Makroekonomické prognózy. Modely pro výpočet kapitálové přiměřenosti a očekávaných ztrát.  \n• Klasifikace produktů a zákazníků obchodního řetězce. Market basket analysis.  \n• Aktuální soutěže z www.kaggle.com.",
     "special_requirements": "žádné",
-    "literature_required": null,
-    "literature_recommended": "JAMES, Gareth. _An introduction to statistical learning : with applications in R._ New York: Springer, 2013. ISBN 978-1-4614-7137-0.[](https://library.vse.cz/sysno?000259316)",
+    "literature_required": "JABLONSKÝ, Josef. _Operační výzkum : kvantitativní modely pro ekonomické rozhodování._ Praha: Professional Publishing, 2007. ISBN 978-80-86946-44-3.[](https://library.vse.cz/sysno?000101595)\n\nCIPRA, Tomáš. _Finanční ekonometrie._ Praha: Ekopress, 2013. ISBN 978-80-86929-93-4.[](https://library.vse.cz/sysno?000264584)",
+    "literature_recommended": "JAMES, Gareth. _An introduction to statistical learning : with applications in R._ New York: Springer, 2013. ISBN 978-1-4614-7137-0.[](https://library.vse.cz/sysno?000259316)\n\nZEILEIS, Achim; KLEIBER, Christian. _Applied econometrics with R._ \\[New York\\]: Springer, 2008. ISBN 978-0-387-77316-2.[](https://library.vse.cz/sysno?000130935)\n\nALBERT, J., RIZZO, M. R by example. New York: Springer, 2012. ISBN 978-1-4614-1364-6.\n\nLEDOLTER, J. Data mining and business analytics with R. Hoboken: Wiley, 2013. ISBN 978-1-118-44714-7.",
     "assessment_methods": [
         {
             "method": "Aktivita na přednáškách/cvičeních/seminářích",
@@ -72,6 +72,7 @@
             "lecturer": "doc. Mgr. Vladimír Holý, Ph.D.",
             "capacity": 20,
             "note": null,
+            "has_exceptions": false,
             "slots": [
                 {
                     "type": "Cvičení",

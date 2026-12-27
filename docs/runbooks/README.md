@@ -15,4 +15,8 @@ repository follows are the [repository standard](https://github.com/H7KZ/Toolkit
 | [Split to own server](split-to-own-server.md)     | Move to a dedicated server (Infrastructure's stacks first)                                                                                 |
 | [MySQL LTS move](mysql-lts-move.md)               | Move MySQL from the 26.x line to 9.7 LTS: rehearse, cut over, roll back                                                                    |
 | [Dependency updates](dependency-updates.md)       | Understand Dependabot here, review a bump, handle a major, move the toolkit pin                                                            |
+| [Alerts](alerts.md)                               | Know what an alert in Discord means and what to do                                                                                         |
+| [MySQL or Redis is down](data-stores-down.md)     | Tell which one it is, bring it back, free a full Redis                                                                                     |
+| [InSIS refuses us](insis-refuses-us.md)           | Stop asking, find the reason, agree with the school                                                                                        |
+| [Security incident](security-incident.md)         | First hour, evidence, each leaked secret, whom to tell                                                                                     |
 | [Troubleshooting](troubleshooting.md)             | Symptom, cause, fix                                                                                                                        |

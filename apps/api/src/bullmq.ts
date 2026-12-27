@@ -7,12 +7,13 @@ import {
 	ScraperInSISFacultyTimetablesRequestScheduler,
 	ScraperInSISGapSweeperScheduler,
 	ScraperInSISStudyPlansRequestScheduler,
+	ScraperRequestJobOptions,
 	ScraperRequestQueue,
 	ScraperResponseQueue
 } from '@kreditozrouti/core/queue'
 import { Queue, Worker } from 'bullmq'
 import { BullMQOtel } from 'bullmq-otel'
-import { redis } from '@api/clients'
+import { queueRedis } from '@api/clients'
 import Config from '@api/Config/Config'
 import ScraperResponseHandler from '@api/Handlers/ScraperResponseHandler'
 import RefreshStudologRatingsJob from '@api/Jobs/RefreshStudologRatingsJob'
@@ -20,6 +21,7 @@ import { logger } from '@api/logger'
 import { collectQueueCounts, instrumentWorker } from '@api/metrics'
 import { MysqlUsageSink, pruneUsage } from '@api/Services/Partner/MysqlUsageSink'
 import { RedisUsageCounterStore } from '@api/Services/Partner/RedisUsageCounterStore'
+import { finishCacheFlushes } from '@api/Services/ResponseCacheService'
 
 // Queue & Worker Setup
 
@@ -31,37 +33,42 @@ const bullmqTelemetry = new BullMQOtel({ tracerName: 'kreditozrouti-api' })
 // resolved. The connection cast bridges ioredis's RedisOptions and bullmq's own
 // vendored RedisOptions, which are structurally incompatible in v6.
 const scraperRequestQueue = new Queue<ScraperRequestJob>(ScraperRequestQueue, {
-	connection: redis.options as ConnectionOptions,
+	connection: queueRedis.options as ConnectionOptions,
 	telemetry: bullmqTelemetry,
-	defaultJobOptions: {
-		// Discovery jobs queued here throw on an InSIS error; without attempts one bad response would lose the day.
-		attempts: 3,
-		backoff: { type: 'exponential', delay: 10_000 },
-		removeOnComplete: { count: 100 },
-		removeOnFail: { age: 86_400, count: 5000 }
-	}
+	defaultJobOptions: { ...ScraperRequestJobOptions, removeOnComplete: { count: 100 } }
 }) as Queue<ScraperRequestJob, unknown, string, ScraperRequestJob, unknown, string>
 
 const scraperResponseQueue = new Queue<ScraperResponseJob>(ScraperResponseQueue, {
-	connection: redis.options as ConnectionOptions,
+	connection: queueRedis.options as ConnectionOptions,
 	telemetry: bullmqTelemetry
 }) as Queue<ScraperResponseJob, unknown, string, ScraperResponseJob, unknown, string>
 
 const scraperResponseWorker = new Worker<ScraperResponseJob>(ScraperResponseQueue, ScraperResponseHandler, {
-	connection: redis.options as ConnectionOptions,
+	connection: queueRedis.options as ConnectionOptions,
 	telemetry: bullmqTelemetry,
+	autorun: false,
 	concurrency: 2,
 	maxStalledCount: 2 // allow 2 stall recoveries before permanent failure
 })
 
+// Somebody may be watching this course refresh; the scraper reports only the failures of its own side.
+scraperResponseWorker.on('failed', job => {
+	// Set only once BullMQ gives up, so not while there are attempts left.
+	if (!job?.finishedOn || job.data.type !== 'InSIS:Course') return
+	const courseId = job.data.course_id
+	queueRedis.publish(`course:updated:${courseId}`, JSON.stringify({ status: 'failed', courseId })).catch((error: unknown) => {
+		logger.warn({ err: error, course_id: courseId }, 'scrape.refresh_failure_not_published')
+	})
+})
+
 // Partner API usage: counters live in Redis per hour and are moved to MySQL by this hourly job. A queue of
-// its own (not the scraper response queue) so it never competes with scrape results, and a single worker
-// at concurrency 1 so two replicas can never flush the same hour twice.
+// its own (not the scraper response queue) so it never competes with scrape results. Two jobs at once would count
+// the same hour twice, so `schedulers` allows the queue one job in all replicas together.
 const PartnerUsageFlushQueue = 'partner-usage-flush'
 const PartnerUsageFlushScheduler = 'partner-usage-flush-hourly'
 
 const partnerUsageQueue = new Queue(PartnerUsageFlushQueue, {
-	connection: redis.options as ConnectionOptions,
+	connection: queueRedis.options as ConnectionOptions,
 	telemetry: bullmqTelemetry
 })
 
@@ -72,7 +79,7 @@ const partnerUsageWorker = new Worker(
 		const pruned = await pruneUsage()
 		logger.info({ rows, pruned }, 'partner.usage_flushed')
 	},
-	{ connection: redis.options as ConnectionOptions, telemetry: bullmqTelemetry, concurrency: 1 }
+	{ connection: queueRedis.options as ConnectionOptions, telemetry: bullmqTelemetry, autorun: false, concurrency: 1 }
 )
 
 // Studolog ratings: a few lookups every minute. A queue of its own with concurrency 1, so runs never overlap in a replica.
@@ -80,29 +87,30 @@ const StudologRefreshQueue = 'studolog-refresh'
 const StudologRefreshScheduler = 'studolog-refresh-every-minute'
 
 const studologQueue = new Queue(StudologRefreshQueue, {
-	connection: redis.options as ConnectionOptions,
+	connection: queueRedis.options as ConnectionOptions,
 	telemetry: bullmqTelemetry
 })
 
 const studologWorker = new Worker(StudologRefreshQueue, RefreshStudologRatingsJob, {
-	connection: redis.options as ConnectionOptions,
+	connection: queueRedis.options as ConnectionOptions,
 	telemetry: bullmqTelemetry,
+	autorun: false,
 	concurrency: 1
 })
 
 // bullmq_job_count for both queues is reported here only, so the scraper replicas never double it.
 collectQueueCounts([scraperRequestQueue, scraperResponseQueue, partnerUsageQueue, studologQueue])
-instrumentWorker(scraperResponseWorker)
-instrumentWorker(partnerUsageWorker)
-instrumentWorker(studologWorker)
 
-/** The response queue has no default attempts, and one database error must not cost a day's scrape. */
+/** The response queue has no default attempts, and a database that is away for some minutes must not cost a day's scrape. */
 const scheduledResponseOptions = {
-	attempts: 3,
+	attempts: 5,
 	backoff: { type: 'exponential', delay: 60_000 },
 	removeOnComplete: true,
 	removeOnFail: { age: 86_400, count: 5000 }
 }
+
+const workers = [scraperResponseWorker, partnerUsageWorker, studologWorker]
+for (const worker of workers) instrumentWorker(worker)
 
 // Exported BullMQ Object
 
@@ -116,6 +124,12 @@ const scraper = {
 		response: scraperResponseWorker
 	},
 
+	/** What runs by itself, over all queues. */
+	async listSchedulers() {
+		const queues = [scraperRequestQueue, scraperResponseQueue, partnerUsageQueue, studologQueue]
+		return (await Promise.all(queues.map(queue => queue.getJobSchedulers()))).flat()
+	},
+
 	async waitForQueues() {
 		await scraper.queue.request.waitUntilReady()
 		logger.info('bullmq.request_queue_ready')
@@ -127,9 +141,15 @@ const scraper = {
 		logger.info('bullmq.response_worker_ready')
 	},
 
+	/** Takes jobs from now on. The workers do not start by themselves, because their jobs need the migrated schema. */
+	startWorkers() {
+		for (const worker of workers) worker.run().catch((error: Error) => worker.emit('error', error))
+	},
+
 	/** Waits for the running jobs and stops taking new ones. */
 	async closeWorkers() {
-		await Promise.all([scraperResponseWorker.close(), partnerUsageWorker.close(), studologWorker.close()])
+		await Promise.all(workers.map(worker => worker.close()))
+		await finishCacheFlushes()
 	},
 
 	async schedulers() {
@@ -200,6 +220,7 @@ const scraper = {
 		)
 
 		// Partner usage flush: hourly at :05, so the hour that just ended is complete.
+		await partnerUsageQueue.setGlobalConcurrency(1)
 		await partnerUsageQueue.upsertJobScheduler(
 			PartnerUsageFlushScheduler,
 			{ pattern: '5 * * * *' },

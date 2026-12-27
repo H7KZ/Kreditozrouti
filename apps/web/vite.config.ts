@@ -1,4 +1,5 @@
 import { fileURLToPath, URL } from 'node:url'
+import type { Plugin } from 'vite'
 import vueRouter from 'vue-router/vite'
 import vueI18n from '@intlify/unplugin-vue-i18n/vite'
 import vueTailwindcss from '@tailwindcss/vite'
@@ -7,6 +8,16 @@ import vueIcons from 'unplugin-icons/vite'
 import Markdown from 'unplugin-vue-markdown/vite'
 import { defineConfig, loadEnv } from 'vite'
 import vueDevTools from 'vite-plugin-vue-devtools'
+
+/** Settings that a container may change, read by `utils/settings.ts`. In the image they are placeholders for `docker-entrypoint.sh`. */
+const PAGE_SETTINGS = ['VITE_FARO_COLLECTOR_URL', 'VITE_APP_VERSION', 'VITE_APP_ENV', 'VITE_UMAMI_WEBSITE_ID']
+
+function pageSettings(): Plugin {
+	return {
+		name: 'page-settings',
+		transformIndexHtml: () => PAGE_SETTINGS.map(name => ({ tag: 'meta', attrs: { name, content: process.env[name] ?? '' }, injectTo: 'head' as const }))
+	}
+}
 
 // https://vite.dev/config
 export default ({ mode }: { mode: string }) => {
@@ -30,7 +41,8 @@ export default ({ mode }: { mode: string }) => {
 			}),
 			vueIcons({
 				autoInstall: true
-			})
+			}),
+			pageSettings()
 		],
 		resolve: {
 			alias: {

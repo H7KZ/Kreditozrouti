@@ -1,0 +1,40 @@
+# A second MySQL and Redis next to `make dev`, for browser tests and for trying a branch. Own project name, ports and
+# volumes, no fixed container names, so it never meets the containers of docker-compose.local.yml.
+# There is no scraper here on purpose: nothing in this stack may ask InSIS for anything.
+#
+#   docker compose -f docker-compose.isolated.yml up -d --wait
+
+name: ${ISOLATED_PROJECT:-kreditozrouti-isolated}
+
+services:
+    mysql:
+        image: mysql:9.7.4.1
+        # A small buffer pool and no binary log: the data is disposable and the computer is shared.
+        command: ['--skip-log-bin', '--innodb-buffer-pool-size=192M', '--performance-schema=OFF']
+        environment:
+            MYSQL_ROOT_PASSWORD: root
+            MYSQL_DATABASE: kreditozrouti
+        ports:
+            - '127.0.0.1:${ISOLATED_MYSQL_PORT:-47306}:3306'
+        volumes:
+            - mysql:/var/lib/mysql
+        healthcheck:
+            # Over TCP: the server that runs during initialization listens on the socket only.
+            test: ['CMD', 'mysqladmin', 'ping', '-h', '127.0.0.1', '-uroot', '-proot']
+            interval: 3s
+            timeout: 5s
+            retries: 40
+
+    redis:
+        image: redis:8.10.5-alpine
+        command: ['redis-server', '--save', '', '--appendonly', 'no', '--maxmemory', '64mb', '--maxmemory-policy', 'noeviction']
+        ports:
+            - '127.0.0.1:${ISOLATED_REDIS_PORT:-47379}:6379'
+        healthcheck:
+            test: ['CMD', 'redis-cli', 'ping']
+            interval: 3s
+            timeout: 3s
+            retries: 20
+
+volumes:
+    mysql:

@@ -8,6 +8,7 @@ import { recordPartnerRequest, recordQuotaStoreError } from '@api/metrics'
 import { hasScope, PartnerAuthService } from '@api/Services/Partner/PartnerAuthService'
 import { RedisQuotaStore } from '@api/Services/Partner/RedisQuotaStore'
 import { RedisUsageCounterStore } from '@api/Services/Partner/RedisUsageCounterStore'
+import { visitorKey } from '@api/Utils/visitorAddress'
 
 /**
  * Guards a `/v1` route: verifies the API key, checks the scope, then counts the request against the
@@ -20,10 +21,13 @@ import { RedisUsageCounterStore } from '@api/Services/Partner/RedisUsageCounterS
 export function partnerApi(scope: ApiScope) {
 	return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
 		try {
-			const auth = await PartnerAuthService.authenticate(req.headers.authorization)
+			const auth = await PartnerAuthService.authenticate(req.headers.authorization, visitorKey(req.ip))
 
 			if (!auth.ok) {
 				LoggerAPIContext.add({ partner_auth_failure: auth.reason })
+				if (auth.reason === 'too_many_unknown_keys') {
+					throw Errors.rateLimited('Too many unknown API keys. Please wait.', undefined, { retryAfterSeconds: auth.retryAfterSeconds })
+				}
 				res.setHeader('WWW-Authenticate', 'Bearer realm="kreditozrouti"')
 				throw Errors.unauthorized('Missing or invalid API key')
 			}
@@ -74,15 +78,15 @@ export function partnerApi(scope: ApiScope) {
 				res.setHeader('RateLimit-Remaining', decision.remaining)
 				res.setHeader('RateLimit-Reset', decision.resetSeconds)
 			} else {
-				res.setHeader('Retry-After', decision.retryAfterSeconds)
 				res.setHeader('RateLimit-Limit', decision.limit)
 				res.setHeader('RateLimit-Remaining', 0)
 				res.setHeader('RateLimit-Reset', decision.retryAfterSeconds)
 
-				throw Errors.rateLimited(`The ${decision.window === 'minute' ? 'per-minute' : 'daily'} request limit was reached`, {
-					window: decision.window,
-					retry_after_seconds: decision.retryAfterSeconds
-				})
+				throw Errors.rateLimited(
+					`The ${decision.window === 'minute' ? 'per-minute' : 'daily'} request limit was reached`,
+					{ window: decision.window, retry_after_seconds: decision.retryAfterSeconds },
+					{ retryAfterSeconds: decision.retryAfterSeconds }
+				)
 			}
 
 			next()

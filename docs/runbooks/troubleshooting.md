@@ -21,7 +21,7 @@ fixed. The project name is `kreditozrouti`; Traefik is `global` and the observab
 
 | Symptom (run log or message)                                           | Cause                                                                                                                                               | Fix                                                                                                                          |
 | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `shared external network missing; provision its owner first`           | `public-network` does not exist: no ingress has run on this host                                                                                    | Deploy Infrastructure's `traefik` first: **Deploy Ingress** (standalone) or Infrastructure's `traefik` (shared)              |
+| `shared external network missing; provision its owner first`           | `public-network` does not exist: no ingress has run on this host                                                                                    | Deploy `traefik` of the Infrastructure repository first                                                                      |
 | `trusted SSH fingerprint required`                                     | `SSH_HOST_FINGERPRINT` empty or malformed                                                                                                           | Set it to `SHA256:...` from `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub -E sha256`                                     |
 | `Install the toolkit runner with: sudo deployment/toolkit install ...` | `/usr/local/libexec/toolkit-run-bundle` missing on the host                                                                                         | Bootstrap once: [Fresh server step 3](fresh-server.md#3-bootstrap-the-toolkit-once-per-server-vps-as-deploy-then-root)       |
 | `host is not synced ... run the Host Sync workflow`                    | The control copy pins another toolkit, or a declared timer / the boot reconcile is disabled                                                         | Run **Host Sync**; Deploy runs it first, so read why it failed                                                               |
@@ -34,6 +34,8 @@ fixed. The project name is `kreditozrouti`; Traefik is `global` and the observab
 | `release ID already exists; use activate or a new attempt`             | Re-run of an already staged snapshot (its version is its ID)                                                                                        | Activate that ID with **Rollback**                                                                                           |
 | Health fails while the app is up                                       | Health is probed through the host's Traefik (`127.0.0.1:443`, real hostname, valid certificate required); no certificate yet, or the route is wrong | Verify on the host with `curl --resolve kreditozrouti.cz:443:127.0.0.1 https://kreditozrouti.cz/api/health`                  |
 | Leftover `~/kreditozrouti/incoming/<env>/<run>-<attempt>/`             | A job was cancelled mid-transfer                                                                                                                    | Inspect, then delete the directory; it can contain registry credentials                                                      |
+
+A container that logs `EROFS: read-only file system` wants to write a file: give it a `tmpfs` or a volume in the Compose file.
 
 ### A deploy fails on a data image mismatch
 
@@ -48,9 +50,23 @@ images are pinned to exact versions for this reason.
 | -------------------------------------------- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | 404 on one path, others work                 | The service's Traefik labels or network are wrong                                               | Check labels and that the container is on `public-network` (`docker inspect`); router names must match `kreditozrouti-<svc>-<PROJECT>` |
 | 526 from Cloudflare                          | No valid origin certificate yet                                                                 | `docker logs traefik` for ACME errors; check the Cloudflare token (`CF_DNS_API_TOKEN`) and Full (strict) mode                          |
-| `/ops/db` or `/ops/redis` returns 401 or 404 | `OPS_BASIC_AUTH` unset or malformed (htpasswd line), or Cloudflare Access does not cover `/ops` | Check the secret ([Secrets and config](secrets-and-config.md)); the container must be healthy and on `public-network`                  |
+| `/ops/db` or `/ops/redis` returns 401 or 404 | `OPS_BASIC_AUTH` unset or malformed (htpasswd line), or Cloudflare Access does not cover `/ops` | Check the secret ([Secrets and config](secrets-and-config.md)); the container must be healthy and on `kreditozrouti-ops-network`       |
+
+### The api answers 503
+
+| Answer                                                  | Cause                                                   | Fix                                                                                          |
+| ------------------------------------------------------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `/api/ready` says `mysql` or `redis` is `down`          | That store is away or full. The containers stay healthy | Its container and log. The api reconnects by itself, usually within seconds                  |
+| `Too many students are searching right now`             | MySQL is at its limit                                   | `docker stats`; passes with the peak                                                         |
+| `X-Response-Time` is missing, `Cache-Control: no-store` | The web server answered: no api container runs          | `docker logs --tail 100 kreditozrouti-api-1`; the api does not start without MySQL and Redis |
+| `no available server`                                   | Traefik's own check failed for every replica            | The process does not answer `/serving` within 10 seconds; read its log, restart it           |
 
 Ingress belongs to the Infrastructure repository. Public routes and DNS: [DNS and HTTPS](../setup/DNS.md).
+
+## Alerts
+
+An alert in Discord: [Alerts](alerts.md). [MySQL or Redis is down](data-stores-down.md), [InSIS refuses us](insis-refuses-us.md) and a
+[security incident](security-incident.md) have pages of their own.
 
 ## Monitoring
 

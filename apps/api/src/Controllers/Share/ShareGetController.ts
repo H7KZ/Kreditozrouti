@@ -14,6 +14,7 @@ export default async function ShareGetController(req: Request, res: Response<Sha
 	// Rolling TTL: reset expiry on each visit
 	await redis.expire(`share:${id}`, SHARE_TTL_SECONDS)
 
-	const units = JSON.parse(raw) as ShareableUnit[]
-	return res.status(200).json({ units })
+	const share = JSON.parse(raw) as ShareGetResponse | ShareableUnit[]
+	// Links made before the date was recorded hold only the units.
+	return res.status(200).json(Array.isArray(share) ? { units: share } : share)
 }

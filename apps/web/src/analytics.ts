@@ -1,3 +1,5 @@
+import { readSetting } from '@web/utils/settings'
+
 declare global {
 	interface Window {
 		umami?: {
@@ -17,9 +19,9 @@ interface UmamiPayload {
 /**
  * Share links (`/s/<id>`) are capabilities: whoever holds the id sees the shared timetable. Every URL
  * sent to Umami or Faro passes through here first, and the shared stack's Alloy pipeline redacts
- * the same pattern again on the way in.
+ * the same pattern again on the way in. The router opens `/S/<id>` too.
  */
-const PRIVATE_PATHS: readonly { pattern: RegExp; replacement: string }[] = [{ pattern: /\/s\/[^/]+/, replacement: '/s/[id]' }]
+const PRIVATE_PATHS: readonly { pattern: RegExp; replacement: string }[] = [{ pattern: /\/s\/[^/]+/i, replacement: '/s/[id]' }]
 
 /** Rewrites private segments out of an absolute URL or a bare path, keeps the origin, and drops query and hash. */
 export function redactUrl(url: string): string {
@@ -39,9 +41,7 @@ function isPrivate(url: string): boolean {
  * not break analytics. Off when no website id is configured.
  */
 function init(): void {
-	// Read through a variable so the guard survives the build (see deployment/AGENTS.md on VITE_* placeholders).
-	const env: Record<string, string | undefined> = import.meta.env
-	const websiteId = env['VITE_UMAMI_WEBSITE_ID']
+	const websiteId = readSetting('VITE_UMAMI_WEBSITE_ID')
 	if (!websiteId) return
 
 	if (document.querySelector('script[data-website-id]')) return

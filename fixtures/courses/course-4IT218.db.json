@@ -23,12 +23,12 @@
         "learning_outcomes": "Po úspěšném absolvování budou studenti schopni analyzovat uživatelské požadavky a navrhovat obsah databáze na konceptuální, technologické a implementační úrovni. Používat jazyk SQL k návrhu a údržbě databáze. Orientovat se ve světě databázových systémů, aktivně používat databázové systémy. Rozumět základním procesům v oblasti správy dat.",
         "course_contents": "Cíle předmětu, základní pojmy a principy  \n\\- základní teoretické principy relačních databázových systémů,  \n\\- relační algebra  \n  \nRelační databázové systémy  \n\\- základní principy RDBS,  \n\\- vlastnosti DBS,  \n\\- databázové jazyky,  \n\\- prostředky 4GL,  \n  \nDatabázový jazyk SQL  \n\\- určení,  \n\\- historie,  \n\\- vlastnosti,  \n\\- základní příkazy  \n\\- přehled a srovnání jednotlivých norem,  \n\\- implementace,  \n  \nNávrh obsahu datové základny  \n\\- zásady návrhu datové základny  \n\\- princip tří architektur  \n\\- datové modelování na konceptuální úrovni,  \n\\- technologická a fyzická úroveň realizace  \n\\- postupy transformace konceptuálního modelu do relačního databázového prostředí  \n  \nDatabázové systémy - fyzická úroveň  \n\\- principy a způsoby realizace vnitřní struktury dbs  \n\\- indexování,  \n\\- hashování,  \n\\- řetězení  \n\\- struktura databázových souborů a struktur  \n  \nDatabázové systémy - ochrana a bezpečnost, transakce  \n\\- požadavky na ochranu a bezpečnost databázového zpracování  \n\\- kopie a databázový žurnál,  \n\\- konflikty v dbs  \n\\- transakce (ACID), způsoby řešení konfliktů  \n\\- trendy v zajištění ochrany a bezpečnosti v DBS  \n  \nSpráva databáze  \n\\- základní činnosti správy databáze,  \n\\- optimalizace datové základny  \n\\- druhy optimalizátorů používaných v DBS  \n\\- ukázka implementace optimalizátorů v DBS ORACLE  \n  \nArchitektury IS  \n\\- vrstvy databázového zpracování  \n\\- distribuce v databázovém zpracování  \n\\- základní techniky  \n\\- varianty řešení  \n\\- ukázka implementace v prostředí DBS ORACLE  \n  \nObjektové databázové systémy  \n\\- principy objektového přístupu  \n\\- vztah objektových a relačních principů  \n\\- srovnání s objektově relačními systémy  \n  \nTrendy a kritéria hodnocení a výběru databázových systémů  \n  \nSpráva dat a role používané ve správě dat  \n  \nNoSQL databázové systémy  \n  \nOtevřená propojená data, RDF, SPARQL  \n  \nDemonstrace vybraného dbs",
         "special_requirements": "průběžný test: SQL příkaz SELECT (20 bodů)",
-        "guarantors": null,
+        "guarantors": "Ing. Dušan Chlapek, Ph.D.",
         "last_modified_date": "13. 3. 2023",
         "last_modified_by": "Ing. Tomáš Löster, Ph.D.",
         "study_load": "[{\"activity\":\"Účast na přednáškách\",\"hours\":\"26 h\"},{\"activity\":\"Účast na cvičeních/seminářích/tutoriálech\",\"hours\":\"26 h\"},{\"activity\":\"Příprava na přednášky a cvičení samostudiem\",\"hours\":\"26 h\"},{\"activity\":\"Příprava semestrální práce\",\"hours\":\"39 h\"},{\"activity\":\"Příprava na průběžný test (testy)\",\"hours\":\"13 h\"},{\"activity\":\"Příprava na závěrečný test\",\"hours\":\"26 h\"}]",
-        "literature_required": null,
-        "literature_recommended": "DATE, C. J. _An introduction to database systems._ Reading: Addison-Wesley, 2000. ISBN 0-201-38590-2.[](https://library.vse.cz/sysno?000028370)",
+        "literature_required": "CHLAPEK, Dušan; KUČERA, Jan a PALOVSKÁ, Helena. _Datové modelování a návrh relační databáze - Sbírka řešených úloh._ 1\\. vyd. Praha: Oeconomica, 2019. 168 s. ISBN 978-80-245-2331-6. Dostupné z: [https://oeconomica.vse.cz/wp-content/uploads/page/16847/4IT218-skripta-datové-modelování\\_ekniha.pdf](https://oeconomica.vse.cz/wp-content/uploads/page/16847/4IT218-skripta-datové-modelování_ekniha.pdf)\n\nBRUCKNER, Tomáš; VOŘÍŠEK, Jiří; BUCHALCEVOVÁ, Alena; STANOVSKÁ, Iva; CHLAPEK, Dušan; ŘEPA, Václav. _Tvorba informačních systémů._ 1. vyd. Praha: Grada Publishing, 2012. 357 s. ISBN 978-80-247-4153-6.",
+        "literature_recommended": "DATE, C. J. _An introduction to database systems._ Reading: Addison-Wesley, 2000. ISBN 0-201-38590-2.[](https://library.vse.cz/sysno?000028370)\n\nVALENTA, Michal a POKORNÝ, Jaroslav. _Databázové systémy._ Praha: České vysoké učení technické v Praze, 2013. ISBN 978-80-01-05212-9.[](https://library.vse.cz/sysno?000244828)\n\nDonahoo, M. J. (2005). SQL: Practical Guide for Developers. San Francisco: Elsevier Science & Technology. elektronická kniha dostupná přes https://katalog.vse.cz/.\n\nInterní materiály v ISIS\n\nPříručka k SQL: Database SQL Language Reference. https://docs.oracle.com/cd/B28359\\_01/server.111/b28286/toc.htm",
         "aims_of_the_course_en": null,
         "learning_outcomes_en": null,
         "course_contents_en": null,
@@ -68,6 +68,7 @@
             "lecturer": "Ing. Pavel Vedral",
             "capacity": 25,
             "note": null,
+            "has_exceptions": false,
             "slots": [
                 {
                     "type": "Cvičení",
@@ -84,6 +85,7 @@
             "lecturer": "Ing. Pavel Vedral",
             "capacity": 25,
             "note": null,
+            "has_exceptions": false,
             "slots": [
                 {
                     "type": "Cvičení",
@@ -100,6 +102,7 @@
             "lecturer": "Ing. Dušan Chlapek, Ph.D.",
             "capacity": 25,
             "note": null,
+            "has_exceptions": false,
             "slots": [
                 {
                     "type": "Cvičení",
@@ -116,6 +119,7 @@
             "lecturer": "Ing. Dušan Chlapek, Ph.D.",
             "capacity": 200,
             "note": null,
+            "has_exceptions": false,
             "slots": [
                 {
                     "type": "Přednáška",
@@ -132,6 +136,7 @@
             "lecturer": "Ing. Dušan Chlapek, Ph.D.",
             "capacity": 25,
             "note": null,
+            "has_exceptions": false,
             "slots": [
                 {
                     "type": "Cvičení",
@@ -148,6 +153,7 @@
             "lecturer": "Ing. David Hemala",
             "capacity": 25,
             "note": null,
+            "has_exceptions": false,
             "slots": [
                 {
                     "type": "Cvičení",
@@ -164,6 +170,7 @@
             "lecturer": "Ing. David Hemala",
             "capacity": 25,
             "note": null,
+            "has_exceptions": false,
             "slots": [
                 {
                     "type": "Cvičení",
@@ -180,6 +187,7 @@
             "lecturer": "RNDr. Helena Palovská, Ph.D.",
             "capacity": 25,
             "note": null,
+            "has_exceptions": false,
             "slots": [
                 {
                     "type": "Cvičení",
@@ -196,6 +204,7 @@
             "lecturer": "RNDr. Helena Palovská, Ph.D.",
             "capacity": 25,
             "note": null,
+            "has_exceptions": false,
             "slots": [
                 {
                     "type": "Cvičení",

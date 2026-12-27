@@ -31,6 +31,19 @@ describe('getRegistrationScrapePeriods', () => {
 		expect(at('2027-02-10T01:00')).toEqual([])
 	})
 
+	it('stays open through the rounds of enrolment and the changes after them, also when the next registration is known', () => {
+		const enrolment = [
+			...calendar,
+			event('Zápis - 1. kolo', '2027-02-02T09:00', '2027-02-03T23:59', 'LS'),
+			event('Zápis - 2. kolo (LS 2026/2027)', '2027-02-05T09:00', '2027-02-06T23:59'),
+			event('Zápis - 3. kolo', '2027-02-09T09:00', '2027-02-10T23:59', 'LS'),
+			event('Změny v zápisech', '2027-02-15T09:00', '2027-02-26T23:59', 'LS')
+		]
+		for (const day of ['2027-02-09', '2027-02-10', '2027-02-12', '2027-02-14', '2027-02-26'])
+			expect(getRegistrationScrapePeriods(enrolment, new Date(`${day}T12:00`)), day).toEqual([{ semester: 'LS', year: 2026 }])
+		expect(getRegistrationScrapePeriods(enrolment, new Date('2027-02-27T12:00'))).toEqual([])
+	})
+
 	it('takes the period named in the title over the period of the calendar', () => {
 		expect(at('2027-06-01T09:00')).toEqual([{ semester: 'ZS', year: 2027 }])
 	})
@@ -43,7 +56,7 @@ describe('getRegistrationScrapePeriods', () => {
 		const other = [
 			...calendar,
 			event('Registrace specializací', '2026-11-01T08:00', '2026-12-30T23:59'),
-			event('Zápis - 1. kolo', '2026-11-01T08:00', '2026-12-30T23:59'),
+			event('Zápis do studia', '2026-11-01T08:00', '2026-12-30T23:59'),
 			{ ...event('Registrace', '2026-11-01T08:00', '2026-12-30T23:59'), starts_at: null }
 		]
 		expect(getRegistrationScrapePeriods(other, new Date('2026-11-10T12:00'))).toEqual([])

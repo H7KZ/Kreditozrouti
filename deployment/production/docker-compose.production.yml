@@ -3,9 +3,10 @@
 # Description: Full application stack for production deployment.
 #
 # Services:
-#   - api: Backend API service (NestJS/Express)
+#   - api: Backend API service (Express)
 #   - web: Frontend web app (Vue 3 SPA)
 #   - scraper: Background scraper workers
+#   - mcp: MCP server for AI assistants
 #   - mysql: Database server
 #   - redis: Cache and queue server
 #   - adminer: Database UI at /ops/db (Traefik basicAuth + Cloudflare Access)
@@ -29,11 +30,22 @@
 # Usage: docker compose -f docker-compose.production.yml up -d
 # ==============================================================================
 
+# The Node services need no privilege and write no file: a fault or a taken over process stays in its own container.
+x-least-privilege: &least-privilege
+    read_only: true
+    tmpfs:
+        - /tmp:size=64m
+    cap_drop:
+        - ALL
+    security_opt:
+        - no-new-privileges:true
+
 services:
     # ============================================================================
     # API Service
     # ============================================================================
     api:
+        <<: *least-privilege
         image: ${IMAGE_REGISTRY}/${IMAGE_PREFIX}/api${API_IMAGE_REFERENCE:-:${API_IMAGE_TAG:-latest}}
         restart: unless-stopped
 
@@ -48,14 +60,14 @@ services:
             - NODE_ENV=production
             - API_PORT=80
             - API_URI=https://${DOMAIN}/api
-            - API_DOMAIN=${DOMAIN}
             - API_ALLOWED_ORIGINS=https://${DOMAIN}
-            - API_SESSION_SECRET=${API_SESSION_SECRET}
+            # Cloudflare appends the visitor to X-Forwarded-For, then Traefik appends Cloudflare: the visitor is the second entry
+            # from the end. Traefik drops the header of anybody but Cloudflare (Infrastructure, traefik.yml, forwardedHeaders).
+            # Change it together with the proxies.
+            - API_TRUSTED_PROXY_HOPS=2
             - API_COMMAND_TOKEN=${API_COMMAND_TOKEN}
             - API_STUDOLOG_KEY=${API_STUDOLOG_KEY:-}
             - DISCORD_BUG_WEBHOOK_URL=${DISCORD_BUG_WEBHOOK_URL:-}
-            - GOOGLE_USER=${GOOGLE_USER}
-            - GOOGLE_APP_PASSWORD=${GOOGLE_APP_PASSWORD}
             - WEB_URI=https://${DOMAIN}
             - MYSQL_URI=${MYSQL_URI}
             - REDIS_URI=${REDIS_URI}
@@ -69,25 +81,36 @@ services:
         labels:
             # Traefik Configuration
             - 'traefik.enable=true'
-            - 'traefik.http.routers.kreditozrouti-api-${PROJECT}.priority=100'
-            - 'traefik.http.routers.kreditozrouti-api-${PROJECT}.rule=Host(`${DOMAIN}`) && PathPrefix(`/api`)'
-            - 'traefik.http.routers.kreditozrouti-api-${PROJECT}.entrypoints=websecure'
-            - 'traefik.http.routers.kreditozrouti-api-${PROJECT}.tls=true'
-            - 'traefik.http.routers.kreditozrouti-api-${PROJECT}.tls.certresolver=letsencrypt'
-            - 'traefik.http.services.kreditozrouti-api-${PROJECT}.loadbalancer.server.port=80'
+            # Raise the number when a label of this service or its middlewares changes: during a deploy both versions run, and Traefik
+            # drops a service that two containers define differently.
+            # Above the 100 of releases without the number, so that a new replica takes over as soon as it is healthy.
+            - 'traefik.http.routers.kreditozrouti-api-v2-${PROJECT}.priority=110'
+            - 'traefik.http.routers.kreditozrouti-api-v2-${PROJECT}.rule=Host(`${DOMAIN}`) && PathPrefix(`/api`)'
+            - 'traefik.http.routers.kreditozrouti-api-v2-${PROJECT}.entrypoints=websecure'
+            - 'traefik.http.routers.kreditozrouti-api-v2-${PROJECT}.tls=true'
+            - 'traefik.http.routers.kreditozrouti-api-v2-${PROJECT}.tls.certresolver=letsencrypt'
+            - 'traefik.http.services.kreditozrouti-api-v2-${PROJECT}.loadbalancer.server.port=80'
+            # Traefik asks every replica itself: a container that is told to stop stays routed until it is gone, and only this lets
+            # it say so first. The api serves on for longer than two intervals (DRAIN_MS in apps/api/src/index.ts). The timeout is
+            # long, because a replica that answers late is busy, not broken.
+            - 'traefik.http.services.kreditozrouti-api-v2-${PROJECT}.loadbalancer.healthcheck.path=/serving'
+            - 'traefik.http.services.kreditozrouti-api-v2-${PROJECT}.loadbalancer.healthcheck.interval=2s'
+            - 'traefik.http.services.kreditozrouti-api-v2-${PROJECT}.loadbalancer.healthcheck.timeout=10s'
             # Middlewares
-            - 'traefik.http.routers.kreditozrouti-api-${PROJECT}.middlewares=kreditozrouti-api-${PROJECT}-stripprefix,kreditozrouti-api-${PROJECT}-redirect-www'
-            - 'traefik.http.middlewares.kreditozrouti-api-${PROJECT}-stripprefix.stripprefix.prefixes=/api'
-            - "traefik.http.middlewares.kreditozrouti-api-${PROJECT}-redirect-www.redirectregex.regex=^https://www\\.(.*)"
-            - 'traefik.http.middlewares.kreditozrouti-api-${PROJECT}-redirect-www.redirectregex.replacement=https://$${1}'
+            - 'traefik.http.routers.kreditozrouti-api-v2-${PROJECT}.middlewares=kreditozrouti-api-v2-${PROJECT}-stripprefix,kreditozrouti-api-v2-${PROJECT}-redirect-www'
+            - 'traefik.http.middlewares.kreditozrouti-api-v2-${PROJECT}-stripprefix.stripprefix.prefixes=/api'
+            - "traefik.http.middlewares.kreditozrouti-api-v2-${PROJECT}-redirect-www.redirectregex.regex=^https://www\\.(.*)"
+            - 'traefik.http.middlewares.kreditozrouti-api-v2-${PROJECT}-redirect-www.redirectregex.replacement=https://$${1}'
             # Scraped by the shared observability stack (Infrastructure) over observability-network. Only scrape + port:
             # project/env/service/instance labels come from compose metadata.
             - 'prometheus.io/scrape=true'
             - 'prometheus.io/port=80'
 
-        # Readiness (MySQL + Redis): the deploy gate and Traefik (it skips unhealthy containers) see outages.
+        # The process alone, not MySQL and Redis: every replica loses those together, and Traefik skips unhealthy containers, so
+        # nothing would be left to serve what works without them. The deploy gate still refuses a release that cannot reach them,
+        # because the api listens only after it has used both. Their state is at /ready.
         healthcheck:
-            test: ['CMD', 'curl', '-f', 'http://localhost:80/ready']
+            test: ['CMD', 'curl', '-f', 'http://localhost:80/serving']
             interval: 30s
             timeout: 10s
             retries: 3
@@ -101,7 +124,8 @@ services:
                 max-size: '10m'
                 max-file: '3'
 
-        # Two replicas behind Traefik: a crash or a deploy (start-first) never drops the api. Shared state is in
+        # Two replicas behind Traefik: a deploy (start-first) loses no request, a crash only those the replica was working on and
+        # the few that arrive until Traefik notices. Shared state is in
         # MySQL/Redis: BullMQ schedulers are upserted, SSE and cache invalidation go over Redis pub/sub, and the
         # partner-key cache lives 15 s per replica by design.
         deploy:
@@ -111,6 +135,7 @@ services:
                 limits:
                     cpus: '1'
                     memory: 768M
+                    pids: 200
                 reservations:
                     cpus: '0.25'
                     memory: 256M
@@ -123,6 +148,7 @@ services:
     # Scraper Service
     # ============================================================================
     scraper:
+        <<: *least-privilege
         image: ${IMAGE_REGISTRY}/${IMAGE_PREFIX}/scraper${SCRAPER_IMAGE_REFERENCE:-:${SCRAPER_IMAGE_TAG:-latest}}
         restart: unless-stopped
 
@@ -176,6 +202,7 @@ services:
                 limits:
                     cpus: '0.5'
                     memory: 384M
+                    pids: 200
                 reservations:
                     cpus: '0.1'
                     memory: 128M
@@ -187,34 +214,52 @@ services:
         image: ${IMAGE_REGISTRY}/${IMAGE_PREFIX}/web${WEB_IMAGE_REFERENCE:-:${WEB_IMAGE_TAG:-latest}}
         restart: unless-stopped
 
+        # nginx starts as root and hands each worker to its own user. Not read_only: the entrypoint writes the settings
+        # into the page.
+        cap_drop:
+            - ALL
+        cap_add:
+            - CHOWN
+            - SETGID
+            - SETUID
+        security_opt:
+            - no-new-privileges:true
+
         depends_on:
             - api
 
         environment:
             - ENV=production
-            - VITE_API_URL=https://${DOMAIN}/api
             - VITE_FARO_COLLECTOR_URL=https://${DOMAIN}/faro/collect
             - VITE_APP_VERSION=${WEB_IMAGE_TAG:-latest}
             - VITE_APP_ENV=production
             - VITE_UMAMI_WEBSITE_ID=${VITE_UMAMI_WEBSITE_ID}
-            - VITE_UMAMI_SRC=${VITE_UMAMI_SRC}
+            - WEB_CONTAINERS=kreditozrouti-web-${PROJECT}
 
         networks:
-            - public-network
+            public-network:
+                # The network is shared with other projects, where `web` alone could be anybody.
+                aliases:
+                    - kreditozrouti-web-${PROJECT}
 
         labels:
             # Traefik Configuration
             - 'traefik.enable=true'
-            - 'traefik.http.routers.kreditozrouti-web-${PROJECT}.priority=10'
-            - 'traefik.http.routers.kreditozrouti-web-${PROJECT}.rule=Host(`${DOMAIN}`)'
-            - 'traefik.http.routers.kreditozrouti-web-${PROJECT}.entrypoints=websecure'
-            - 'traefik.http.routers.kreditozrouti-web-${PROJECT}.tls=true'
-            - 'traefik.http.routers.kreditozrouti-web-${PROJECT}.tls.certresolver=letsencrypt'
-            - 'traefik.http.services.kreditozrouti-web-${PROJECT}.loadbalancer.server.port=80'
+            # The number and the priority: see the api.
+            - 'traefik.http.routers.kreditozrouti-web-v2-${PROJECT}.priority=11'
+            - 'traefik.http.routers.kreditozrouti-web-v2-${PROJECT}.rule=Host(`${DOMAIN}`)'
+            - 'traefik.http.routers.kreditozrouti-web-v2-${PROJECT}.entrypoints=websecure'
+            - 'traefik.http.routers.kreditozrouti-web-v2-${PROJECT}.tls=true'
+            - 'traefik.http.routers.kreditozrouti-web-v2-${PROJECT}.tls.certresolver=letsencrypt'
+            - 'traefik.http.services.kreditozrouti-web-v2-${PROJECT}.loadbalancer.server.port=80'
+            # As for the api: serve.sh keeps serving for longer than two intervals after the container is told to stop.
+            - 'traefik.http.services.kreditozrouti-web-v2-${PROJECT}.loadbalancer.healthcheck.path=/serving'
+            - 'traefik.http.services.kreditozrouti-web-v2-${PROJECT}.loadbalancer.healthcheck.interval=2s'
+            - 'traefik.http.services.kreditozrouti-web-v2-${PROJECT}.loadbalancer.healthcheck.timeout=5s'
             # Middlewares
-            - 'traefik.http.routers.kreditozrouti-web-${PROJECT}.middlewares=kreditozrouti-web-${PROJECT}-redirect-www'
-            - "traefik.http.middlewares.kreditozrouti-web-${PROJECT}-redirect-www.redirectregex.regex=^https://www\\.(.*)"
-            - 'traefik.http.middlewares.kreditozrouti-web-${PROJECT}-redirect-www.redirectregex.replacement=https://$${1}'
+            - 'traefik.http.routers.kreditozrouti-web-v2-${PROJECT}.middlewares=kreditozrouti-web-v2-${PROJECT}-redirect-www'
+            - "traefik.http.middlewares.kreditozrouti-web-v2-${PROJECT}-redirect-www.redirectregex.regex=^https://www\\.(.*)"
+            - 'traefik.http.middlewares.kreditozrouti-web-v2-${PROJECT}-redirect-www.redirectregex.replacement=https://$${1}'
             # Same-origin analytics and browser telemetry, served by the shared stack (Infrastructure): ONLY the Umami tracker
             # script and its collection endpoints and the Faro collector are routed. The Umami UI is never reachable from this
             # host; it lives on umami.jankominek.com behind Cloudflare Access. `umami` and `faro` are the Traefik service names
@@ -279,6 +324,7 @@ services:
     # MCP Service
     # ============================================================================
     mcp:
+        <<: *least-privilege
         image: ${IMAGE_REGISTRY}/${IMAGE_PREFIX}/mcp${MCP_IMAGE_REFERENCE:-:${MCP_IMAGE_TAG:-latest}}
         restart: unless-stopped
 
@@ -293,6 +339,8 @@ services:
             - LOG_LEVEL=${LOG_LEVEL:-info}
             - MCP_BASE_URL=https://${DOMAIN}
             - MCP_JWT_SECRET=${MCP_JWT_SECRET}
+            # Cloudflare and Traefik, as for the api.
+            - MCP_TRUSTED_PROXY_HOPS=2
 
         networks:
             - public-network
@@ -339,6 +387,7 @@ services:
                 limits:
                     cpus: '0.5'
                     memory: 256M
+                    pids: 200
                 reservations:
                     cpus: '0.1'
                     memory: 64M
@@ -350,6 +399,9 @@ services:
         # MySQL 9.7 LTS (docs/runbooks/mysql-lts-move.md). The volume is a NEW one: the 26.x data directory cannot be opened by 9.7.
         image: mysql:9.7.4.1@sha256:2649e23cc0ddb47550b1d4159662390e43a2326a190ae40365479ef94bded9c0
         restart: unless-stopped
+        # The image starts as root and switches to its own user, which this still allows. Redis does the same.
+        security_opt:
+            - no-new-privileges:true
 
         volumes:
             - kreditozrouti-mysql-lts-volume-prod:/var/lib/mysql
@@ -382,6 +434,7 @@ services:
             - --skip-name-resolve
             - --max_connections=50
             - --temptable_max_ram=64M
+            - --binlog_expire_logs_seconds=259200
 
         networks:
             - kreditozrouti-mysql-network-prod
@@ -566,22 +619,23 @@ services:
         # major bump from a floating tag would be a persistence format change nobody reviewed.
         image: redis:8.10.5-alpine@sha256:2a58d42216369bf49c5054fd0c6dd01586c1805f84af3ec93a3bcb88f8d119cd
         restart: unless-stopped
+        security_opt:
+            - no-new-privileges:true
 
+        # redis-cli reads the password from this variable too (healthcheck, backup, runbooks), so it is never an argument.
+        environment:
+            - REDISCLI_AUTH=${REDIS_PASSWORD}
+
+        # `-` reads the rest of the configuration from standard input: the password is in no process list and no start command.
         command:
-            - redis-server
-            - --save
-            - '60'
-            - '1'
-            - --appendonly
-            - 'yes'
-            - --loglevel
-            - warning
-            - --requirepass
-            - ${REDIS_PASSWORD}
-            - --maxmemory
-            - 256mb
-            - --maxmemory-policy
-            - noeviction
+            - sh
+            - -ceu
+            - |
+                exec docker-entrypoint.sh redis-server - \
+                    --save 60 1 --appendonly yes --loglevel warning \
+                    --maxmemory 256mb --maxmemory-policy noeviction <<CONFIG
+                requirepass '$$REDISCLI_AUTH'
+                CONFIG
 
         volumes:
             - kreditozrouti-redis-volume-prod:/data
@@ -590,7 +644,8 @@ services:
             - kreditozrouti-redis-network-prod
 
         healthcheck:
-            test: ['CMD', 'redis-cli', '-a', '${REDIS_PASSWORD}', 'ping']
+            # redis-cli exits 0 on an error answer (wrong password, cannot save), so compare the answer.
+            test: ['CMD-SHELL', 'redis-cli ping | grep -qx PONG']
             interval: 60s
             timeout: 10s
             retries: 5

@@ -62,11 +62,13 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: controller
+          persist-credentials: false
       - name: Check out selected deployment bundle
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.source_commit }}
           path: bundle
+          persist-credentials: false
       - name: Verify toolkit pin
         run: bash controller/deployment/toolkit verify "$GITHUB_WORKSPACE/bundle/deployment"
       - name: Build private incoming packet
@@ -92,10 +94,7 @@ jobs:
           APP_MYSQL_URI: ${{ secrets.MYSQL_URI }}
           APP_REDIS_URI: ${{ secrets.REDIS_URI }}
           APP_REDIS_PASSWORD: ${{ secrets.REDIS_PASSWORD }}
-          APP_GOOGLE_USER: ${{ secrets.GOOGLE_USER }}
-          APP_GOOGLE_APP_PASSWORD: ${{ secrets.GOOGLE_APP_PASSWORD }}
           APP_UMAMI_WEBSITE_ID: ${{ secrets.UMAMI_WEBSITE_ID }}
-          APP_UMAMI_SRC: ${{ vars.UMAMI_SRC }}
           APP_MCP_JWT_SECRET: ${{ secrets.MCP_JWT_SECRET }}
           APP_OPS_BASIC_AUTH: ${{ secrets.OPS_BASIC_AUTH }}
           APP_ENVIRONMENT: ${{ inputs.environment }}

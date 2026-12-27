@@ -1,103 +1,59 @@
-import { NextFunction, Request, Response } from 'express'
-import { RateLimiterRedis } from 'rate-limiter-flexible'
+import { RequestHandler } from 'express'
+import { RateLimiterMemory, RateLimiterRedis, RateLimiterRes } from 'rate-limiter-flexible'
 import { redis } from '@api/clients'
+import { LimitName, LimitPolicy, LIMITS } from '@api/Config/limits'
+import { Errors } from '@api/Errors'
+import { parseCourseId } from '@api/Utils/courseId'
+import { visitorKey } from '@api/Utils/visitorAddress'
 
-/**
- * Per-IP limits for the internal (web app) routes. The partner API does not use this: it limits per consumer
- * in `PartnerAuthMiddleware` and fails open, whereas these fail closed (a Redis error answers 429).
- */
-interface IpRateLimitPolicy {
-	keyPrefix: string
-	points: number
-	/** Window in seconds. */
-	duration: number
-	message: string
-	/** Extra code some clients match on. */
-	code?: string
-}
+/** Of the counters alone: stored timetables and calendars are read by an id from the address, under prefixes of their own. */
+const KEY_PREFIX = 'limit'
 
-function send429(res: Response, message: string, code?: string): void {
-	res.status(429).json({ type: 'RATE_LIMITED', ...(code ? { code } : {}), message })
-}
-
-export function ipRateLimit(policy: IpRateLimitPolicy) {
-	const limiter = new RateLimiterRedis({ storeClient: redis, keyPrefix: policy.keyPrefix, points: policy.points, duration: policy.duration })
-
-	return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-		try {
-			await limiter.consume(req.ip ?? 'unknown')
-			next()
-		} catch {
-			send429(res, policy.message, policy.code)
-		}
-	}
-}
-
-export const icalRateLimit = ipRateLimit({
-	keyPrefix: 'ical:ip',
-	points: 10,
-	duration: 60,
-	code: '429000',
-	message: 'Too many iCal requests. Please wait.'
-})
-
-export const shareRateLimit = ipRateLimit({
-	keyPrefix: 'share:ip',
-	points: 10,
-	duration: 60,
-	code: '429000',
-	message: 'Too many share requests. Please wait.'
-})
-
-export function optimizeRateLimit() {
-	return ipRateLimit({
-		keyPrefix: 'optimize:ip',
-		points: 50,
-		duration: 600,
-		message: 'Too many optimize requests. Please wait before trying again.'
+/** `consume` rejects with a `RateLimiterRes` when the limit is reached, and with an error when a policy refuses without Redis. */
+export function createLimiter(name: LimitName): RateLimiterRedis {
+	const { points, duration, withoutRedis }: LimitPolicy = LIMITS[name]
+	const options = { keyPrefix: `${KEY_PREFIX}:${name}`, points, duration }
+	return new RateLimiterRedis({
+		...options,
+		storeClient: redis,
+		rejectIfRedisNotReady: true,
+		insuranceLimiter: withoutRedis === 'count-here' ? new RateLimiterMemory(options) : undefined
 	})
 }
 
-export const studologRateLimit = ipRateLimit({
-	keyPrefix: 'studolog:ip',
-	points: 30,
-	duration: 60,
-	message: 'Too many rating requests. Please wait.'
-})
+/** Counts the request, or throws the answer that refuses it. */
+export async function spend(limiter: RateLimiterRedis, name: LimitName, key: string | number): Promise<void> {
+	const { message, code }: LimitPolicy = LIMITS[name]
+	await limiter.consume(key).catch((reached: unknown) => {
+		if (!(reached instanceof RateLimiterRes)) throw Errors.unavailable()
+		throw Errors.rateLimited(message, undefined, { code, retryAfterSeconds: Math.ceil(reached.msBeforeNext / 1000) })
+	})
+}
 
-/** An open stream costs a connection for up to five minutes. Triggers are limited more tightly, so a visitor never gets here. */
-export const scrapeStatusRateLimit = ipRateLimit({
-	keyPrefix: 'scrape-status:ip',
-	points: 30,
-	duration: 600,
-	message: 'Too many status requests. Please wait.'
-})
+function perVisitor(name: LimitName): RequestHandler {
+	const limiter = createLimiter(name)
+	return async (req, _res, next) => {
+		await spend(limiter, name, visitorKey(req.ip))
+		next()
+	}
+}
 
-/** Students on the university network share addresses, so the window is short; the daily budget bounds the total. */
-export const bugReportRateLimit = ipRateLimit({
-	keyPrefix: 'bug-report:ip',
-	points: 5,
-	duration: 600,
-	code: 'rate-limited',
-	message: 'Too many bug reports. Please wait.'
-})
+export const icalRateLimit = perVisitor('ical')
+export const shareRateLimit = perVisitor('share')
+export const optimizeRateLimit = perVisitor('optimize')
+export const studologRateLimit = perVisitor('studolog')
+export const scrapeStatusRateLimit = perVisitor('scrapeStatus')
+export const bugReportRateLimit = perVisitor('bugReport')
 
-const scrapeMessage = 'Too many scrape requests. Please wait before trying again.'
-
-const scrapeIpLimiter = new RateLimiterRedis({ storeClient: redis, keyPrefix: 'scrape:ip', points: 3, duration: 600 })
-const scrapeCourseLimiter = new RateLimiterRedis({ storeClient: redis, keyPrefix: 'scrape:course', points: 1, duration: 600 })
-
-/** Scrape triggers are limited per IP and per course, both must have budget. */
-export function scraperRateLimit() {
-	return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
-		const courseId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id
-		const ip = req.ip ?? 'unknown'
-
-		try {
-			await Promise.all([scrapeIpLimiter.consume(ip), scrapeCourseLimiter.consume(courseId)])
-			next()
-		} catch {
-			send429(res, scrapeMessage)
-		}
+/**
+ * An address that names no course costs nothing. The limits per course and of all visitors together follow in
+ * `CourseRefreshService`, so that somebody over their own limit does not use them up for others.
+ */
+export function scraperRateLimit(): RequestHandler {
+	const visitors = createLimiter('scrape')
+	return async (req, _res, next) => {
+		parseCourseId(req)
+		await spend(visitors, 'scrape', visitorKey(req.ip))
+		next()
 	}
 }

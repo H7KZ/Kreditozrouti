@@ -1,6 +1,7 @@
 import type { CourseWithRelationsDTO, Day } from '@kreditozrouti/types'
 import type { SelectedCourseUnit } from '@web/types'
-import { unitsConflict } from '@kreditozrouti/core/domain/timetable'
+import { slotWeeks, unitsConflict } from '@kreditozrouti/core/domain/timetable'
+import { getCoursePeriod } from '@web/utils/course'
 
 const GAP_THRESHOLD = 15 // minutes
 
@@ -37,18 +38,13 @@ export function computeFitScore(course: CourseWithRelationsDTO, timetableUnits: 
 			const candidate = {
 				day: slot.day as Day | undefined,
 				date: slot.date ?? undefined,
+				weeks: slotWeeks(slot.frequency),
 				timeFrom: slot.time_from,
-				timeTo: slot.time_to
+				timeTo: slot.time_to,
+				period: getCoursePeriod(course)
 			}
 
-			const conflicts = timetableUnits.some(tu =>
-				unitsConflict(candidate, {
-					day: tu.day,
-					date: tu.date,
-					timeFrom: tu.timeFrom,
-					timeTo: tu.timeTo
-				})
-			)
+			const conflicts = timetableUnits.some(tu => unitsConflict(candidate, tu))
 			if (conflicts) continue
 
 			const slotDay = slot.day as Day | undefined

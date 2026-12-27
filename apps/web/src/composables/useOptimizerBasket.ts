@@ -1,23 +1,13 @@
 import { ref, watch } from 'vue'
+import { STORAGE_KEYS } from '@web/constants/storage'
+import { loadFromStorage, saveToStorage } from '@web/utils/localstorage'
 
-const BASKET_KEY = 'kreditozrouti:optimizer:basket'
-
-function loadFromStorage(): number[] {
-	try {
-		const saved = JSON.parse(localStorage.getItem(BASKET_KEY) ?? 'null')
-		if (Array.isArray(saved)) return saved as number[]
-	} catch {
-		/* ignore */
-	}
-	return []
-}
-
-const basketIds = ref<number[]>(loadFromStorage())
+const basketIds = ref<number[]>(loadFromStorage<number[]>(STORAGE_KEYS.OPTIMIZER_BASKET) ?? [])
 
 watch(
 	basketIds,
 	ids => {
-		localStorage.setItem(BASKET_KEY, JSON.stringify(ids))
+		saveToStorage(STORAGE_KEYS.OPTIMIZER_BASKET, ids)
 	},
 	{ deep: true }
 )

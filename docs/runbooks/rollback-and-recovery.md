@@ -23,6 +23,10 @@ Dispatch **Rollback** (`rollback.yml`), from any branch:
 - Images of the newest three snapshots plus `current` and `previous` stay on the host, so a rollback pulls nothing.
 - Image rollback does not undo schema or data changes. Migrations are expand-only (CI rejects drops and renames in the same
   release) and the API starts even when the database holds migrations of a newer release, so `previous` accepts the current schema; for older snapshots check first, or restore data as well (below).
+- A fix shipped after a rollback may bring a migration with an older date than those of the release that was rolled back.
+  The API runs it all the same.
+- Back to a release whose Traefik labels carry another number (`kreditozrouti-api-v2-...`), the site and `/api` answer with 503 for a few
+  seconds while the replicas are exchanged.
 - Rollback needs no Host Sync and alerts Discord when it fails.
 - Snapshot IDs: the Deploy run summary, or on the VPS `ls ~/kreditozrouti/versions/<environment>/`. Snapshots from before
   the toolkit snapshot format fail closed: stage a new complete release and activate it by ID.
@@ -30,6 +34,41 @@ Dispatch **Rollback** (`rollback.yml`), from any branch:
 A failed apply may have changed some containers while `current` still names the last healthy snapshot. Inspect with
 `docker ps` and the diagnostic path in the run log before retrying or rolling back. Failed-command output is kept in
 root-private `.operation-logs/` on the VPS; it can contain secrets, so never paste it into a ticket.
+
+### Links shared before a rollback
+
+Since 2026-12-26 a share link stores the timetable together with the time it was shared. An api from before that date hands
+this to a page that expects a plain list, so links made by the newer release do not open during a rollback. They are not lost:
+they open again with the newer release, as long as Redis is not restored to an older backup. Links from before the newer
+release open in both.
+
+### Courses scraped during a rollback
+
+For some minutes the older api stores what the newer scraper has read, and what it does not know yet is lost: an api from
+before 2026-12-26 stores odd and even weeks as every week. The row then holds the hash of the newer scraper, so later scrapes
+find the page unchanged and the class stays wrong. If pages were scraped during the rollback, do this once the newer release
+runs again:
+
+1. When did the rollback start and end? Take the times from the two workflow runs, in UTC, with half an hour added at the end.
+2. Forget the hashes of the courses stored in that time, so that the next result is stored whatever it says:
+
+    ```bash
+    docker exec -i "$(docker ps -q --filter label=com.docker.compose.project=kreditozrouti --filter label=com.docker.compose.service=mysql)" \
+      sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysql -uroot "$MYSQL_DATABASE"' <<'SQL'
+    -- Without the second part the pages known to be wrong would look as if they had just been read.
+    UPDATE insis_courses SET content_hash_cs = NULL, updated_at = updated_at
+    WHERE last_scraped_at BETWEEN '2026-12-26 18:00:00' AND '2026-12-26 19:30:00';
+    SELECT ROW_COUNT() AS courses;
+    SQL
+    ```
+
+3. The next scheduled scrape of the semester repairs them. For a few courses in a hurry use `POST /commands/insis/course`
+   ([operator routes](../api/ENDPOINTS.md#operator-routes)); a manual catalog run asks InSIS for every course.
+
+Raising `COURSE_EXTRACTOR_VERSION` in the next release does the same for all courses, at the price of storing every page again.
+
+An older scraper hashes the whole page and so finds every course changed: each of its scrapes stores all rows again. That is
+more database work and nothing else; the number of requests to InSIS stays the same.
 
 ## Reconcile: bring back what should run
 
@@ -45,7 +84,7 @@ systemctl status toolkit-kreditozrouti-reconcile.service
 ```
 
 The generated `toolkit-kreditozrouti-reconcile.service` runs at boot (Host Sync enables it; a failure alerts Discord) and, when
-`RECONCILE_BEFORE` is configured on a standalone server, re-applies the Cloudflare origin firewall first. A missing
+`RECONCILE_BEFORE` is configured, runs that command first. A missing
 `current` is skipped; a corrupt or legacy pointer fails visibly. Intentionally stopped declared services start again; to
 keep one down, remove it from the Compose file and stage a new release.
 
@@ -73,7 +112,8 @@ Restore steps for every component: [Backups: restore](backups.md#restore). Order
 1. Rebuild the host: [Fresh server](fresh-server.md).
 2. Host Sync, then Deploy Observability and production.
 3. Restore MySQL, then the durable Redis keys.
-4. Restart `api`, `mcp` and `scraper`; check `/api/health`, run one scraper job.
+4. Check `/api/health` and an old share link, run one scraper job. The MySQL restore stops and starts `api`, `mcp` and
+   `scraper` itself.
 
 Losing the MySQL volume removes the scraped course and study-plan catalog until the next InSIS crawl rebuilds it; user
 schedules live in browsers. Redis restore brings back only `share:*` and `ical:*` keys. Retain all named volumes during
@@ -81,7 +121,8 @@ Docker cleanup.
 
 ## Database image or volume problems
 
-Never replace a data container by hand. Snapshot deploys refuse to recreate MySQL or Redis when the
+Never replace a data container by hand, except for the same image on the same volume in a
+[password rotation](secrets-and-config.md#rotating-the-redis-password). Snapshot deploys refuse to recreate MySQL or Redis when the
 resolved image differs from the running one. A major-version change needs an explicit, reviewed migration:
 
 1. Identify the exact engine and volume layout; record source and target image digests.

@@ -41,13 +41,31 @@ Useful LogQL queries (datasource `loki-kreditozrouti`):
 ```
 
 Application metrics include HTTP request duration, BullMQ job counts and outcomes, worker success timestamps, scraper silent
-failures and `app_build_info`.
+failures and `app_build_info`. For the state of what we depend on:
+
+| Metric                                                   | Meaning                                                                                                   |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `data_store_up{store}`                                   | 1 when MySQL answers a query and Redis accepts a write within 3 seconds, else 0                           |
+| `redis_memory_used_bytes`, `redis_memory_max_bytes`      | At the limit Redis refuses writes                                                                         |
+| `catalog_median_scrape_timestamp_seconds{semester,year}` | When half of the courses had been read; only for periods with a near or open registration, 0 = no courses |
+| `catalog_listings_total{outcome}`                        | Complete catalog listings: `compared` with the stored courses, or `refused` because too many were missing |
+| `studolog_responses_total{status}`                       | Answers of Studolog                                                                                       |
+| `scraper_insis_responses_total{status}`                  | Answers of InSIS                                                                                          |
+| `scraper_insis_pause_remaining_seconds`                  | Until InSIS may be asked again, 0 without a pause                                                         |
+| `scraper_insis_pauses_total{reason}`                     | Pauses begun: `refused`, `unusable`, `limited`, `courses`                                                 |
+| `scraper_insis_breaker_open`                             | 1 while the scraper leaves InSIS alone, see [pauses](../scraper/QUEUE.md#pauses)                          |
+
+Both api replicas report the same state, so rules take the maximum, not the sum. The metrics page always answers: a value that
+cannot be read in time is missing from it.
 
 ## The bundle
 
 [`deployment/observability/`](../../deployment/observability/validate.sh) holds:
 
-- `prometheus/rules/*.yml` and `prometheus/tests/*.yml` (promtool unit tests); every rule selects `project="kreditozrouti"`;
+- `scrape.yml`: the edge metrics of our Traefik routers, relabelled to this project; the `edge_*` rules read nothing without it;
+- `prometheus/rules/*.yml` and `prometheus/tests/*.test.yml` (promtool unit tests); every rule selects `project="kreditozrouti"`, every
+  alert has a test that fires, one that stays silent, and a `runbook_url` to its section in [Alerts](../runbooks/alerts.md)
+  (`contract.py` checks this);
 - `loki/rules/*.yml` (log alerts);
 - `grafana/dashboards/*.json` with datasource uids `prometheus`, `loki-kreditozrouti` and `umami`.
 

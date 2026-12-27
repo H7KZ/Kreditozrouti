@@ -25,6 +25,9 @@ export interface HarmonogramEvent {
 	ends_at: string | null // YYYY-MM-DDTHH:mm:00
 }
 
+/** Title of every page of the academic calendar. */
+export const CALENDAR_TITLE = 'Harmonogram akademického roku'
+
 export default class ExtractInSISAcademicScheduleService {
 	static extractFaculties(html: string): HarmonogramFaculty[] {
 		const $ = cheerio.load(html)
@@ -78,7 +81,6 @@ export default class ExtractInSISAcademicScheduleService {
 		$('table.strom tbody tr').each((_, row) => {
 			const tds = $('td', row)
 			if (tds.length < 4) return
-			if (tds.eq(0).attr('align') === 'right') return
 			const dateTd = tds.eq(2)
 			const titleTd = tds.eq(3)
 			const title = cleanText(titleTd.text())

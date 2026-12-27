@@ -51,6 +51,57 @@ export function recordInSISResponse(status: string): void {
 	insisResponses.inc({ status })
 }
 
+const insisPauses = new Counter({
+	name: 'scraper_insis_pauses_total',
+	help: 'Pauses this replica started, by reason: refused (403), unusable (several bad pages in a row), limited (429 or Retry-After), courses (only course pages closed)',
+	labelNames: ['reason'] as const,
+	registers: [register]
+})
+
+export function recordInSISPause(reason: 'refused' | 'unusable' | 'limited' | 'courses'): void {
+	insisPauses.inc({ reason })
+}
+
+/** Redis answers at once or not at all; a scrape of the metrics must not wait for it. */
+const STATE_TIMEOUT_MS = 1000
+
+interface BreakerState {
+	open: boolean
+	pausedSeconds: number
+}
+
+/**
+ * Reports whether InSIS is left alone, read from Redis at each scrape. All replicas report the same state, so rules take
+ * the maximum, not the sum. Without an answer from Redis the two series are missing.
+ */
+export function observeInSISBreaker(readState: () => Promise<BreakerState>): void {
+	const gauge = (name: string, help: string, pick: (state: BreakerState) => number) =>
+		new Gauge({
+			name,
+			help,
+			registers: [register],
+			async collect() {
+				const timeout = new Promise<null>(resolve => {
+					setTimeout(resolve, STATE_TIMEOUT_MS, null).unref()
+				})
+				const state = await Promise.race([readState().catch(() => null), timeout])
+				this.remove()
+				if (state) this.set(pick(state))
+			}
+		})
+
+	gauge(
+		'scraper_insis_breaker_open',
+		'1 from the start of a pause, also one for courses in bulk only, until InSIS answered with a usable page again, else 0; the same on every replica',
+		state => (state.open ? 1 : 0)
+	)
+	gauge(
+		'scraper_insis_pause_remaining_seconds',
+		'Seconds until InSIS may be asked again, for the longest pause that runs, 0 when none does; the same on every replica',
+		state => state.pausedSeconds
+	)
+}
+
 const workerJobs = new Counter({
 	name: 'worker_jobs_total',
 	help: 'Jobs finished by the worker, by outcome',
@@ -98,6 +149,8 @@ export function instrumentWorker(worker: WorkerLike): void {
 		observe(job)
 	})
 	worker.on('failed', job => {
+		// Set only once BullMQ gives up, so an attempt that is repeated is not a failed job.
+		if (job && !job.finishedOn) return
 		workerJobs.inc({ queue: worker.name, job_name: job?.name ?? 'unknown', outcome: 'failure' })
 		if (job) observe(job)
 	})

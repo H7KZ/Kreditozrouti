@@ -2,9 +2,8 @@ import { DatabaseSync } from 'node:sqlite'
 import type { Migration } from 'kysely/migration'
 import type { SQLInputValue } from 'node:sqlite'
 import { Kysely, SqliteDialect } from 'kysely'
-import { Migrator } from 'kysely/migration'
 import { describe, expect, it, vi } from 'vitest'
-import { rollbackSafeMigrations } from '@api/Database/rollbackSafeMigrations'
+import { createMigrator } from '@api/Database/rollbackSafeMigrations'
 
 function createDatabase() {
 	const sqlite = new DatabaseSync(':memory:')
@@ -41,8 +40,8 @@ async function start(db: Kysely<unknown>, names: string[]) {
 			}
 		])
 	)
-	const provider = await rollbackSafeMigrations(db, { getMigrations: () => Promise.resolve(migrations) })
-	const { error } = await new Migrator({ db, provider, allowUnorderedMigrations: false }).migrateToLatest()
+	const migrator = await createMigrator(db, { getMigrations: () => Promise.resolve(migrations) })
+	const { error } = await migrator.migrateToLatest()
 	expect(error).toBeUndefined()
 	return ran
 }
@@ -55,6 +54,15 @@ describe('migrations after a rollback', () => {
 		expect(await start(db, ['1', '2'])).toEqual(['2'])
 		expect(await start(db, ['1'])).toEqual([])
 		expect(await start(db, ['1', '2', '3'])).toEqual(['3'])
+		await db.destroy()
+	})
+
+	it('run a fix that is dated before a migration of the newer release', async () => {
+		vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+		const db = createDatabase()
+		await start(db, ['1', '3'])
+		expect(await start(db, ['1', '2'])).toEqual(['2'])
+		expect(await start(db, ['1', '2', '3', '4'])).toEqual(['4'])
 		await db.destroy()
 	})
 })

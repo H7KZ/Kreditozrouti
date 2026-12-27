@@ -1,0 +1,68 @@
+# ==============================================================================
+# Workflow: Test Images
+# Description: Builds the four images a deploy would build, without pushing them, so that a broken Dockerfile or a package
+#              missing from the runtime image shows in the pull request and not during a deploy.
+# Trigger: Pull request events targeting main or develop that change what goes into an image, manual
+#
+# Required Secrets: none
+# ==============================================================================
+
+name: Test Images
+run-name: Test Images · ${{ inputs.ref || github.head_ref || github.ref_name }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch, tag or SHA to test (empty = the workflow ref)
+        required: false
+        type: string
+        default: ''
+  pull_request:
+    branches: [main, develop]
+    types: [opened, synchronize, reopened]
+    paths:
+      - .github/workflows/test-images.yml
+      - .dockerignore
+      - .npmrc
+      - .pnpmfile.cjs
+      - apps/*/Dockerfile
+      - apps/*/package.json
+      - apps/web/docker-entrypoint.sh
+      - apps/web/nginx.conf
+      - apps/web/security-headers.mjs
+      - apps/web/serve.sh
+      - packages/*/package.json
+      - package.json
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - scripts/**
+      - turbo.json
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-images-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-images:
+    name: Build the ${{ matrix.service }} image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [api, web, scraper, mcp]
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          persist-credentials: false
+
+      - name: Build
+        env:
+          SERVICE: ${{ matrix.service }}
+        run: docker build --file "apps/$SERVICE/Dockerfile" --build-arg APP_VERSION=test --build-arg GIT_SHA="$(git rev-parse HEAD)" .

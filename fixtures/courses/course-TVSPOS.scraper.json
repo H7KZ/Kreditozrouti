@@ -18,12 +18,12 @@
     "level": "bakalářský (první cyklus): 1",
     "year_of_study": "bakalářský (první cyklus): 1",
     "lecturers": "Bc. Michal Fabián|Mgr. Gabriela Fliedrová|Mgr. Šárka Kopřivová",
-    "guarantors": null,
+    "guarantors": "Bc. Michal Fabián",
     "lecturer_refs": [
         {
             "id": 111172,
             "name": "Bc. Michal Fabián",
-            "role": "lecturer"
+            "role": "guarantor"
         },
         {
             "id": 110245,

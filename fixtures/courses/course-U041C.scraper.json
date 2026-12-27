@@ -18,12 +18,12 @@
     "level": null,
     "year_of_study": null,
     "lecturers": "PhDr. Zuzana Míšková",
-    "guarantors": null,
+    "guarantors": "PhDr. Zuzana Míšková",
     "lecturer_refs": [
         {
             "id": 49091,
             "name": "PhDr. Zuzana Míšková",
-            "role": "lecturer"
+            "role": "guarantor"
         }
     ],
     "prerequisites": "žádné",
@@ -41,6 +41,7 @@
             "lecturer": "PhDr. Zuzana Míšková",
             "capacity": 20,
             "note": null,
+            "has_exceptions": false,
             "slots": [
                 {
                     "type": "Cvičení",

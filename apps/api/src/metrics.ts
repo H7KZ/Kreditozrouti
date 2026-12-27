@@ -60,6 +60,31 @@ export function recordQuotaStoreError(): void {
 	quotaStoreErrors.inc()
 }
 
+const studologResponses = new Counter({
+	name: 'studolog_responses_total',
+	help: 'Answers from Studolog by HTTP status',
+	labelNames: ['status'] as const,
+	registers: [register]
+})
+// Exported from the start, so that the first refusal of our key already is an increase.
+for (const status of ['401', '403']) studologResponses.inc({ status }, 0)
+
+export function recordStudologResponse(status: number): void {
+	studologResponses.inc({ status: String(status) })
+}
+
+const catalogListings = new Counter({
+	name: 'catalog_listings_total',
+	help: 'Complete catalog listings of a period, by outcome: compared with the stored courses, or refused because too many of them were missing',
+	labelNames: ['outcome'] as const,
+	registers: [register]
+})
+for (const outcome of ['compared', 'refused']) catalogListings.inc({ outcome }, 0)
+
+export function recordCatalogListing(outcome: 'compared' | 'refused'): void {
+	catalogListings.inc({ outcome })
+}
+
 export function recordPartnerRequest(consumer: string, route: string, status: number): void {
 	partnerRequests.inc({ consumer, route, status_class: `${Math.floor(status / 100)}xx` })
 }
@@ -95,6 +120,92 @@ export async function metricsHandler(req: Request, res: Response): Promise<void>
 	res.send(await register.metrics())
 }
 
+/** Longest one question to a data store may take. Prometheus drops the whole page after 10 s, and with it every other metric. */
+const STORE_ANSWER_MS = 3000
+
+/** Rejects when a store gives no answer in time: a client waiting to reconnect to Redis keeps its commands forever. */
+async function inTime<T>(ask: () => Promise<T>): Promise<T> {
+	let timer: NodeJS.Timeout | undefined
+	const timeout = new Promise<never>((_resolve, reject) => {
+		timer = setTimeout(() => reject(new Error('No answer from the data store in time')), STORE_ANSWER_MS)
+	})
+	try {
+		return await Promise.race([ask(), timeout])
+	} finally {
+		clearTimeout(timer)
+	}
+}
+
+/** `data_store_up{store}`: 1 when the store gave a usable answer to `probes[store]` at scrape time, otherwise 0. */
+export function collectDataStores(probes: Record<'mysql' | 'redis', () => Promise<unknown>>): void {
+	new Gauge({
+		name: 'data_store_up',
+		help: 'Whether MySQL answers queries and Redis accepts writes, asked at scrape time',
+		labelNames: ['store'] as const,
+		registers: [register],
+		async collect() {
+			await Promise.all(
+				Object.entries(probes).map(async ([store, probe]) => {
+					const up = await inTime(probe).then(
+						() => 1,
+						() => 0
+					)
+					this.set({ store }, up)
+				})
+			)
+		}
+	})
+}
+
+/** Memory use and limit of the Redis server, from the text its `INFO memory` returns. Left out when Redis does not answer. */
+export function collectRedisMemory(info: () => Promise<string>): void {
+	for (const [name, field, help] of [
+		['redis_memory_used_bytes', 'used_memory', 'Memory Redis uses'],
+		['redis_memory_max_bytes', 'maxmemory', 'Memory limit of Redis, 0 when there is none']
+	] as const) {
+		new Gauge({
+			name,
+			help,
+			registers: [register],
+			async collect() {
+				const text = await inTime(info).catch(() => '')
+				const value = new RegExp(`^${field}:(\\d+)`, 'm').exec(text)?.[1]
+				if (value === undefined) this.remove()
+				else this.set(Number(value))
+			}
+		})
+	}
+}
+
+/** How old the courses of one period are. */
+interface PeriodAge {
+	semester: string
+	year: number
+	/** Half of the period's courses were scraped after this moment. Null when it has none. */
+	medianScrapedAt: Date | null
+}
+
+/**
+ * `catalog_median_scrape_timestamp_seconds{semester,year}` for the periods whose registration is near or open; nothing
+ * between registrations, when no daily scrape is expected. The median, because a visitor who refreshes one course would
+ * hide a failed scrape from the maximum, and one course gone from InSIS would hold the minimum back forever.
+ */
+export function collectCatalogAge(read: () => Promise<PeriodAge[]>): void {
+	new Gauge({
+		name: 'catalog_median_scrape_timestamp_seconds',
+		help: 'Unix time in seconds after which half of the courses of an open registration period were scraped, 0 without courses',
+		labelNames: ['semester', 'year'] as const,
+		registers: [register],
+		async collect() {
+			const periods = await inTime(read).catch(() => [])
+			this.reset()
+			for (const { semester, year, medianScrapedAt } of periods) {
+				this.set({ semester, year: String(year) }, (medianScrapedAt?.getTime() ?? 0) / 1000)
+			}
+		}
+	})
+}
+
 /** The slice of a BullMQ `Queue` the collector reads. */
 interface QueueLike {
 	name: string
@@ -117,7 +228,7 @@ export function collectQueueCounts(queues: readonly QueueLike[]): void {
 			await Promise.all(
 				queues.map(async queue => {
 					try {
-						const counts = await queue.getJobCounts(...BULLMQ_STATES)
+						const counts = await inTime(() => queue.getJobCounts(...BULLMQ_STATES))
 						for (const state of BULLMQ_STATES) this.set({ queue: queue.name, state }, counts[state] ?? 0)
 					} catch {
 						// Redis unreachable for this scrape: omit the queue.
@@ -178,6 +289,8 @@ export function instrumentWorker(worker: WorkerLike): void {
 		observe(job)
 	})
 	worker.on('failed', job => {
+		// Set only once BullMQ gives up, so an attempt that is repeated is not a failed job.
+		if (job && !job.finishedOn) return
 		workerJobs.inc({ queue: worker.name, job_name: job?.name ?? 'unknown', outcome: 'failure' })
 		if (job) observe(job)
 	})

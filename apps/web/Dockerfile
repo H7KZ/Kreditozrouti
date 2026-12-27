@@ -25,30 +25,32 @@ COPY --from=pruner /app/packages/style/ ./packages/style/
 COPY --from=pruner /app/packages/core/src/ ./packages/core/src/
 COPY --from=pruner /app/packages/types/src/ ./packages/types/src/
 RUN pnpm install --frozen-lockfile
-# Build with placeholder values replaced at container start via docker-entrypoint.sh
-ENV VITE_API_URL="__VITE_API_URL_PLACEHOLDER__"
+# Placeholders in index.html, replaced by docker-entrypoint.sh when the container starts
 ENV VITE_FARO_COLLECTOR_URL="__VITE_FARO_COLLECTOR_URL_PLACEHOLDER__"
 ENV VITE_APP_VERSION="__VITE_APP_VERSION_PLACEHOLDER__"
 ENV VITE_APP_ENV="__VITE_APP_ENV_PLACEHOLDER__"
 ENV VITE_UMAMI_WEBSITE_ID="__VITE_UMAMI_WEBSITE_ID_PLACEHOLDER__"
-ENV VITE_UMAMI_SRC="__VITE_UMAMI_SRC_PLACEHOLDER__"
 RUN pnpm turbo run build --filter=@kreditozrouti/web
+RUN node apps/web/security-headers.mjs apps/web/dist/index.html /app/security-headers.conf
 
 FROM nginx:1.30.9-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce AS runner
 ENV PORT=80
-ENV VITE_API_URL="/api"
+# Name under which all web containers are found, see nginx.conf. Without it a container answers for itself only.
+ENV WEB_CONTAINERS=""
 ENV VITE_FARO_COLLECTOR_URL=""
 ENV VITE_APP_VERSION="latest"
 ENV VITE_APP_ENV="production"
 ENV VITE_UMAMI_WEBSITE_ID=""
-ENV VITE_UMAMI_SRC=""
 
 RUN rm -rf /usr/share/nginx/html/*
 
 COPY --from=builder /app/apps/web/dist /usr/share/nginx/html
+COPY --from=builder /app/security-headers.conf /etc/nginx/snippets/security-headers.conf
 COPY ./apps/web/nginx.conf /etc/nginx/templates/default.conf.template
 COPY ./apps/web/docker-entrypoint.sh /docker-entrypoint.d/40-inject-env.sh
-RUN chmod +x /docker-entrypoint.d/40-inject-env.sh
+COPY ./apps/web/serve.sh /serve.sh
+RUN chmod +x /docker-entrypoint.d/40-inject-env.sh /serve.sh
 
 EXPOSE 80
+ENTRYPOINT ["/serve.sh"]
 CMD ["nginx", "-g", "daemon off;"]

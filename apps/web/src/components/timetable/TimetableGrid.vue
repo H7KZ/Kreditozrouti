@@ -21,6 +21,7 @@ import TimetableDragPopover from '@web/components/timetable/TimetableDragPopover
 import ICalExportDialog from '@web/components/timetable/ICalExportDialog.vue'
 import { WEEKDAYS } from '@web/constants/timetable'
 import { useDragStore, useTimetableStore } from '@web/stores'
+import { groupUnitsByDay } from '@web/utils/timetable'
 import IconCalendarDown from '~icons/lucide/calendar-arrow-down'
 import IconDownload from '~icons/lucide/download'
 import IconLoaderCircle from '~icons/lucide/loader-circle'
@@ -68,20 +69,7 @@ const { getShortDayLabel } = useCourseLabels()
 const { withUndo } = useTimetableUndo()
 
 // Slot merging composable - use external units when in readOnly mode, otherwise fall back to store
-const { mergedUnitsByDay } = useSlotMerging(
-	computed(() => {
-		if (props.units) {
-			const map = new Map<Day, SelectedCourseUnit[]>()
-			for (const u of props.units) {
-				if (!u.day) continue
-				if (!map.has(u.day)) map.set(u.day, [])
-				map.get(u.day)!.push(u)
-			}
-			return map
-		}
-		return timetableStore.unitsByDay
-	})
-)
+const { mergedUnitsByDay } = useSlotMerging(computed(() => (props.units ? groupUnitsByDay(props.units) : timetableStore.unitsByDay)))
 
 const { timeSlots, rowHeight, rowHeightPerDay, getBlockStyle, getTimeFromX, getDragSelectionStyle } = useTimetableGrid(
 	toRef(() => mergedUnitsByDay.value),

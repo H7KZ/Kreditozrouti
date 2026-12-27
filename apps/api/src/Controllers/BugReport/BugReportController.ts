@@ -23,6 +23,8 @@ export const BugReportController = {
 		const body = BugReportSchema.safeParse(req.body)
 		const result: BugReportResponse = body.success ? await BugReportService.submit(body.data) : { ok: false, code: 'invalid' }
 
+		// The budget comes back at some hour of the next day; asking every few seconds is no use.
+		if (!result.ok && result.code === 'daily-budget') res.setHeader('Retry-After', 3600)
 		res.status(result.ok ? 202 : STATUS[result.code]).json(result)
 	}
 }

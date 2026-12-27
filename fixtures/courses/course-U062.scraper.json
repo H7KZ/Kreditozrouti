@@ -18,12 +18,12 @@
     "level": null,
     "year_of_study": null,
     "lecturers": "MgA. Ladislav Hovorka",
-    "guarantors": null,
+    "guarantors": "MgA. Ladislav Hovorka",
     "lecturer_refs": [
         {
             "id": 142038,
             "name": "MgA. Ladislav Hovorka",
-            "role": "lecturer"
+            "role": "guarantor"
         }
     ],
     "prerequisites": "žádné",
@@ -41,6 +41,7 @@
             "lecturer": "MgA. Ladislav Hovorka",
             "capacity": 100,
             "note": "Účast na výuce prostřednictvím Microsoft Teams.",
+            "has_exceptions": false,
             "slots": [
                 {
                     "type": "Cvičení",
@@ -57,6 +58,7 @@
             "lecturer": "MgA. Ladislav Hovorka",
             "capacity": 24,
             "note": null,
+            "has_exceptions": false,
             "slots": [
                 {
                     "type": "Cvičení",

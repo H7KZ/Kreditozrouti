@@ -3,6 +3,7 @@ import { Job } from 'bullmq'
 import LoggerJobContext from '@api/Context/LoggerJobContext'
 import { withDeadlockRetry } from '@api/Jobs/helpers'
 import ScraperResponseInSISAcademicScheduleJob from '@api/Jobs/ScraperResponseInSISAcademicScheduleJob'
+import ScraperResponseInSISCatalogJob from '@api/Jobs/ScraperResponseInSISCatalogJob'
 import ScraperResponseInSISCourseJob from '@api/Jobs/ScraperResponseInSISCourseJob'
 import ScraperResponseInSISFacultyTimetableJob from '@api/Jobs/ScraperResponseInSISFacultyTimetableJob'
 import ScraperResponseInSISGapSweepJob from '@api/Jobs/ScraperResponseInSISGapSweepJob'
@@ -45,6 +46,8 @@ export default async function ScraperResponseHandler(job: Job<ScraperResponseJob
 						await ScraperResponseInSISRegistrationScrapeJob(job.data)
 						break
 					case 'InSIS:Catalog':
+						await ScraperResponseInSISCatalogJob(job.data)
+						break
 					case 'InSIS:StudyPlans':
 					case 'InSIS:AcademicSchedules':
 					case 'InSIS:FacultyTimetables':

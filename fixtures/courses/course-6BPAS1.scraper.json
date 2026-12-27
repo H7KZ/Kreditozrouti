@@ -18,7 +18,7 @@
     "level": "bakalářský (první cyklus): 3",
     "year_of_study": "bakalářský (první cyklus): 3",
     "lecturers": "doc. Ing. Tomáš Kincl, Ph.D.|Ing. Petra Kozáková, Ph.D.|Mgr. Irena Míková, Ph.D.|doc. Ing. Bc. Mojmír Sabolovič, Ph.D.|Ing. Veronika Vašíčková, Ph.D.",
-    "guarantors": null,
+    "guarantors": "doc. Ing. Bc. Mojmír Sabolovič, Ph.D.",
     "lecturer_refs": [
         {
             "id": 57037,
@@ -38,7 +38,7 @@
         {
             "id": 104317,
             "name": "doc. Ing. Bc. Mojmír Sabolovič, Ph.D.",
-            "role": "lecturer"
+            "role": "guarantor"
         },
         {
             "id": 58547,

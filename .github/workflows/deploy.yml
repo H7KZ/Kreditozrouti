@@ -73,6 +73,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
       - name: Login for image lookup
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -108,6 +109,8 @@ jobs:
     permissions:
       contents: read
       packages: write
+      id-token: write
+      attestations: write
     needs: [resolve, verify]
     if: ${{ !cancelled() && needs.resolve.result == 'success' && (needs.verify.result == 'success' || !inputs.verify) && (needs.resolve.outputs.mode == 'build' || needs.resolve.outputs.mode == 'reuse') && needs.resolve.outputs.api_digest == '' }}
     uses: ./.github/workflows/_build.yml
@@ -124,6 +127,8 @@ jobs:
     permissions:
       contents: read
       packages: write
+      id-token: write
+      attestations: write
     needs: [resolve, verify]
     if: ${{ !cancelled() && needs.resolve.result == 'success' && (needs.verify.result == 'success' || !inputs.verify) && (needs.resolve.outputs.mode == 'build' || needs.resolve.outputs.mode == 'reuse') && needs.resolve.outputs.web_digest == '' }}
     uses: ./.github/workflows/_build.yml
@@ -140,6 +145,8 @@ jobs:
     permissions:
       contents: read
       packages: write
+      id-token: write
+      attestations: write
     needs: [resolve, verify]
     if: ${{ !cancelled() && needs.resolve.result == 'success' && (needs.verify.result == 'success' || !inputs.verify) && (needs.resolve.outputs.mode == 'build' || needs.resolve.outputs.mode == 'reuse') && needs.resolve.outputs.scraper_digest == '' }}
     uses: ./.github/workflows/_build.yml
@@ -156,6 +163,8 @@ jobs:
     permissions:
       contents: read
       packages: write
+      id-token: write
+      attestations: write
     needs: [resolve, verify]
     if: ${{ !cancelled() && needs.resolve.result == 'success' && (needs.verify.result == 'success' || !inputs.verify) && (needs.resolve.outputs.mode == 'build' || needs.resolve.outputs.mode == 'reuse') && needs.resolve.outputs.mcp_digest == '' }}
     uses: ./.github/workflows/_build.yml
@@ -169,8 +178,8 @@ jobs:
     secrets: inherit
   host-sync:
     name: Sync host
-    needs: resolve
-    if: ${{ !cancelled() && needs.resolve.result == 'success' }}
+    needs: [resolve, verify]
+    if: ${{ !cancelled() && needs.resolve.result == 'success' && (needs.verify.result == 'success' || !inputs.verify) }}
     uses: ./.github/workflows/host-sync.yml
     permissions:
       contents: read
@@ -208,6 +217,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
       - name: Ensure the GitHub CLI
         run: bash scripts/ensure-gh.sh
       - name: Create tag and release

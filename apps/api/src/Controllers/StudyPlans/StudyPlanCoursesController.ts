@@ -12,7 +12,7 @@ const StudyPlanCoursesFilterSchema = z.object({
 export type { StudyPlanCoursesFilter } from '@kreditozrouti/types'
 
 /**
- * Retrieves a list of courses associated with a specific study plan, including full relations.
+ * Retrieves the names of the courses of the given study plans, for marking what a student has completed.
  *
  * @param req - Express request object containing the filter payload.
  * @param res - Express response object.

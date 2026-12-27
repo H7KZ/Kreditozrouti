@@ -1,18 +1,17 @@
-import type { CourseUnitDTO, CourseUnitSlotDTO, CourseWithRelationsDTO, Day, TimeSelection } from '@kreditozrouti/types'
-import type { CourseStatus, CourseUnitType, PersistedTimetableState, SelectedCourseUnit, SlotConflictInfo } from '@web/types'
+import type { CourseUnitDTO, CourseUnitSlotDTO, CourseWithRelationsDTO, TimeSelection } from '@kreditozrouti/types'
+import type { CourseStatus, CourseUnitType, Period, PersistedTimetableState, SelectedCourseUnit, SlotConflictInfo } from '@web/types'
 import { computed, ref, watch } from 'vue'
 import { defineStore } from 'pinia'
 import analytics from '@web/analytics'
 import { STORAGE_KEYS } from '@web/constants/storage.ts'
-import { ALL_DAYS } from '@web/constants/timetable'
 import { i18n } from '@web/index'
 import { useAnnouncerStore } from '@web/stores/announcer.store'
 import { useFiltersStore } from '@web/stores/filters.store'
 import { useScheduleSlotsStore } from '@web/stores/schedule-slots.store'
 import { getCoursePeriod, getSlotType } from '@web/utils/course'
-import { getDayFromDate, migrateLegacyDay } from '@web/utils/day'
-import { loadFromStorage, removeFromStorage, saveToStorage } from '@web/utils/localstorage.ts'
-import { checkCourseCompleteness, unitsCampusConflict, unitsConflict } from '@web/utils/timetable'
+import { toIsoDate } from '@web/utils/day'
+import { loadFromStorage, saveToStorage, watchStorage } from '@web/utils/localstorage.ts'
+import { checkCourseCompleteness, groupUnitsByDay, holdsSameClasses, scheduledDay, slotWeeks, unitsCampusConflict, unitsConflict } from '@web/utils/timetable'
 
 const t = (key: string, params?: Record<string, unknown>) => i18n.global.t(key, params ?? {})
 
@@ -43,15 +42,7 @@ export const useTimetableStore = defineStore('timetable', () => {
 		return map
 	})
 
-	const unitsByDay = computed(() => {
-		const map = new Map<Day, SelectedCourseUnit[]>()
-		for (const day of ALL_DAYS) map.set(day, [])
-		for (const unit of selectedUnits.value) {
-			const day = unit.date ? getDayFromDate(unit.date) : unit.day
-			if (day) map.get(day)?.push(unit)
-		}
-		return map
-	})
+	const unitsByDay = computed(() => groupUnitsByDay(selectedUnits.value))
 
 	const totalEcts = computed(() => {
 		const seen = new Set<number>()
@@ -65,50 +56,23 @@ export const useTimetableStore = defineStore('timetable', () => {
 		return total
 	})
 
+	/** Times of the planned semester that a course must not clash with. Courses of another semester take no time in it. */
 	const selectedTimesForExclusion = computed<TimeSelection[]>(() => {
-		const entries: TimeSelection[] = []
-		const seenDayTimes = new Set<string>()
-
-		for (const u of selectedUnits.value) {
-			if (u.timeFrom == null || u.timeTo == null) continue
-
-			if (u.day) {
-				const key = `d:${u.day}:${u.timeFrom}:${u.timeTo}`
-				if (!seenDayTimes.has(key)) {
-					seenDayTimes.add(key)
-					entries.push({
-						slot_id: u.slotId,
-						day: u.day,
-						time_from: u.timeFrom,
-						time_to: u.timeTo
-					} as TimeSelection)
-				}
-			}
-
-			if (u.date) {
-				entries.push({
+		const planned = useFiltersStore().period
+		return (
+			selectedUnits.value
+				.filter(u => !planned || !u.period || (u.period.semester === planned.semester && u.period.year === planned.year))
+				// InSIS has classes without a time, which take none.
+				.filter(u => u.timeFrom != null && u.timeTo != null && scheduledDay(u))
+				.map(u => ({
 					slot_id: u.slotId,
-					date: new Date(u.date),
+					course_id: u.courseId,
+					...(u.date ? { date: toIsoDate(u.date) } : { day: u.day, weeks: u.weeks }),
+					period: u.period,
 					time_from: u.timeFrom,
 					time_to: u.timeTo
-				} as TimeSelection)
-				const dayFromDate = getDayFromDate(u.date)
-				if (dayFromDate) {
-					const key = `d:${dayFromDate}:${u.timeFrom}:${u.timeTo}`
-					if (!seenDayTimes.has(key)) {
-						seenDayTimes.add(key)
-						entries.push({
-							slot_id: u.slotId,
-							day: dayFromDate,
-							time_from: u.timeFrom,
-							time_to: u.timeTo
-						} as TimeSelection)
-					}
-				}
-			}
-		}
-
-		return entries
+				}))
+		)
 	})
 
 	const conflicts = computed<Array<[SelectedCourseUnit, SelectedCourseUnit]>>(() => {
@@ -239,52 +203,35 @@ export const useTimetableStore = defineStore('timetable', () => {
 
 	// Actions
 
-	function getSlotConflicts(slot: CourseUnitSlotDTO): SelectedCourseUnit[] {
-		if (!slot.time_from || !slot.time_to) return []
-		const slotDay = slot.day ?? (slot.date ? getDayFromDate(slot.date) : null)
-		if (!slotDay) return []
-
-		return selectedUnits.value.filter(unit => {
-			if (unit.slotId === slot.id) return false
-			const unitDay = unit.day ?? (unit.date ? getDayFromDate(unit.date) : null)
-			if (!unitDay || unitDay !== slotDay) return false
-			if (slot.date && unit.date && slot.date !== unit.date) return false
-			return slot.time_from! < unit.timeTo && unit.timeFrom < slot.time_to!
-		})
-	}
-
-	function getSlotCampusConflicts(slot: CourseUnitSlotDTO): SelectedCourseUnit[] {
-		if (!slot.time_from || !slot.time_to) return []
-		const slotDay = slot.day ?? (slot.date ? getDayFromDate(slot.date) : null)
-		if (!slotDay) return []
-
-		// Build a pseudo-SelectedCourseUnit for the slot so we can use unitsCampusConflict
-		const slotAsUnit: SelectedCourseUnit = {
-			courseId: -1,
-			courseIdent: '',
-			courseTitle: '',
-			courseTitleCs: '',
-			courseTitleEn: '',
-			unitId: -1,
-			unitType: 'lecture',
-			slotId: slot.id,
+	function clashesOf(slot: CourseUnitSlotDTO, period: Period | undefined, rule: typeof unitsConflict): SelectedCourseUnit[] {
+		if (slot.time_from == null || slot.time_to == null) return []
+		const asUnit = {
+			unitId: slot.unit_id,
 			day: slot.day ?? undefined,
 			date: slot.date ?? undefined,
-			timeFrom: slot.time_from!,
-			timeTo: slot.time_to!,
-			location: slot.location ?? undefined
+			weeks: slotWeeks(slot.frequency),
+			timeFrom: slot.time_from,
+			timeTo: slot.time_to,
+			location: slot.location ?? undefined,
+			period
 		}
-
-		return selectedUnits.value.filter(unit => {
-			if (unit.slotId === slot.id) return false
-			return unitsCampusConflict(slotAsUnit, unit)
-		})
+		return selectedUnits.value.filter(unit => rule(asUnit, unit))
 	}
 
-	function getUnitConflicts(unit: CourseUnitDTO): SlotConflictInfo[] {
+	/** Classes in the timetable that overlap the slot. `period` is the semester of its course. */
+	function getSlotConflicts(slot: CourseUnitSlotDTO, period?: Period): SelectedCourseUnit[] {
+		return clashesOf(slot, period, unitsConflict)
+	}
+
+	/** Classes in the timetable on the other campus with too little time to get there. */
+	function getSlotCampusConflicts(slot: CourseUnitSlotDTO, period?: Period): SelectedCourseUnit[] {
+		return clashesOf(slot, period, unitsCampusConflict)
+	}
+
+	function getUnitConflicts(unit: CourseUnitDTO, period?: Period): SlotConflictInfo[] {
 		const result: SlotConflictInfo[] = []
 		for (const slot of unit.slots ?? []) {
-			const slotConflicts = getSlotConflicts(slot as CourseUnitSlotDTO)
+			const slotConflicts = getSlotConflicts(slot as CourseUnitSlotDTO, period)
 			if (slotConflicts.length > 0)
 				result.push({
 					slotId: (slot as CourseUnitSlotDTO).id,
@@ -295,10 +242,10 @@ export const useTimetableStore = defineStore('timetable', () => {
 		return result
 	}
 
-	function getUnitCampusConflicts(unit: CourseUnitDTO): SlotConflictInfo[] {
+	function getUnitCampusConflicts(unit: CourseUnitDTO, period?: Period): SlotConflictInfo[] {
 		const result: SlotConflictInfo[] = []
 		for (const slot of unit.slots ?? []) {
-			const slotConflicts = getSlotCampusConflicts(slot as CourseUnitSlotDTO)
+			const slotConflicts = getSlotCampusConflicts(slot as CourseUnitSlotDTO, period)
 			if (slotConflicts.length > 0)
 				result.push({
 					slotId: (slot as CourseUnitSlotDTO).id,
@@ -309,12 +256,12 @@ export const useTimetableStore = defineStore('timetable', () => {
 		return result
 	}
 
-	function unitHasConflicts(unit: CourseUnitDTO): boolean {
-		return (unit.slots ?? []).some((slot: CourseUnitSlotDTO) => getSlotConflicts(slot).length > 0)
+	function unitHasConflicts(unit: CourseUnitDTO, period?: Period): boolean {
+		return (unit.slots ?? []).some((slot: CourseUnitSlotDTO) => getSlotConflicts(slot, period).length > 0)
 	}
 
-	function unitHasCampusConflicts(unit: CourseUnitDTO): boolean {
-		return (unit.slots ?? []).some((slot: CourseUnitSlotDTO) => getSlotCampusConflicts(slot).length > 0)
+	function unitHasCampusConflicts(unit: CourseUnitDTO, period?: Period): boolean {
+		return (unit.slots ?? []).some((slot: CourseUnitSlotDTO) => getSlotCampusConflicts(slot, period).length > 0)
 	}
 
 	function canAddUnit(course: CourseWithRelationsDTO, _unit: CourseUnitDTO, slot: CourseUnitSlotDTO): string | null {
@@ -348,6 +295,7 @@ export const useTimetableStore = defineStore('timetable', () => {
 			slotId: slot.id,
 			day: slot.day ?? undefined,
 			date: slot.date ?? undefined,
+			weeks: slotWeeks(slot.frequency),
 			timeFrom: slot.time_from!,
 			timeTo: slot.time_to!,
 			location: slot.location ?? undefined,
@@ -452,11 +400,19 @@ export const useTimetableStore = defineStore('timetable', () => {
 	}
 
 	function hydrate() {
+		load()
+		watchStorage(STORAGE_KEYS.TIMETABLE, load)
+	}
+
+	/** Returns whether the timetable is different from before. */
+	function load(): boolean {
+		const before = [...selectedUnits.value]
 		const state = loadFromStorage<PersistedTimetableState>(STORAGE_KEYS.TIMETABLE)
-		if (state?.selectedUnits) {
-			// TEMP: migrate old InSIS Czech day strings - remove after 2026-07-25
-			selectedUnits.value = state.selectedUnits.map(u => ({ ...u, day: migrateLegacyDay(u.day) }))
+		if (state) {
+			selectedUnits.value = state.selectedUnits
+			syncCoursesStoreExclusion()
 		}
+		return !holdsSameClasses(before, selectedUnits.value)
 	}
 
 	function loadUnits(units: SelectedCourseUnit[]) {
@@ -467,9 +423,7 @@ export const useTimetableStore = defineStore('timetable', () => {
 
 	function clearAll() {
 		selectedUnits.value = []
-		removeFromStorage(STORAGE_KEYS.TIMETABLE)
-		const scheduleSlotsStore = useScheduleSlotsStore()
-		scheduleSlotsStore.syncActiveSlot([])
+		persist()
 		syncCoursesStoreExclusion()
 	}
 

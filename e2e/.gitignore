@@ -1,0 +1,4 @@
+.shots/
+.results/
+test-results/
+playwright-report/

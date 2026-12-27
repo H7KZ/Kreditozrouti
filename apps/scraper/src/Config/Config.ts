@@ -55,6 +55,9 @@ interface Config {
 		rozvrhyViewUrl: string
 		defaultReferrer: string
 
+		/** Time limit of one request, from sending it to the last byte of the answer. */
+		requestTimeoutMs: number
+
 		/**
 		 * Global ceiling on outbound requests to InSIS, enforced in Redis so it holds
 		 * across replicas, worker concurrency and every job type.
@@ -98,6 +101,9 @@ const config: Config = {
 		harmonogramUrl: 'https://insis.vse.cz/student/harmonogram.pl',
 		rozvrhyViewUrl: 'https://insis.vse.cz/katalog/rozvrhy_view.pl',
 		defaultReferrer: 'https://insis.vse.cz',
+
+		// The worker runs one job at a time, so an answer that never ends would stop it for good.
+		requestTimeoutMs: 30_000,
 
 		rateLimit: {
 			// Default 4 rps is a deliberate reduction, not a measurement of what InSIS can take.

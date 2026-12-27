@@ -1,28 +1,23 @@
 import { Request, Response } from 'express'
-import * as z from 'zod'
-import { Errors } from '@api/Errors'
 import { logger } from '@api/logger'
+import { CourseRefreshService } from '@api/Services/CourseRefreshService'
 import { onceCourseUpdated } from '@api/Services/CourseUpdatesService'
-import ScraperService from '@api/Services/ScraperService'
+import { flushAnswersBefore } from '@api/Services/ResponseCacheService'
+import { parseCourseId } from '@api/Utils/courseId'
 import { closeSSE, initSSE, sendSSEEvent, startSSEHeartbeat } from '@api/Utils/Sse'
 
 const SSE_TIMEOUT_MS = 5 * 60 * 1000 // 5 minutes
 
-const ParamsSchema = z.object({ id: z.coerce.number().int().positive() })
-
-function parseCourseId(req: Request): number {
-	const result = ParamsSchema.safeParse(req.params)
-	if (!result.success) throw Errors.validation(result.error.issues)
-	return result.data.id
-}
+/** The web app opens the stream just before it asks for the refresh, and expects the answer to that one first. */
+const STORED_ANSWER_DELAY_MS = 1000
 
 export const CourseScraperController = {
 	async trigger(req: Request, res: Response): Promise<void> {
-		const jobId = await ScraperService.enqueueCourseScrapeById(parseCourseId(req))
+		const jobId = await CourseRefreshService.request(parseCourseId(req))
 		res.status(202).json({ jobId })
 	},
 
-	/** Streams `progress`, then one `complete` or `error`, and closes. */
+	/** Streams `progress`, then one `complete` or `error`, and closes. A course scraped a few minutes ago completes at once. */
 	async status(req: Request, res: Response): Promise<void> {
 		const courseId = parseCourseId(req)
 
@@ -30,6 +25,7 @@ export const CourseScraperController = {
 
 		let stopListening: (() => void) | undefined
 		let finished = false
+		let storedAnswer: NodeJS.Timeout | undefined
 		const heartbeat = startSSEHeartbeat(res)
 		const timeout = setTimeout(() => finish('error', { type: 'TIMEOUT', message: 'Scrape did not complete within the allowed time.' }), SSE_TIMEOUT_MS)
 
@@ -37,6 +33,7 @@ export const CourseScraperController = {
 			finished = true
 			clearInterval(heartbeat)
 			clearTimeout(timeout)
+			clearTimeout(storedAnswer)
 			stopListening?.()
 		}
 
@@ -61,7 +58,24 @@ export const CourseScraperController = {
 		}
 
 		// The visitor may have left, or the refresh finished, while Redis was answering.
-		if (finished) stopListening()
-		else sendSSEEvent(res, 'progress', { status: 'waiting' })
+		if (finished) {
+			stopListening()
+			return
+		}
+		sendSSEEvent(res, 'progress', { status: 'waiting' })
+
+		// Looked up after the subscription, so a refresh that ends right now is seen by one of the two.
+		const fresh = await CourseRefreshService.freshRow(courseId).catch(() => null)
+		if (!fresh) return
+		try {
+			// The page asks for the course as soon as it hears "complete", and must not get the answer from before the scrape.
+			await flushAnswersBefore(fresh.writtenAt)
+		} catch (error) {
+			logger.error({ err: error, course_id: courseId }, 'scrape_status.cache_flush_failed')
+			finish('error', { type: 'INTERNAL', message: 'The refreshed course cannot be shown yet.' })
+			return
+		}
+		if (!finished)
+			storedAnswer = setTimeout(() => finish('complete', { status: 'done', courseId, updatedAt: fresh.scrapedAt.toISOString() }), STORED_ANSWER_DELAY_MS)
 	}
 }

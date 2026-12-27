@@ -7,7 +7,8 @@ import type {
 	Day,
 	InSISSemester,
 	PaginationMeta,
-	TimeSelection
+	TimeSelection,
+	WeekParity
 } from '@kreditozrouti/types'
 
 export type { CourseUnitType } from '@kreditozrouti/types'
@@ -43,6 +44,8 @@ export interface SelectedCourseUnit {
 	slotId: number
 	day?: Day
 	date?: string
+	/** Set when the class meets only in odd or only in even calendar weeks. */
+	weeks?: WeekParity
 	timeFrom: number
 	timeTo: number
 	location?: string

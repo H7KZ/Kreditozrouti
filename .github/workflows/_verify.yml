@@ -11,7 +11,7 @@
 #              reaches the VPS.
 # Trigger: workflow_call only (no direct trigger)
 #
-# Required Secrets: none - checkout uses the caller's GITHUB_TOKEN
+# Required Secrets: none - checkout uses the caller's GITHUB_TOKEN. RUNNER_TOKEN is optional (_runner.yml).
 #
 # Prerequisites:
 #   - Node.js 24
@@ -31,6 +31,9 @@ on:
         description: Only verify packages changed against the PR base branch
         type: boolean
         default: false
+    secrets:
+      RUNNER_TOKEN:
+        required: false
 
 permissions:
   contents: read
@@ -39,7 +42,8 @@ jobs:
   runner:
     name: Pick runner
     uses: ./.github/workflows/_runner.yml
-    secrets: inherit
+    secrets:
+      RUNNER_TOKEN: ${{ secrets.RUNNER_TOKEN }}
 
   verify-toolkit:
     name: Verify toolkit pin
@@ -72,6 +76,7 @@ jobs:
           # turbo --affected and the scope check diff against the base branch.
           # Strings, not numbers: `0` is falsy in `a && 0 || 1`, which yields 1.
           fetch-depth: ${{ inputs.affected && '0' || '1' }}
+          persist-credentials: false
 
       # pnpm first: setup-node's `cache: pnpm` needs the pnpm binary.
       - name: Setup pnpm
@@ -105,7 +110,7 @@ jobs:
             if grep -qE '^(turbo\.json|package\.json|pnpm-workspace\.yaml|\.dependency-cruiser\.cjs|\.npmrc|\.pnpmfile\.cjs|\.github/workflows/_verify\.yml)$' <<<"$changed"; then
               full=true
             fi
-            if grep -q '^deployment/observability/' <<<"$changed"; then
+            if grep -qE '^(deployment/observability/|docs/runbooks/alerts\.md$)' <<<"$changed"; then
               observability=true
             fi
           fi
@@ -115,6 +120,9 @@ jobs:
       # ubuntu-latest ships shellcheck; -x follows sourced libs, -P SCRIPTDIR resolves them from the sourcing script.
       - name: Lint Shell Scripts
         run: git ls-files -z '*.sh' | xargs -0 shellcheck -x -P SCRIPTDIR
+
+      - name: Workflow Policy
+        run: python3 .github/workflow-policy.py
 
       - name: Check Formatting
         run: pnpm format:check

@@ -1,5 +1,5 @@
 import type { CoursesFilter, Database } from '@kreditozrouti/types'
-import { CourseFilterBuilder } from '@kreditozrouti/core/course-search'
+import { CourseFacetService, CourseFilterBuilder } from '@kreditozrouti/core/course-search'
 import { CAMPUS_LOCATION_PREFIXES, getCampus } from '@kreditozrouti/core/domain'
 import { DummyDriver, Kysely, MysqlAdapter, MysqlIntrospector, MysqlQueryCompiler } from 'kysely'
 import { describe, expect, it } from 'vitest'
@@ -31,6 +31,77 @@ describe('campus filter', () => {
 
 	it('needs joins, so simple facets do not take the single-table path and ignore it', () => {
 		expect(CourseFilterBuilder.filtersRequireJoins({ campuses: ['zizkov'], limit: 20, offset: 0 })).toBe(true)
+	})
+})
+
+describe('time filter', () => {
+	it('finds a class on a single date by the weekday of the date', () => {
+		const sql = sqlFor({ include_times: [{ day: 'tuesday', time_from: 600, time_to: 700 }] })
+		expect(sql).toMatch(/COALESCE\(cus1\.day, ELT\(WEEKDAY\(STR_TO_DATE\(cus1\.date, '%d\.%m\.%Y'\)\) \+ 1, .*'Úterý'/)
+	})
+})
+
+describe('search by name or code', () => {
+	const parameters = (title: string) => CourseFilterBuilder.buildFilterQuery(db, { title }).select('c1.id').compile().parameters
+
+	it('needs every word, in any order, whatever the spaces around them', () => {
+		expect(new Set(parameters('  statistika   základy '))).toEqual(new Set(['%statistika%', '%základy%']))
+	})
+
+	it('looks for no more than ten different words, because each one costs a scan', () => {
+		const words = Array.from({ length: 50 }, (_, index) => `slovo${index}`)
+		expect(new Set(parameters(`${words.join(' ')} ${words.join(' ')}`)).size).toBe(10)
+	})
+
+	it('finds a code written with spaces or dashes', () => {
+		expect(parameters('4 IT 101')).toContain('%4IT101%')
+		expect(parameters('4it-101')).toContain('%4it101%')
+		expect(parameters('statistika 1')).not.toContain('%statistika1%')
+	})
+
+	it('takes wildcards literally', () => {
+		expect(parameters('100%')).toContain(String.raw`%100\%%`)
+	})
+
+	it('ignores a search of spaces only', () => {
+		expect(sqlFor({ title: '   ' })).not.toContain('like')
+	})
+})
+
+describe('completion and level filters', () => {
+	it('can ask for the courses InSIS states no completion for', () => {
+		expect(sqlFor({ mode_of_completions: ['credit', 'not_stated'] })).toContain('`c1`.`mode_of_completion` is null')
+		expect(sqlFor({ mode_of_completions: ['credit'] })).not.toContain('is null')
+	})
+
+	it('finds a course that names several levels', () => {
+		const { sql, parameters } = CourseFilterBuilder.buildFilterQuery(db, { levels: ['master'] })
+			.select('c1.id')
+			.compile()
+		expect(sql).toContain('c1.level REGEXP ?')
+		const pattern = new RegExp(String(parameters[0]))
+		expect(pattern.test('bakalářský: 3; magisterský navazující')).toBe(true)
+		expect(pattern.test('bakalářský')).toBe(false)
+	})
+
+	it('counts such a course for each of its levels', () => {
+		const facet = CourseFacetService.splitLevelFacet([
+			{ value: 'bakalářský', count: 5 },
+			{ value: 'bakalářský: 3; magisterský navazující', count: 2 }
+		])
+		expect(facet).toEqual([
+			{ value: 'bachelor', count: 7 },
+			{ value: 'master', count: 2 }
+		])
+	})
+})
+
+describe('completed courses', () => {
+	it('hide a course for its required groups, not because one of several alternatives is missing', () => {
+		const sql = sqlFor({ completed_course_idents: ['4IT101'] })
+		expect(sql).toContain('`c1`.`ident` not in')
+		expect(sql).toContain('JSON_TABLE(c1.required_course_groups')
+		expect(sql).not.toContain('blocked_by_course_idents')
 	})
 })
 
@@ -85,13 +156,5 @@ describe('getCampus', () => {
 	it('lists every prefix under one campus only', () => {
 		const prefixes = Object.values(CAMPUS_LOCATION_PREFIXES).flat()
 		expect(new Set(prefixes).size).toBe(prefixes.length)
-	})
-})
-
-describe('completed courses filter', () => {
-	it('hides a course for its required groups, not because one of several alternatives is missing', () => {
-		const sql = sqlFor({ completed_course_idents: ['2AJ212'] })
-		expect(sql).toContain('JSON_TABLE(c1.required_course_groups')
-		expect(sql).not.toContain('blocked_by_course_idents')
 	})
 })

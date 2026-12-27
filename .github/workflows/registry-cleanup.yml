@@ -100,6 +100,8 @@ jobs:
       digests: ${{ steps.digests.outputs.digests }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Verify toolkit pin
         run: bash deployment/toolkit verify
       - name: List digests of retained releases on the VPS
@@ -151,6 +153,8 @@ jobs:
         package: ${{ fromJSON(needs.validate.outputs.packages) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Ensure the GitHub CLI
         run: bash scripts/ensure-gh.sh
       - name: Prune old versions

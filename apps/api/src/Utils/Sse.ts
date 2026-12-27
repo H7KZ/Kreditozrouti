@@ -2,7 +2,8 @@ import { Response } from 'express'
 
 export function initSSE(res: Response): void {
 	res.setHeader('Content-Type', 'text/event-stream')
-	res.setHeader('Cache-Control', 'no-cache')
+	// `no-transform`: compression, here or in a proxy, would hold events back until enough of them fill a block.
+	res.setHeader('Cache-Control', 'no-cache, no-transform')
 	res.setHeader('Connection', 'keep-alive')
 	res.setHeader('X-Accel-Buffering', 'no')
 	res.flushHeaders()

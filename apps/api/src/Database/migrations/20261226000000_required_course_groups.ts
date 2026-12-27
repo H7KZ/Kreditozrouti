@@ -1,6 +1,6 @@
 import { Kysely, sql } from 'kysely'
 import { CourseTable } from '@api/Database/types'
-import { prerequisiteColumns } from '@api/Services/PrerequisiteParser'
+import { prerequisiteColumns } from '@api/Services/prerequisiteColumns'
 import { addColumnSafe } from './utils'
 
 /**
