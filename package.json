@@ -31,7 +31,7 @@
 		"globals": "catalog:",
 		"prettier": "catalog:",
 		"prettier-plugin-tailwindcss": "catalog:",
-		"turbo": "^2.11.16",
+		"turbo": "^2.11.17",
 		"typescript": "catalog:",
 		"typescript-eslint": "catalog:"
 	}

@@ -10,7 +10,7 @@ catalog:
     '@opentelemetry/sdk-node': ^0.303.0
     '@typescript-eslint/parser': ^8.76.0
     axios: '^1.22.0'
-    bullmq: ^6.7.15
+    bullmq: ^6.9.0
     bullmq-otel: '^2.0.1'
     dotenv: '^18.0.10'
     dotenv-cli: '^11.1.0'
@@ -22,7 +22,7 @@ catalog:
     express: '^5.3.0'
     globals: '^17.15.0'
     ioredis: ^6.2.0
-    kysely: '^0.29.9'
+    kysely: '^0.29.10'
     mysql2: ^3.27.0
     pino: '^10.4.0'
     prettier: ^3.10.3
