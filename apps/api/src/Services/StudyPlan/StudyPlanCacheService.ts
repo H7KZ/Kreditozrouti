@@ -1,36 +1,14 @@
 import type { StudyPlansFilter, StudyPlansResponseDTO } from '@kreditozrouti/types'
 import { redis } from '@api/clients'
+import { facetCacheKey } from '@api/Services/facetCacheKey'
 
 const FACET_CACHE_TTL = 300
 const FACET_CACHE_PREFIX = 'studyplan:facets:'
 
-/** A sorted copy: the caller still uses the filter it passed. */
-function sorted<T>(values: readonly T[] | undefined): T[] | undefined {
-	return values && [...values].sort()
-}
-
 export class StudyPlanCacheService {
-	/**
-	 * Builds a stable Redis cache key from the given filters by sorting all array values
-	 * before base64-encoding the JSON representation.
-	 *
-	 * @param {StudyPlansFilter} filters - The full filter object to hash into a cache key.
-	 * @returns {string} Redis key scoped to `studyplan:facets:`.
-	 */
+	/** Redis key of the facets for these filters. */
 	public static buildFacetCacheKey(filters: StudyPlansFilter): string {
-		const relevantFilters = {
-			faculty_ids: sorted(filters.faculty_ids),
-			semesters: sorted(filters.semesters),
-			years: sorted(filters.years),
-			levels: sorted(filters.levels),
-			mode_of_studies: sorted(filters.mode_of_studies),
-			study_lengths: sorted(filters.study_lengths),
-			has_course_ids: sorted(filters.has_course_ids),
-			has_course_idents: sorted(filters.has_course_idents)
-		}
-
-		const hash = Buffer.from(JSON.stringify(relevantFilters)).toString('base64')
-		return `${FACET_CACHE_PREFIX}${hash}`
+		return facetCacheKey(FACET_CACHE_PREFIX, filters)
 	}
 
 	/**

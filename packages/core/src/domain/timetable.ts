@@ -1,5 +1,5 @@
-import type { Campus, CourseUnitType, KnownCampus, ScheduledCourseUnit, ScheduledUnit, TimeSelection } from '@kreditozrouti/types'
-import { DayValues, KnownCampusValues } from '@kreditozrouti/types'
+import type { Campus, CourseUnitType, KnownCampus, ScheduledCourseUnit, ScheduledUnit } from '@kreditozrouti/types'
+import { KnownCampusValues } from '@kreditozrouti/types'
 import { getDayFromDate } from './day.js'
 
 /** Minimum travel time in minutes required between the two VŠE campuses. */
@@ -74,28 +74,4 @@ export function checkCourseCompleteness(units: ScheduledCourseUnit[]): {
 		if (!selectedTypes.has(type)) missingTypes.push(type)
 	}
 	return { isIncomplete: missingTypes.length > 0 && selectedTypes.size > 0, missingTypes }
-}
-
-/**
- * Comparator for sorting TimeSelection objects by day index, then start time,
- * then end time. Used to produce deterministic cache keys.
- */
-export function compareTimeSelections(a: TimeSelection, b: TimeSelection): number {
-	const toDateStr = (d: string | Date | undefined | null): string | null | undefined => {
-		if (!(d instanceof Date)) return d
-		const yyyy = d.getFullYear()
-		const mm = String(d.getMonth() + 1).padStart(2, '0')
-		const dd = String(d.getDate()).padStart(2, '0')
-		return `${yyyy}-${mm}-${dd}`
-	}
-	const aDay = a.day ?? getDayFromDate(toDateStr(a.date))
-	const bDay = b.day ?? getDayFromDate(toDateStr(b.date))
-	if (!aDay && !bDay) return 0
-	if (!aDay) return -1
-	if (!bDay) return 1
-	const aDayIndex = DayValues.indexOf(aDay)
-	const bDayIndex = DayValues.indexOf(bDay)
-	if (aDayIndex !== bDayIndex) return aDayIndex - bDayIndex
-	if (a.time_from !== b.time_from) return a.time_from - b.time_from
-	return a.time_to - b.time_to
 }
