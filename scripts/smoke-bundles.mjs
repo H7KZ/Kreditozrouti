@@ -75,7 +75,9 @@ for (const app of apps) {
 }
 
 // MySQL 9 needs allowPublicKeyRetrieval on every mysql2 connection (cold auth cache, no TLS), or the app crash-loops after a
-// MySQL restart. Every file that creates a pool or connection must take its options from mysqlConnectionOptions.
+// MySQL restart. Every file that creates a pool or connection must take its options from
+// mysqlPoolOptions (a service) or mysqlConnectionOptions (a single connection).
+const SAFE_OPTIONS = /\bmysql(?:Pool|Connection)Options\(/
 const POOL_CALL = /\bcreate(?:Pool|Connection|PoolCluster)\s*\(/
 for (const area of ['apps', 'packages']) {
 	for (const name of readdirSync(join(root, area))) {
@@ -83,17 +85,20 @@ for (const area of ['apps', 'packages']) {
 		if (!existsSync(src)) continue
 		for (const file of walk(src, [], /\.(c|m)?ts$/)) {
 			const source = readFileSync(file, 'utf8')
-			if (/from ['"]mysql2/.test(source) && POOL_CALL.test(source) && !source.includes('mysqlConnectionOptions(')) {
-				failures.push(`${file.slice(root.length + 1)}: creates a mysql2 pool or connection without mysqlConnectionOptions (allowPublicKeyRetrieval)`)
+			if (/from ['"]mysql2/.test(source) && POOL_CALL.test(source) && !SAFE_OPTIONS.test(source)) {
+				failures.push(
+					`${file.slice(root.length + 1)}: creates a mysql2 pool or connection without mysqlPoolOptions or mysqlConnectionOptions (allowPublicKeyRetrieval)`
+				)
 			}
 		}
 	}
 }
 const helper = join(root, 'packages/core/dist/db/index.js')
 if (existsSync(helper)) {
-	const { mysqlConnectionOptions } = await import(pathToFileURL(helper).href)
+	const { mysqlConnectionOptions, mysqlPoolOptions } = await import(pathToFileURL(helper).href)
 	const options = mysqlConnectionOptions('mysql://u:p@h:3306/d?sslmode=disable&schema=public&connectTimeout=5')
 	if (options.allowPublicKeyRetrieval !== true) failures.push('mysqlConnectionOptions: allowPublicKeyRetrieval is not true')
+	if (mysqlPoolOptions('api', 'mysql://u:p@h:3306/d').allowPublicKeyRetrieval !== true) failures.push('mysqlPoolOptions: allowPublicKeyRetrieval is not true')
 	if (/sslmode|schema/.test(options.uri) || !options.uri.includes('connectTimeout=5')) failures.push(`mysqlConnectionOptions: unexpected uri ${options.uri}`)
 }
 

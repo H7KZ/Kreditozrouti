@@ -2,6 +2,10 @@
 
 The API uses Kysely with MySQL. Table interfaces and the `Database` type are defined in [`packages/types/src/db.ts`](../../packages/types/src/db.ts) and re-exported by `apps/api/src/Database/types.ts`. Migrations live in `apps/api/src/Database/migrations/`; `SQLService` applies them at startup.
 
+## Connections
+
+Pool sizes are set in one place, `mysqlPoolOptions` in [`packages/core/src/db/mysql-options.ts`](../../packages/core/src/db/mysql-options.ts), and a query waits when the pool is full. A test checks that all replicas, doubled for a deploy, stay under `max_connections` in the production Compose file; change the pool size, the replicas and that limit together. A larger pool did not answer searches faster in a local load test.
+
 ## Tables
 
 | Table                                    | Purpose                                                                                                                              |
