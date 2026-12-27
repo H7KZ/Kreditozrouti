@@ -12,6 +12,7 @@ scripts/server.conf
 **/.turbo/
 **/typed-router.d.ts
 **/route-map.d.ts
+**/*.tsbuildinfo
 
 docs/superpowers/
 .superpowers/
@@ -28,3 +29,5 @@ docs/superpowers/
 .gemini/files/
 
 # Toolkit-linked private runtime directories (never commit)
+
+__pycache__/

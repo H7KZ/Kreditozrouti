@@ -5,7 +5,7 @@ import { defineStore } from 'pinia'
 import { STORAGE_KEYS } from '@web/constants/storage.ts'
 import { useCompletedCoursesStore } from '@web/stores/completed-courses.store'
 import { useWizardDataStore } from '@web/stores/wizard-data.store'
-import { loadFromStorage, removeFromStorage, saveToStorage } from '@web/utils/localstorage'
+import { loadFromStorage, saveToStorage } from '@web/utils/localstorage'
 
 /**
  * Manages wizard navigation and user study-plan selections.
@@ -185,7 +185,7 @@ export const useWizardStore = defineStore('wizard', () => {
 		completedCoursesStore.clearCompletedCourses()
 		completedCoursesStore.resetUIFilters()
 		wizardDataStore.resetData()
-		removeFromStorage(STORAGE_KEYS.WIZARD)
+		persist()
 	}
 
 	function persist() {
@@ -194,9 +194,6 @@ export const useWizardStore = defineStore('wizard', () => {
 			facultyId: facultyId.value,
 			year: year.value,
 			semester: semester.value,
-			studyPlanId: selectedStudyPlans.value[0]?.id ?? null,
-			studyPlanIdent: selectedStudyPlans.value[0]?.ident ?? null,
-			studyPlanTitle: selectedStudyPlans.value[0]?.title ?? null,
 			selectedStudyPlans: selectedStudyPlans.value,
 			completedCourseIdents: completedCoursesStore.completedCourseIdents,
 			completed: completed.value,
@@ -210,26 +207,11 @@ export const useWizardStore = defineStore('wizard', () => {
 
 		facultyId.value = state.facultyId
 		year.value = state.year
-		semester.value = state.semester || 'ZS'
-
-		if (state.selectedStudyPlans?.length > 0) {
-			selectedStudyPlans.value = state.selectedStudyPlans
-		} else if (state.studyPlanId) {
-			selectedStudyPlans.value = [
-				{
-					id: state.studyPlanId,
-					ident: state.studyPlanIdent,
-					title: state.studyPlanTitle,
-					year: null,
-					semester: null
-				}
-			]
-		} else {
-			selectedStudyPlans.value = []
-		}
+		semester.value = state.semester
+		selectedStudyPlans.value = state.selectedStudyPlans
 
 		// Hydrate completed courses into their dedicated store
-		useCompletedCoursesStore().hydrate(state.completedCourseIdents || [])
+		useCompletedCoursesStore().hydrate(state.completedCourseIdents)
 		completed.value = state.completed
 
 		const wizardDataStore = useWizardDataStore()

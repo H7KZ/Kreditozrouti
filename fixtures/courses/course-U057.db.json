@@ -23,7 +23,7 @@
         "learning_outcomes": "Po úspěšném absolvování budou studenti schopni nabytými znalostmi sami editovat digitální fotografie v programu Zoner Studio X, ev. tyto znalosti použít i v jiných editačních programech.",
         "course_contents": "**1.**\n\n**Další nástroje pro editace fotografií – křivky I, odstraňování šumu, filtry, otáčení fotografie...** (dotace 0/0)\n\n**2.**\n\n**Rychlé úpravy a rychlé filtry.** (dotace 0/0)\n\n**3.**\n\n**Úprava zřetelnosti vs. úprava ostrosti.** (dotace 0/0)\n\n**4.**\n\n**Úprava teploty barev.** (dotace 0/0)\n\n**5.**\n\n**Práce s nástroji pro výběr – laso, polygonové laso, magnetické laso, kouzelná hůlka..., uložení výběru, ostatní možnosti práce s výběry** (dotace 0/0)\n\n**6.**\n\n**Rozostřené pozadí/popředí okolo objektu.** (dotace 0/0)\n\n**7.**\n\n**Lokální zesvětlení a ztmavení.** (dotace 0/0)\n\n**8.**\n\n**Kruhový filtr.** (dotace 0/0)\n\n**9.**\n\n**Štětcový filtr** (dotace 0/0)\n\n**10.**\n\n**Formáty grafických souborů se zaměřením na digitální fotografii** (dotace 0/0)\n\n**11.**\n\n**Vkládání textu, symbolů a tvarů** (dotace 0/0)\n\n**12.**\n\n**Získání obrázků z vnějších zdrojů – karta, flash, scan... pomocí ZPS.** (dotace 0/0)\n\n**13.**\n\n**Práce s AI nástroji** (dotace 0/0)",
         "special_requirements": "Poplatek za semestrální studium předmětu: 1 000 Kč.",
-        "guarantors": null,
+        "guarantors": "Ing. Hana Krohová",
         "last_modified_date": "4. 12. 2025",
         "last_modified_by": "doc. Ing. Tomáš Kubálek, CSc.",
         "study_load": null,
@@ -52,6 +52,7 @@
             "lecturer": "Ing. Hana Krohová",
             "capacity": 100,
             "note": "Účast na výuce prostřednictvím Microsoft Teams.",
+            "has_exceptions": false,
             "slots": [
                 {
                     "type": "Cvičení",

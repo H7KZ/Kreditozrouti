@@ -8,13 +8,15 @@ The machine-readable contract is `GET /v1/openapi.json` (OpenAPI 3.1, no key nee
 
 Send `Authorization: Bearer kz_live_...`. A missing, malformed, unknown, revoked or expired key, or a disabled Consumer, all answer the same 401 with `WWW-Authenticate: Bearer`. The reason is logged as `partner_auth_failure`, never returned.
 
+An address that sends 30 different unknown keys within a minute gets 429 for further unknown keys until the minute is over. A key that has worked once is not affected.
+
 | Scope            | Grants                                                                                                                 |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | `catalogue:read` | Courses, faculties, periods, study plans                                                                               |
 | `lecturers:read` | `/lecturers`, the `lecturer_id` filter, and the `lecturers` and unit `lecturer` fields on courses (omitted without it) |
 | `usage:read`     | `GET /v1/usage`                                                                                                        |
 
-Quota belongs to the Consumer, not the key, so extra keys never add quota. A Plan sets a per-minute burst limit and a daily cap (UTC buckets). Responses carry `RateLimit-Limit`, `RateLimit-Remaining` and `RateLimit-Reset` for the window that will run out first. These follow an IETF Internet-Draft, so treat them as optional. A 429 always carries `Retry-After` and a problem document with `window` (`minute` or `day`). If Redis is unavailable the request is let through unmetered (immediately when the connection is not ready, and after 300 ms when it is slow; the shared client retries forever, so every partner Redis call goes through `guardedRedis`), `api_quota_store_errors_total` increases and the wide event gets `quota_degraded: true`.
+Quota belongs to the Consumer, not the key, so extra keys never add quota. A Plan sets a per-minute burst limit and a daily cap (UTC buckets). Responses carry `RateLimit-Limit`, `RateLimit-Remaining` and `RateLimit-Reset` for the window that will run out first. These follow an IETF Internet-Draft, so treat them as optional. A 429 always carries `Retry-After` and a problem document with `window` (`minute` or `day`). If Redis is unavailable the request is let through unmetered (immediately when the connection is not ready, and after 300 ms when it is slow), `api_quota_store_errors_total` increases and the wide event gets `quota_degraded: true`.
 
 The seeded `partner` Plan is 300 requests per minute and 50,000 per day. It is a starting guess: tune it from `api_usage_hourly`. Studolog has its own `studolog` Plan, 500 per minute and 150,000 per day (`create-plan studolog 500 150000`, then `create-consumer ... --plan studolog`).
 
@@ -45,11 +47,11 @@ A key with origins is **public by nature**: anyone can read it from the page, an
 | `GET /v1/usage`                              | `usage:read`     | `?days=1..31`. `today.used` is live; `days` is flushed hourly.    |
 | `GET /v1/openapi.json`                       | none             | The contract                                                      |
 
-`GET /v1/courses` accepts `year`, `semester` (`ZS`/`LS`), `faculty`, `ident` (exact course idents such as `4IT101`, case-insensitive; the way to match a course by its code, because `q` does not search idents), `level`, `language` (comma-separated or repeated), `ects_min`, `ects_max`, `lecturer_id`, `study_plan_id`, `q` (full-text, 2+ characters), `day` with optional `time_from`/`time_to` (`HH:MM`; matches courses with a slot overlapping that window), `sort` (`ident`, `title`, `ects`), `order`, `limit` (1-100, default 20) and `offset`. Unknown parameters are rejected with 422. `level` and `language` use the normalised values the web app uses (`bachelor`, `czech`, ...). There are no facets and no conflict-with-my-selection filter in v1.
+`GET /v1/courses` accepts `year`, `semester` (`ZS`/`LS`), `faculty`, `ident` (exact course idents such as `4IT101`, case-insensitive; the way to match a course by its code, because `q` also searches names and texts), `level`, `language` (comma-separated or repeated), `ects_min`, `ects_max`, `lecturer_id`, `study_plan_id`, `q` (names, idents and syllabus, 2+ characters), `day` with optional `time_from`/`time_to` (`HH:MM`; matches courses with a slot overlapping that window), `sort` (`ident`, `title`, `ects`), `order`, `limit` (1-100, default 20) and `offset`. Unknown parameters are rejected with 422. `level` and `language` use the normalised values the web app uses (`bachelor`, `czech`, ...). There are no facets and no conflict-with-my-selection filter in v1.
 
-Lists return `{ data, meta: { total, limit, offset } }`. Times are `HH:MM`, days are `monday`..`sunday`, lists are arrays. Unit-level lecturers are names only: InSIS publishes no person link for them, and a unit with no lecturer (InSIS shows `-`) has `lecturer: null`. The `q` filter on `/lecturers` is a plain substring match; `%` and `_` are literal characters.
+Lists return `{ data, meta: { total, limit, offset } }`. Times are `HH:MM`, days are `monday`..`sunday`, lists are arrays. Unit-level lecturers are names only: InSIS publishes no person link for them, and a unit with no lecturer (InSIS shows `-`) has `lecturer: null`. `has_exceptions` on a unit means that InSIS lists exceptions to its times, which only people signed in there can read. The `q` filter on `/lecturers` is a plain substring match; `%` and `_` are literal characters.
 
-Errors are RFC 9457 `application/problem+json` with `type` (a `urn:kreditozrouti:problem:*` URN), `title`, `status`, `detail`, `instance`, `request_id`, plus `errors` for validation (422) and `window`/`retry_after_seconds` for 429. The problem types are `unauthorized`, `forbidden`, `validation`, `not-found`, `rate-limited` and `internal`.
+Errors are RFC 9457 `application/problem+json` with `type` (a `urn:kreditozrouti:problem:*` URN), `title`, `status`, `detail`, `instance`, `request_id`, plus `errors` for validation (422) and `window`/`retry_after_seconds` for 429. The problem types are `unauthorized`, `forbidden`, `validation`, `not-found`, `rate-limited`, `unavailable` (503, with `Retry-After`) and `internal`.
 
 ## What is served
 
@@ -64,13 +66,15 @@ Keys are managed with a CLI that talks to MySQL directly, so there is no HTTP su
 ```bash
 # development
 pnpm --filter @kreditozrouti/api partner-keys create-consumer studolog "Studolog" --email team@studolog.com
-pnpm --filter @kreditozrouti/api partner-keys create-key studolog --label "production"
+pnpm --filter @kreditozrouti/api partner-keys create-key studolog --label "production" --scopes catalogue:read,usage:read
 pnpm --filter @kreditozrouti/api partner-keys create-key studolog --label "frontend" --scopes catalogue:read --origins https://studolog.cz,https://www.studolog.cz
-# production
-docker compose exec api node dist/apps/api/src/Scripts/partnerKeys.js list
+# production, on the VPS
+docker exec "$(docker ps -q --filter label=com.docker.compose.project=kreditozrouti --filter label=com.docker.compose.service=api | head -n 1)" node dist/apps/api/src/Scripts/partnerKeys.js list
 ```
 
-Commands: `create-consumer`, `create-key`, `list`, `set-origins <prefix> <origins|none>`, `revoke <prefix>`, `disable-consumer`, `enable-consumer`, `set-plan`, `create-plan`. A new key is printed once and only its SHA-256 is stored. Revocation, disabling and plan changes reach every replica within 15 seconds (in-process key cache). Keys have a literal `kz_live_` prefix so secret scanners can find a leaked one. Details are in [`partnerKeys.ts`](../../apps/api/src/Scripts/partnerKeys.ts).
+Commands: `create-consumer`, `create-key`, `list`, `set-origins <prefix> <origins|none>`, `revoke <prefix>`, `disable-consumer`, `enable-consumer`, `set-plan`, `create-plan`. `--scopes` is required, because `lecturers:read` opens the names of teachers. A new key is printed once and only its SHA-256 is stored. Revocation, disabling and plan changes reach every replica within 15 seconds (in-process key cache). Keys have a literal `kz_live_` prefix so secret scanners can find a leaked one. Details are in [`partnerKeys.ts`](../../apps/api/src/Scripts/partnerKeys.ts).
+
+To replace a key, run `create-key` with the same scopes and origins, let the Consumer switch, check `last_used` of the old one in `list`, then `revoke` it. Both share the quota of the Consumer.
 
 ## Usage analytics
 

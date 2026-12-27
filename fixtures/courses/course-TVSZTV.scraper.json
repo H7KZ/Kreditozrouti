@@ -18,7 +18,7 @@
     "level": "bakalářský (první cyklus): 1",
     "year_of_study": "bakalářský (první cyklus): 1",
     "lecturers": "Mgr. Jana Bartoňová|Mgr. Lenka Bumba|Mgr. Anna Hájková",
-    "guarantors": null,
+    "guarantors": "Mgr. Lenka Bumba",
     "lecturer_refs": [
         {
             "id": 1579,
@@ -28,7 +28,7 @@
         {
             "id": 78259,
             "name": "Mgr. Lenka Bumba",
-            "role": "lecturer"
+            "role": "guarantor"
         },
         {
             "id": 174617,

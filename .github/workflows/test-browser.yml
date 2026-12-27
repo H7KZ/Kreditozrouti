@@ -1,0 +1,86 @@
+# ==============================================================================
+# Workflow: Test Browser
+# Description: Walks the journeys of a student in a real browser (`e2e/`): plan,
+#              courses, optimizer, sharing, calendar, saved timetables, guide. The
+#              built site runs on throwaway MySQL and Redis with prepared
+#              courses; nothing outside the runner is asked.
+#              Not part of _verify.yml, so it does not gate a deploy.
+# Trigger: Pull requests that touch what the site is built from, manual
+#
+# Required Secrets: none
+#
+# Prerequisites:
+#   - Docker on the runner. Always GitHub-hosted: the job starts containers from
+#     the code of a pull request.
+# ==============================================================================
+
+name: Test Browser
+run-name: Test Browser · ${{ inputs.ref || github.head_ref || github.ref_name }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch, tag or SHA to test (empty = the workflow ref)
+        required: false
+        type: string
+        default: ''
+  pull_request:
+    branches: [main, develop]
+    types: [opened, synchronize, reopened]
+    paths:
+      - .github/workflows/test-browser.yml
+      - apps/api/**
+      - apps/web/**
+      - packages/**
+      - e2e/**
+      - docker-compose.isolated.yml
+      - pnpm-lock.yaml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-browser-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-browser:
+    name: Walk the site in Chromium
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          persist-credentials: false
+
+      # pnpm first: setup-node's `cache: pnpm` needs the pnpm binary.
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          dest: ${{ runner.temp }}/setup-pnpm
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: pnpm
+
+      - name: Install Dependencies
+        run: make install
+
+      - name: Install Chromium
+        run: pnpm --filter @kreditozrouti/e2e exec playwright install --with-deps chromium
+
+      - name: Build
+        env:
+          VITE_API_URL: /api
+        run: pnpm turbo run build --filter=@kreditozrouti/web --filter=@kreditozrouti/api
+
+      - name: Start MySQL and Redis
+        run: docker compose -f docker-compose.isolated.yml up -d --wait
+
+      - name: Browser Tests
+        run: pnpm --filter @kreditozrouti/e2e run e2e --project=chromium

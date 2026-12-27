@@ -1,9 +1,24 @@
-import type { CourseUnitType, Day, InSISSemester, InSISStudyPlanCourseCategory, InSISStudyPlanCourseGroup, KnownCampus, TimeSelection } from './domain.js'
+import type {
+	AcademicSemester,
+	CourseUnitType,
+	Day,
+	InSISSemester,
+	InSISStudyPlanCourseCategory,
+	InSISStudyPlanCourseGroup,
+	KnownCampus,
+	SlotFrequency,
+	TimeSelection,
+	WeekParity
+} from './domain.js'
 
 // Filters
 
 /** Request body of `POST /courses`: search filters for the course list, paged with `limit` and `offset`. */
 export interface CoursesFilter {
+	/** `list` leaves out the syllabus texts ({@link CourseTextsDTO}). The default is `full`. */
+	detail?: 'list' | 'full'
+	/** `false` leaves `facets` empty, which is most of the work of an answer. For requests that only need courses or their number. */
+	facets?: boolean
 	ids?: number[]
 	idents?: string[]
 	title?: string
@@ -103,7 +118,7 @@ export interface CourseUnitSlotDTO {
 	created_at: string
 	updated_at: string
 	type: CourseUnitType | null
-	frequency: 'weekly' | 'single' | null
+	frequency: SlotFrequency | null
 	date: string | null
 	day: Day | null
 	time_from: number | null
@@ -120,6 +135,8 @@ export interface CourseUnitDTO {
 	lecturer: string | null
 	capacity: number | null
 	note: string | null
+	/** InSIS lists exceptions to the times of this class. We do not know which: only people signed in to InSIS see them. */
+	has_exceptions?: boolean
 	slots: CourseUnitSlotDTO[]
 }
 
@@ -135,8 +152,29 @@ export interface StudyPlanCourseDTO {
 	category: InSISStudyPlanCourseCategory
 }
 
+/** Syllabus texts of a course. Half of an InSIS page, so a list request with `detail: 'list'` leaves them out. `_en` fields hold the English text. */
+export interface CourseTextsDTO {
+	required_work_experience: string | null
+	aims_of_the_course: string | null
+	learning_outcomes: string | null
+	course_contents: string | null
+	special_requirements: string | null
+	guarantors: string | null
+	last_modified_date: string | null
+	study_load: string | null
+	literature_required: string | null
+	literature_recommended: string | null
+	aims_of_the_course_en: string | null
+	learning_outcomes_en: string | null
+	course_contents_en: string | null
+	special_requirements_en: string | null
+	literature_required_en: string | null
+	literature_recommended_en: string | null
+	required_work_experience_en: string | null
+}
+
 /** Course as returned by the search API, mapped from the scraped InSIS course. `_en` fields hold the English text; `languages` and `lecturers` are pipe-delimited. */
-export interface CourseDTO {
+export interface CourseDTO extends Partial<CourseTextsDTO> {
 	id: number
 	faculty_id: string | null
 	created_at: string
@@ -157,27 +195,11 @@ export interface CourseDTO {
 	lecturers: string | null
 	prerequisites: string | null
 	recommended_programmes: string | null
-	required_work_experience: string | null
-	aims_of_the_course: string | null
-	learning_outcomes: string | null
-	course_contents: string | null
-	special_requirements: string | null
-	guarantors: string | null
-	last_modified_date: string | null
-	last_modified_by: string | null
-	study_load: string | null
-	literature_required: string | null
-	literature_recommended: string | null
-	aims_of_the_course_en: string | null
-	learning_outcomes_en: string | null
-	course_contents_en: string | null
-	special_requirements_en: string | null
-	literature_required_en: string | null
-	literature_recommended_en: string | null
 	prerequisites_en: string | null
 	recommended_programmes_en: string | null
-	required_work_experience_en: string | null
 	blocked_by_course_idents: string[] | null
+	/** Whether all of `blocked_by_course_idents` are needed or any one of them. With `mixed` only `prerequisites` explains it, for example "after 3BE322 or as a student of another faculty". */
+	blocked_by_mode: 'all' | 'any' | 'mixed' | null
 	excluded_after_course_idents: string[] | null
 	concurrent_exclusion_idents: string[] | null
 	recommended_before_course_idents: string[] | null
@@ -214,7 +236,7 @@ export interface StudyPlanDTO {
 /** Study plan with its faculty and course links, as returned in search results. */
 export interface StudyPlanWithRelationsDTO extends StudyPlanDTO {
 	faculty: FacultyDTO | null
-	courses: StudyPlanCourseDTO[]
+	courses: Pick<StudyPlanCourseDTO, 'study_plan_id' | 'course_ident' | 'group' | 'category'>[]
 }
 
 /** Response of `POST /courses`: one page of courses, facet options for the filter panel and paging metadata. `facets.time_range` holds `min_time` and `max_time` in minutes from midnight. */
@@ -254,9 +276,12 @@ export interface StudyPlansResponseDTO {
 	meta: PaginationMeta
 }
 
+/** What a student needs to recognise a course in a long list. */
+export type CourseNameDTO = Pick<CourseDTO, 'id' | 'ident' | 'title' | 'title_cs' | 'title_en' | 'ects' | 'mode_of_completion'>
+
 /** Response of `POST /study_plans/courses`: the courses of the requested plans, with `count` and `total` only and no paging fields. */
 export interface StudyPlanCoursesResponseDTO {
-	data: CourseDTO[]
+	data: CourseNameDTO[]
 	meta: {
 		count: number
 		total: number
@@ -277,12 +302,16 @@ export interface ShareableUnit {
 	slotId: number
 	day?: Day
 	date?: string
-	timeFrom: number
-	timeTo: number
+	weeks?: WeekParity
+	/** Null for a class InSIS lists without a time, as is `timeTo`. */
+	timeFrom: number | null
+	timeTo: number | null
 	location?: string
 	lecturer?: string
 	ects?: number
 	snapshotAvailableTypes?: CourseUnitType[]
+	/** Semester of the course. Missing on links made before it was recorded. */
+	period?: AcademicSemester
 }
 
 /** Body of `POST /share`: the selected units to save; ShareCreateController caps their number. */
@@ -298,6 +327,8 @@ export interface ShareCreateResponse {
 /** Response of `GET /share/:id`: the units saved under that share id. */
 export interface ShareGetResponse {
 	units: ShareableUnit[]
+	/** ISO time the link was made. Missing on links made before it was recorded. */
+	createdAt?: string
 }
 
 // iCal DTOs
@@ -314,8 +345,10 @@ export interface ICalUnit {
 	slotId: number
 	day?: Day
 	date?: string
-	timeFrom: number
-	timeTo: number
+	weeks?: WeekParity
+	/** Null for a class InSIS lists without a time, as is `timeTo`. */
+	timeFrom: number | null
+	timeTo: number | null
 	location?: string
 	lecturer?: string
 }
@@ -334,6 +367,8 @@ export interface ICalCreateRequest {
 	configs: ICalConfig[]
 	semesterStart: string // YYYY-MM-DD
 	semesterEnd: string // YYYY-MM-DD
+	/** Name the calendar app shows. */
+	name?: string
 }
 
 /** Response of `POST /ical`: the id used by `GET /ical/:id`. */
@@ -408,6 +443,7 @@ export interface RecentError {
 	method: string
 	path: string
 	query?: Record<string, unknown>
+	/** The visitor's network, such as `203.0.113.0/24`, never the full address. */
 	ip?: string
 	duration_ms: number
 	timestamp: string
@@ -461,7 +497,8 @@ export type BugReportResponse = { ok: true } | { ok: false; code: BugReportError
 
 /** Response of `GET /admin/stats`, combining scraper queue, database and error metrics. */
 export interface AdminStatsResponse {
-	queue: { request: QueueStats }
+	/** `request`: pages to fetch. `response`: results to store, and the checks the api runs itself. */
+	queue: { request: QueueStats; response: QueueStats }
 	schedulers: SchedulerInfo[]
 	database: {
 		totals: DbTotals

@@ -40,12 +40,12 @@ const RECORD_ID = /\b(?:ADR[ -]?\d{1,4}|SEC-\d+[a-z]?|ticket #?\d+|chunk \d+|pla
 // User-facing copy, exact domain text, fixtures, generated or vendored files, and work owned elsewhere.
 const SKIP = [
 	/^fixtures\//u,
+	/^e2e\/seed\/courses\.json$/u,
 	/^deployment\/vendor\//u,
 	/^deployment\/toolkit/u,
-	/^deployment\/monitoring\/grafana\/dashboards\//u,
+	/^deployment\/observability\/grafana\/dashboards\//u,
 	/^docs\/dev\//u,
 	/^apps\/web\/src\/(?:pages\/docs|legal|locales)\//u,
-	/^apps\/api\/src\/I18n\//u,
 	/^apps\/web\/(?:index\.html|public\/)/u,
 	/(?:^|\/)pnpm-lock\.yaml$/u,
 	/\.(?:png|ico|jpg|jpeg|gif|svg|webp|pdf|woff2?|tsbuildinfo|lock)$/u

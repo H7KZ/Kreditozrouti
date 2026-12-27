@@ -20,6 +20,9 @@ export interface FilterFacet {
 	defaultCollapsed: boolean
 }
 
+/** Counts courses without the detail. The filters offer only what a course has. */
+const NOT_STATED = 'not_stated'
+
 /** The checkbox filters: their values, names and setters, shared by the filter panel and the active filter chips. */
 export function useFilterFacets() {
 	const { t } = useI18n({ useScope: 'global' })
@@ -132,7 +135,7 @@ export function useFilterFacets() {
 				defaultCollapsed: true
 			}
 		]
-		return all.filter(facet => facet.visible !== false)
+		return all.filter(facet => facet.visible !== false).map(facet => ({ ...facet, facets: facet.facets.filter(({ value }) => value !== NOT_STATED) }))
 	})
 
 	return facets

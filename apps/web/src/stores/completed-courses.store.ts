@@ -1,15 +1,9 @@
-import type { CourseDTO, InSISStudyPlanCourseCategory, InSISStudyPlanCourseGroup, StudyPlanWithRelationsDTO } from '@kreditozrouti/types'
+import type { CourseNameDTO, InSISStudyPlanCourseCategory, InSISStudyPlanCourseGroup, StudyPlanWithRelationsDTO } from '@kreditozrouti/types'
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import { priorityOf } from '@kreditozrouti/core/domain/studyPlan'
-import { STORAGE_KEYS } from '@web/constants/storage.ts'
 import { useWizardDataStore } from '@web/stores/wizard-data.store'
 import { useWizardStore } from '@web/stores/wizard.store'
-import { saveToStorage } from '@web/utils/localstorage'
-
-interface PersistedCompletedCoursesState {
-	completedCourseIdents: string[]
-}
 
 /**
  * Manages which courses the student has already completed, plus the UI
@@ -87,7 +81,7 @@ export const useCompletedCoursesStore = defineStore('completedCourses', () => {
 		const identMap = courseIdentToCategories.value
 
 		if (completedCoursesCategoryFilter.value.length > 0) {
-			courses = courses.filter((c: CourseDTO) => {
+			courses = courses.filter((c: CourseNameDTO) => {
 				const best = identMap.get(c.ident)
 				return best !== undefined && completedCoursesCategoryFilter.value.includes(electiveKey(best.group, best.category))
 			})
@@ -96,7 +90,7 @@ export const useCompletedCoursesStore = defineStore('completedCourses', () => {
 		if (completedCoursesSearch.value.trim()) {
 			const search = completedCoursesSearch.value.toLowerCase().trim()
 			courses = courses.filter(
-				(c: CourseDTO) =>
+				(c: CourseNameDTO) =>
 					c.ident?.toLowerCase().includes(search) ||
 					c.title?.toLowerCase().includes(search) ||
 					c.title_cs?.toLowerCase().includes(search) ||
@@ -108,7 +102,7 @@ export const useCompletedCoursesStore = defineStore('completedCourses', () => {
 	})
 
 	const studyPlanCoursesByCategory = computed(() => {
-		const map = new Map<string, CourseDTO[]>()
+		const map = new Map<string, CourseNameDTO[]>()
 		const identMap = courseIdentToCategories.value
 
 		for (const course of filteredStudyPlanCourses.value) {
@@ -204,10 +198,9 @@ export const useCompletedCoursesStore = defineStore('completedCourses', () => {
 		completedCoursesCategoryFilter.value = []
 	}
 
+	/** They are stored in one value with the study plan, so the wizard store writes both. */
 	function persist() {
-		saveToStorage<PersistedCompletedCoursesState>(STORAGE_KEYS.WIZARD, {
-			completedCourseIdents: completedCourseIdents.value
-		})
+		useWizardStore().persist()
 	}
 
 	function hydrate(completedIdents: string[]) {

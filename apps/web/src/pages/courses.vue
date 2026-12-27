@@ -95,6 +95,7 @@ onMounted(async () => {
 })
 
 onUnmounted(() => {
+	coursesStore.closeList()
 	resetCourseStatusFilter()
 })
 

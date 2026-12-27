@@ -1,7 +1,15 @@
 import type { Kysely } from 'kysely'
 import type { MigrationProvider } from 'kysely/migration'
 import { sql } from 'kysely'
-import { DEFAULT_MIGRATION_TABLE } from 'kysely/migration'
+import { DEFAULT_MIGRATION_TABLE, Migrator } from 'kysely/migration'
+
+/**
+ * Runs what this database has not seen yet, whatever its date: a fix shipped after a rollback is older than the migrations
+ * of the release that was rolled back. Migrations only add, so they reach the same schema in either order.
+ */
+export async function createMigrator<DB>(db: Kysely<DB>, files: MigrationProvider): Promise<Migrator> {
+	return new Migrator({ db, allowUnorderedMigrations: true, provider: await rollbackSafeMigrations(db, files) })
+}
 
 /**
  * Lets an older release start on a database a newer one has already migrated.
@@ -12,7 +20,7 @@ import { DEFAULT_MIGRATION_TABLE } from 'kysely/migration'
  * Reads the executed migrations up front: the migrator asks its provider while it holds the migration lock, where a query
  * on another connection could wait forever.
  */
-export async function rollbackSafeMigrations<DB>(db: Kysely<DB>, files: MigrationProvider): Promise<MigrationProvider> {
+async function rollbackSafeMigrations<DB>(db: Kysely<DB>, files: MigrationProvider): Promise<MigrationProvider> {
 	const migrations = await files.getMigrations()
 	const unknown = (await executedNames(db)).filter(name => !(name in migrations))
 	if (unknown.length > 0) console.warn(`migrations of a newer release are already applied: ${unknown.join(', ')}`)

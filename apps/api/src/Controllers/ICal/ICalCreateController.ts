@@ -5,6 +5,7 @@ import { Request, Response } from 'express'
 import * as z from 'zod'
 import { redis } from '@api/clients'
 import { Errors } from '@api/Errors'
+import { ClassTimeSchema, MAX_TIMETABLE_MEETINGS, SlotDateSchema } from '@api/Validations'
 
 const ICAL_TTL_SECONDS = 180 * 24 * 60 * 60 // 180 days
 
@@ -18,9 +19,10 @@ const ICalUnitSchema = z.object({
 	unitType: z.enum(CourseUnitTypeValues),
 	slotId: z.number(),
 	day: z.enum(DayValues).optional(),
-	date: z.string().optional(),
-	timeFrom: z.number().int().min(0).max(1439),
-	timeTo: z.number().int().min(0).max(1439),
+	date: SlotDateSchema.optional(),
+	weeks: z.enum(['odd', 'even']).optional(),
+	timeFrom: ClassTimeSchema,
+	timeTo: ClassTimeSchema,
 	location: z.string().optional(),
 	lecturer: z.string().optional()
 })
@@ -33,10 +35,11 @@ const ICalConfigSchema = z.object({
 })
 
 const ICalCreateSchema = z.object({
-	units: z.array(ICalUnitSchema).min(1).max(50),
-	configs: z.array(ICalConfigSchema).min(1).max(50),
+	units: z.array(ICalUnitSchema).min(1).max(MAX_TIMETABLE_MEETINGS),
+	configs: z.array(ICalConfigSchema).min(1).max(MAX_TIMETABLE_MEETINGS),
 	semesterStart: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-	semesterEnd: z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+	semesterEnd: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+	name: z.string().max(100).optional()
 })
 
 export default async function ICalCreateController(req: Request, res: Response<ICalCreateResponse>) {

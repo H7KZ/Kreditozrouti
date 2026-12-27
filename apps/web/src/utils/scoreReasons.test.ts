@@ -56,7 +56,6 @@ describe('formatReasonsInline', () => {
 	function candidate(score: Partial<ScoreBreakdownDTO>): OptimizerCandidateDTO {
 		return {
 			units: [],
-			changed_unit_ids: [],
 			score: {
 				campus_conflicts: 0,
 				gap_minutes: 0,

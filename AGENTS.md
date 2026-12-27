@@ -5,6 +5,9 @@
 This repository is agent-first: write and update the tests for what you change, without asking. Test behaviour that can
 break (parsing, scheduling, conflicts, filters, request validation), not wiring or copies of the implementation. A bug
 fix comes with a test that fails without it. Tests run offline; never call InSIS, Studolog or another live service.
+What only a real MySQL or Redis can answer (SQL, locks, migrations, expiry) goes to `src/Tests/db/` of the api or the
+scraper, run with `pnpm test:db`. What only a browser can answer (a whole journey, the browser storage, two tabs) goes to `e2e/tests/`, see
+[setup](docs/engineering/SETUP.md). Both need Docker and run on pull requests, not in `pnpm verify`.
 
 ## Token Discipline
 
@@ -48,6 +51,7 @@ load nested `AGENTS.md` files. Each sibling `CLAUDE.md` imports its `AGENTS.md`;
   make up                # Start the full local Compose stack behind Traefik
   pnpm verify            # Run lint, conventions, boundaries, tests, type-check, and builds
   pnpm verify:affected   # Same, but only packages changed vs the base branch (PR CI; set TURBO_SCM_BASE)
+  pnpm test:db           # Tests on a throwaway MySQL and Redis (Docker)
   pnpm format:check      # Check formatting without writing files
 ```
 
@@ -64,14 +68,14 @@ These boundaries are checked by `pnpm boundaries` and CI.
 - `packages/core/` must never import `express`, `bullmq`, `ioredis`, or any HTTP/queue runtime
 - `apps/web/` never imports API runtime code, `@kreditozrouti/core/db`, or `@kreditozrouti/core/services`
 - Shared DTO and queue types come from `@kreditozrouti/types`
-- `apps/mcp/` uses `@kreditozrouti/core` for shared services and `@kreditozrouti/types` for types; it never imports
+- `apps/mcp/` uses `@kreditozrouti/core` for shared services, `@kreditozrouti/types` and `@kreditozrouti/logger`; it never imports
   from `apps/api/`, `apps/scraper/`, or `apps/web/`
 - `apps/web/` and `packages/core/` never import the node-only `@kreditozrouti/logger`
 
 **Time encoding:** all times are **minutes from midnight** (0-1439). `08:00` = 480.
 
-**Env var prefixes:** API: `API_*` | Web: `VITE_*` (baked at build) | Scraper: no prefix | Infra: `MYSQL_*`,
-`REDIS_*`
+**Env var prefixes:** API: `API_*` | Web: `VITE_*` (`VITE_API_URL` at build, the rest written into the page at start) | Scraper: no
+prefix | Infra: `MYSQL_*`, `REDIS_*`
 
 **Code conventions:**
 

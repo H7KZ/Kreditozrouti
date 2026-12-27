@@ -6,13 +6,16 @@ import LoggerAPIContext from '@api/Context/LoggerAPIContext'
 import { Errors } from '@api/Errors'
 import CourseService from '@api/Services/CourseService'
 import StudologService from '@api/Services/StudologService'
-import { SemesterSchema, TimeSelectionSchema } from '@api/Validations'
+import { MAX_TIMETABLE_MEETINGS, SemesterSchema, TimeSelectionSchema } from '@api/Validations'
 
 const CoursesFilterSchema = z.object({
+	detail: z.enum(['list', 'full']).optional(),
+	facets: z.boolean().optional(),
+
 	// Identity Filters
 	ids: z.array(z.coerce.number()).optional(),
-	idents: z.array(z.string()).optional(),
-	title: z.string().optional(),
+	idents: z.array(z.string()).max(1000).optional(),
+	title: z.string().max(200).optional(),
 	search: z.string().max(200).optional(),
 
 	// Academic Period Filters
@@ -26,8 +29,8 @@ const CoursesFilterSchema = z.object({
 
 	// Time and place filters
 	campuses: z.array(z.enum(KnownCampusValues)).optional(),
-	include_times: z.array(TimeSelectionSchema).optional(),
-	exclude_times: z.array(TimeSelectionSchema).optional(),
+	include_times: z.array(TimeSelectionSchema).max(MAX_TIMETABLE_MEETINGS).optional(),
+	exclude_times: z.array(TimeSelectionSchema).max(MAX_TIMETABLE_MEETINGS).optional(),
 
 	// Personnel Filters
 	lecturers: z.array(z.string()).optional(),
@@ -55,7 +58,7 @@ const CoursesFilterSchema = z.object({
 	sort_dir: z.enum(['asc', 'desc']).optional(),
 
 	// Pagination
-	limit: z.coerce.number().min(0).max(500).optional().default(20),
+	limit: z.coerce.number().min(0).max(100).optional().default(20),
 	offset: z.coerce.number().min(0).optional().default(0)
 }) satisfies z.ZodType<CoursesFilter>
 
@@ -88,7 +91,7 @@ export default async function CoursesController(req: Request, res: Response) {
 	// 2. Service Call (Parallel Execution)
 	const [{ courses, total }, facets] = await Promise.all([
 		CourseService.getCoursesWithRelations(filter, filter.limit, filter.offset),
-		CourseService.getCourseFacets(filter)
+		filter.facets === false ? {} : CourseService.getCourseFacets(filter)
 	])
 
 	const ratings = await StudologService.getKnownStats(courses.map(course => course.ident))

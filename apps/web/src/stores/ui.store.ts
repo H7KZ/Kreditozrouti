@@ -3,7 +3,7 @@ import { ref } from 'vue'
 import { defineStore } from 'pinia'
 import analytics from '@web/analytics'
 import { STORAGE_KEYS } from '@web/constants/storage.ts'
-import { loadFromStorage, saveToStorage } from '@web/utils/localstorage'
+import { loadFromStorage, saveToStorage, watchStorage } from '@web/utils/localstorage'
 
 export const useUIStore = defineStore('ui', () => {
 	const viewMode = ref<ViewMode>('list')
@@ -38,6 +38,14 @@ export const useUIStore = defineStore('ui', () => {
 		viewMode.value = state?.viewMode || 'list'
 		colorScheme.value = state?.colorScheme ?? 'system'
 		applyColorScheme()
+		watchStorage(STORAGE_KEYS.UI, loadColorScheme)
+	}
+
+	/** Every tab has its own view, but the next save of this one would undo a theme chosen in another. */
+	function loadColorScheme() {
+		colorScheme.value = loadFromStorage<PersistedUIState>(STORAGE_KEYS.UI)?.colorScheme ?? colorScheme.value
+		applyColorScheme()
+		return false
 	}
 
 	function setViewMode(mode: ViewMode) {

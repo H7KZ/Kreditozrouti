@@ -1,7 +1,7 @@
+import type { CourseNameDTO } from '@kreditozrouti/types'
 import { CourseFacetService, CourseQueryService } from '@kreditozrouti/core/course-search'
 import { mysql } from '@api/clients'
 import { CoursesFilter } from '@api/Controllers/Courses/CoursesController'
-import { Course } from '@api/Database/types'
 import { CourseCacheService } from './Course/CourseCacheService'
 
 /**
@@ -14,21 +14,12 @@ export default class CourseService {
 		return CourseQueryService.getCoursesWithRelations(mysql, filters, limit, offset)
 	}
 
-	static getCoursesByStudyPlan(studyPlanIds: number[]): Promise<Course[]> {
+	static getCoursesByStudyPlan(studyPlanIds: number[]): Promise<CourseNameDTO[]> {
 		return CourseQueryService.getCoursesByStudyPlan(mysql, studyPlanIds)
 	}
 
 	/** Facets for the given filters, read from the Redis cache on a hit and written on a miss (5 minutes). */
-	static async getCourseFacets(filters: CoursesFilter) {
-		const cacheKey = CourseCacheService.buildFacetCacheKey(filters)
-
-		const cached = await CourseCacheService.readFacetsFromCache(cacheKey)
-		if (cached) return cached
-
-		const facets = await CourseFacetService.computeAllFacets(mysql, filters)
-
-		await CourseCacheService.writeFacetsToCache(cacheKey, facets)
-
-		return facets
+	static getCourseFacets(filters: CoursesFilter) {
+		return CourseCacheService.facets(filters, () => CourseFacetService.computeAllFacets(mysql, filters))
 	}
 }

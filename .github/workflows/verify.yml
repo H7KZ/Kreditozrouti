@@ -45,7 +45,21 @@ jobs:
   verify:
     name: Verify Code
     uses: ./.github/workflows/_verify.yml
-    secrets: inherit
+    # Only what the called workflow uses: this one runs the code of pull requests.
+    secrets:
+      RUNNER_TOKEN: ${{ secrets.RUNNER_TOKEN }}
     with:
       affected: ${{ github.event_name == 'pull_request' }}
       source_commit: ${{ inputs.ref || github.sha }}
+
+  dependency-review:
+    name: Review dependency changes
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Compares the two sides through the API, so it needs no checkout and runs no code of the pull request.
+      - name: Refuse packages with known vulnerabilities
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high

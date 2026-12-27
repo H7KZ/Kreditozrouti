@@ -1,17 +1,21 @@
 import pino from 'pino'
+import { serializeError } from './serializeError.js'
 
 /** Pino logger with ISO timestamps and upper-case levels; `debug` outside production, `info` in production. */
-export function createLogger(options: { service: string; env: string }): pino.Logger {
+export function createLogger(options: { service: string; env: string }, destination: pino.DestinationStream = pino.destination(1)): pino.Logger {
 	const isProduction = options.env === 'production' || options.env === 'prod'
-	return pino({
-		level: isProduction ? 'info' : 'debug',
-		base: { service: options.service, env: options.env },
-		serializers: { err: pino.stdSerializers.err },
-		formatters: {
-			level: label => ({ level: label.toUpperCase() })
+	return pino(
+		{
+			level: isProduction ? 'info' : 'debug',
+			base: { service: options.service, env: options.env },
+			serializers: { err: (err: unknown) => serializeError(err) },
+			formatters: {
+				level: label => ({ level: label.toUpperCase() })
+			},
+			timestamp: pino.stdTimeFunctions.isoTime
 		},
-		timestamp: pino.stdTimeFunctions.isoTime
-	})
+		destination
+	)
 }
 
 /** The BullMQ job fields the job logger reads. */

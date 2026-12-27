@@ -1,5 +1,5 @@
-import { randomBytes } from 'crypto'
 import path from 'path'
+import { parseProxyHops } from '@kreditozrouti/core/utils'
 import dotenv from 'dotenv'
 
 try {
@@ -16,18 +16,10 @@ interface Config {
 	port: number
 	/** Full public URI of the API. */
 	uri: string
-	/** Top-level domain for cookie and session scoping. */
-	domain: string
 	allowedOrigins: string[]
-	sessionSecret: string
+	/** Proxies between the visitor and this process that append to `X-Forwarded-For`. See `trustedProxyHops`. */
+	trustedProxyHops: number
 	commandToken: string | undefined
-
-	fileDestination: string
-
-	google: {
-		user: string
-		appPassword: string
-	}
 
 	web: {
 		uri: string
@@ -61,28 +53,15 @@ interface Config {
 		commit: string
 	}
 
-	isEmailEnabled: () => boolean
 	isEnvProduction: () => boolean
 	isEnvDevelopment: () => boolean
 	isEnvLocal: () => boolean
 }
 
 const env = process.env.ENV ?? 'local'
-const isProduction = env === 'production' || env === 'prod'
+const isLocal = env === 'local'
 
-/**
- * Resolve the session secret. In production it must be provided explicitly;
- * a missing value is a fatal misconfiguration. In dev/local, fall back to an
- * ephemeral random secret (regenerated each boot) so no weak default ships.
- */
-function resolveSessionSecret(): string {
-	const secret = process.env.API_SESSION_SECRET
-	if (secret) return secret
-	if (isProduction) {
-		throw new Error('API_SESSION_SECRET is required in production')
-	}
-	return randomBytes(32).toString('hex')
-}
+export const trustedProxyHops = (value: string | undefined, isLocalRun: boolean): number => parseProxyHops('API_TRUSTED_PROXY_HOPS', value, isLocalRun ? 0 : 1)
 
 /**
  * Accepts only an https Discord webhook URL, so a wrong value cannot send visitors' reports elsewhere. Anything else
@@ -95,22 +74,31 @@ export function resolveDiscordWebhookUrl(value: string | undefined): string {
 	return ''
 }
 
+/** Origins as browsers send them, from a comma-separated list. */
+export const parseAllowedOrigins = (value: string | undefined): string[] =>
+	(value ?? '')
+		.split(',')
+		.map(origin => origin.trim())
+		.filter(Boolean)
+
+/** Names every setting the api cannot run with. Without this it fails later, with an error about something else. */
+export function assertConfig({ port, mysql, redis }: Pick<Config, 'port' | 'mysql' | 'redis'>): void {
+	const problems = [
+		...(Number.isInteger(port) && port > 0 && port < 65_536 ? [] : ['API_PORT must be a number from 1 to 65535']),
+		...(mysql.uri ? [] : ['MYSQL_URI is missing']),
+		...(redis.uri ? [] : ['REDIS_URI is missing'])
+	]
+	if (problems.length > 0) throw new Error(`Invalid configuration: ${problems.join(', ')}`)
+}
+
 const config: Config = {
 	env,
 
 	port: Number(process.env.API_PORT ?? 40080),
 	uri: process.env.API_URI ?? `http://localhost:${Number(process.env.API_PORT ?? 40080)}`,
-	domain: process.env.API_DOMAIN ?? 'localhost',
-	allowedOrigins: (process.env.API_ALLOWED_ORIGINS ?? '').split(','),
-	sessionSecret: resolveSessionSecret(),
+	allowedOrigins: parseAllowedOrigins(process.env.API_ALLOWED_ORIGINS),
+	trustedProxyHops: trustedProxyHops(process.env.API_TRUSTED_PROXY_HOPS, isLocal),
 	commandToken: process.env.API_COMMAND_TOKEN,
-
-	fileDestination: process.env.API_FILE_DESTINATION ?? 'uploads/',
-
-	google: {
-		user: process.env.GOOGLE_USER ?? '',
-		appPassword: process.env.GOOGLE_APP_PASSWORD ?? ''
-	},
 
 	web: {
 		uri: process.env.WEB_URI ?? 'http://localhost:45173',
@@ -141,7 +129,6 @@ const config: Config = {
 		commit: process.env.GIT_SHA ?? 'unknown'
 	},
 
-	isEmailEnabled: () => config.google.user.length > 0 && config.google.appPassword.length > 0,
 	isEnvProduction: () => config.env === 'production' || config.env === 'prod',
 	isEnvDevelopment: () => config.env === 'development' || config.env === 'dev',
 	isEnvLocal: () => config.env === 'local'

@@ -3,6 +3,7 @@ import type { CourseWithRelationsDTO } from '@kreditozrouti/types'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useTimetableStore } from '@web/stores'
+import { getCoursePeriod } from '@web/utils/course'
 import IconTriangleAlert from '~icons/lucide/triangle-alert'
 import IconMapPin from '~icons/lucide/map-pin'
 import IconCircleDashed from '~icons/lucide/circle-dashed'
@@ -37,12 +38,18 @@ const campusConflictCount = computed(
 )
 
 // Potential conflicts for unselected courses
+const period = computed(() => getCoursePeriod(props.course))
 const totalUnits = computed(() => props.course.units?.length ?? 0)
 
-const potentialConflictCount = computed(() => (!isSelected.value ? (props.course.units?.filter(u => timetableStore.unitHasConflicts(u)).length ?? 0) : 0))
+const potentialConflictCount = computed(() =>
+	!isSelected.value ? (props.course.units?.filter(u => timetableStore.unitHasConflicts(u, period.value)).length ?? 0) : 0
+)
 
 const potentialCampusConflictCount = computed(() =>
-	!isSelected.value ? (props.course.units?.filter(u => !timetableStore.unitHasConflicts(u) && timetableStore.unitHasCampusConflicts(u)).length ?? 0) : 0
+	!isSelected.value
+		? (props.course.units?.filter(u => !timetableStore.unitHasConflicts(u, period.value) && timetableStore.unitHasCampusConflicts(u, period.value))
+				.length ?? 0)
+		: 0
 )
 
 const hasPotentialConflict = computed(() => potentialConflictCount.value > 0)

@@ -25,7 +25,7 @@ Kreditožrouti můžeš používat k:
 ## Důležitá omezení
 
 **Kreditožrouti je pouze plánovací nástroj.** Nepodává registrace do InSISu. Jakýkoli rozvrh, který zde sestavíš, musí
-být ručně zaregistrován prostřednictvím oficiálního zápisového systému InSIS v určeném zápisovém období.
+být ručně zaregistrován prostřednictvím oficiálního zápisového systému InSIS v období registrací.
 
 **Data nemusí být zcela aktuální.** Data předmětů jsou scrapována z InSISu podle stanoveného harmonogramu. Mezi změnami
 v InSISu a jejich zobrazením v Kreditožroutech může být prodleva. Vždy ověř detaily předmětů a dostupnost v oficiálním

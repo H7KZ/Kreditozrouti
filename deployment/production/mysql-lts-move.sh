@@ -158,7 +158,7 @@ move() {
         docker stop -t 120 "$SRC" >/dev/null
         docker rm "$SRC" >/dev/null
         log_ok "old mysql container removed (its volume is kept); cutover data ready in $volume"
-        log_info 'next: merge the pull request that pins mysql 9.7 and run Deploy (mode promote), then follow docs/runbooks/mysql-lts-move.md'
+        log_info 'next: merge the pull request that pins mysql 9.7 and run Deploy, then follow docs/runbooks/mysql-lts-move.md'
     fi
 }
 

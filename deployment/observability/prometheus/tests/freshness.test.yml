@@ -1,0 +1,289 @@
+rule_files:
+    - ../rules/recording.yml
+    - ../rules/alerts.yml
+evaluation_interval: 5m
+tests:
+    - name: 'CatalogDataStale: scraped every night'
+      interval: 1m
+      input_series:
+          - series: catalog_median_scrape_timestamp_seconds{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-1", semester="LS", year="2026"}
+            values: 14400x1679 100800x1439
+          - series: catalog_median_scrape_timestamp_seconds{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-2", semester="LS", year="2026"}
+            values: 14400x1679 100800x1439
+      alert_rule_test:
+          - eval_time: 47h
+            alertname: CatalogDataStale
+            exp_alerts: []
+    - name: 'CatalogDataStale: no registration is near'
+      interval: 1m
+      input_series:
+          - series: up{project="kreditozrouti", env="production", service="api", job="kreditozrouti/api", instance="kreditozrouti-api-1"}
+            values: 1x3000
+      alert_rule_test:
+          - eval_time: 47h
+            alertname: CatalogDataStale
+            exp_alerts: []
+    - name: 'CatalogDataStale: a night without a scrape'
+      interval: 1m
+      input_series:
+          - series: catalog_median_scrape_timestamp_seconds{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-1", semester="LS", year="2026"}
+            values: 14400x3000
+          - series: catalog_median_scrape_timestamp_seconds{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-2", semester="LS", year="2026"}
+            values: 14400x3000
+      alert_rule_test:
+          - eval_time: 35h
+            alertname: CatalogDataStale
+            exp_alerts:
+                - exp_labels:
+                      project: kreditozrouti
+                      env: production
+                      semester: LS
+                      year: '2026'
+                      severity: critical
+                      service: api
+                  exp_annotations:
+                      summary: Kreditozrouti courses for LS 2026 are out of date
+                      description: A registration is near or open, and half of the courses of LS 2026 were last scraped more than 30 hours ago. The daily scrape did not run or did not finish.
+                      dashboard: https://grafana.jankominek.com/d/kreditozrouti-service-scraper
+                      runbook_url: https://github.com/H7KZ/Kreditozrouti/blob/main/docs/runbooks/alerts.md#catalogdatastale
+    - name: 'CatalogDataStale: a period without any course has its own alert'
+      interval: 1m
+      input_series:
+          - series: catalog_median_scrape_timestamp_seconds{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-1", semester="LS", year="2026"}
+            values: 0x3000
+          - series: catalog_median_scrape_timestamp_seconds{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-2", semester="LS", year="2026"}
+            values: 0x3000
+      alert_rule_test:
+          - eval_time: 47h
+            alertname: CatalogDataStale
+            exp_alerts: []
+    - name: 'CatalogDataMissing: the first scrape comes in the night after the window opens'
+      interval: 1m
+      input_series:
+          - series: catalog_median_scrape_timestamp_seconds{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-1", semester="LS", year="2026"}
+            values: 0x960 58000x2000
+          - series: catalog_median_scrape_timestamp_seconds{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-2", semester="LS", year="2026"}
+            values: 0x960 58000x2000
+      alert_rule_test:
+          - eval_time: 30h
+            alertname: CatalogDataMissing
+            exp_alerts: []
+    - name: 'CatalogDataMissing: still nothing after a day'
+      interval: 1m
+      input_series:
+          - series: catalog_median_scrape_timestamp_seconds{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-1", semester="LS", year="2026"}
+            values: 0x3000
+          - series: catalog_median_scrape_timestamp_seconds{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-2", semester="LS", year="2026"}
+            values: 0x3000
+      alert_rule_test:
+          - eval_time: 25h
+            alertname: CatalogDataMissing
+            exp_alerts:
+                - exp_labels:
+                      project: kreditozrouti
+                      env: production
+                      semester: LS
+                      year: '2026'
+                      severity: critical
+                      service: api
+                  exp_annotations:
+                      summary: Kreditozrouti has no courses for LS 2026
+                      description: A registration is near or open, and for a day no course of LS 2026 has been stored.
+                      dashboard: https://grafana.jankominek.com/d/kreditozrouti-service-scraper
+                      runbook_url: https://github.com/H7KZ/Kreditozrouti/blob/main/docs/runbooks/alerts.md#catalogdatamissing
+    - name: 'ScheduledJobStale: InSIS Study Plans Scrape Check (daily at 2 AM) on time'
+      interval: 1m
+      input_series:
+          - series: worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", service="api", queue="q", job_name="InSIS Gap Sweep (at 0:00, 4:00, 8:00, 12:00, 16:00, 20:00)", instance="kreditozrouti-api-1"}
+            values: 1000000x3200
+          - series: worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", service="api", queue="q", job_name="Partner usage flush (hourly at :05)", instance="kreditozrouti-api-1"}
+            values: 1000000x3200
+          - series: worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", service="scraper", queue="q", job_name="InSIS Academic Schedules Request (daily at 1 AM)", instance="kreditozrouti-scraper-1"}
+            values: 1000000x3200
+          - series: worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", service="api", queue="q", job_name="InSIS Catalog Scrape Check (daily at 3 AM)", instance="kreditozrouti-api-1"}
+            values: 1000000x3200
+          - series: worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", service="scraper", queue="q", job_name="InSIS Faculty Timetables Request (weekly Sunday midnight)", instance="kreditozrouti-scraper-1"}
+            values: 1000000x3200
+          - series: worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", service="api", queue="q", job_name="InSIS Study Plans Scrape Check (daily at 2 AM)", instance="kreditozrouti-api-1"}
+            values: 7200x1559 93600x1640
+      alert_rule_test:
+          - eval_time: 49h
+            alertname: ScheduledJobStale
+            exp_alerts: []
+    - name: 'ScheduledJobStale: InSIS Study Plans Scrape Check (daily at 2 AM) stopped'
+      interval: 1m
+      input_series:
+          - series: worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", service="api", queue="q", job_name="InSIS Gap Sweep (at 0:00, 4:00, 8:00, 12:00, 16:00, 20:00)", instance="kreditozrouti-api-1"}
+            values: 1000000x3200
+          - series: worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", service="api", queue="q", job_name="Partner usage flush (hourly at :05)", instance="kreditozrouti-api-1"}
+            values: 1000000x3200
+          - series: worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", service="scraper", queue="q", job_name="InSIS Academic Schedules Request (daily at 1 AM)", instance="kreditozrouti-scraper-1"}
+            values: 1000000x3200
+          - series: worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", service="api", queue="q", job_name="InSIS Catalog Scrape Check (daily at 3 AM)", instance="kreditozrouti-api-1"}
+            values: 1000000x3200
+          - series: worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", service="scraper", queue="q", job_name="InSIS Faculty Timetables Request (weekly Sunday midnight)", instance="kreditozrouti-scraper-1"}
+            values: 1000000x3200
+          - series: worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", service="api", queue="q", job_name="InSIS Study Plans Scrape Check (daily at 2 AM)", instance="kreditozrouti-api-1"}
+            values: 7200x3200
+      alert_rule_test:
+          - eval_time: 29h
+            alertname: ScheduledJobStale
+            exp_alerts:
+                - exp_labels:
+                      project: kreditozrouti
+                      env: production
+                      job_name: InSIS Study Plans Scrape Check (daily at 2 AM)
+                      severity: warning
+                      service: api
+                  exp_annotations:
+                      summary: Kreditozrouti scheduled job InSIS Study Plans Scrape Check (daily at 2 AM) has not succeeded
+                      description: InSIS Study Plans Scrape Check (daily at 2 AM) runs daily but has not completed successfully in 26 h.
+                      dashboard: https://grafana.jankominek.com/d/kreditozrouti-service-api
+                      runbook_url: https://github.com/H7KZ/Kreditozrouti/blob/main/docs/runbooks/alerts.md#scheduledjobstale
+    - name: 'ScheduledJobStale: InSIS Catalog Scrape Check (daily at 3 AM) on time'
+      interval: 1m
+      input_series:
+          - series: worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", service="api", queue="q", job_name="InSIS Gap Sweep (at 0:00, 4:00, 8:00, 12:00, 16:00, 20:00)", instance="kreditozrouti-api-1"}
+            values: 1000000x3200
+          - series: worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", service="api", queue="q", job_name="Partner usage flush (hourly at :05)", instance="kreditozrouti-api-1"}
+            values: 1000000x3200
+          - series: worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", service="scraper", queue="q", job_name="InSIS Academic Schedules Request (daily at 1 AM)", instance="kreditozrouti-scraper-1"}
+            values: 1000000x3200
+          - series: worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", service="api", queue="q", job_name="InSIS Study Plans Scrape Check (daily at 2 AM)", instance="kreditozrouti-api-1"}
+            values: 1000000x3200
+          - series: worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", service="scraper", queue="q", job_name="InSIS Faculty Timetables Request (weekly Sunday midnight)", instance="kreditozrouti-scraper-1"}
+            values: 1000000x3200
+          - series: worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", service="api", queue="q", job_name="InSIS Catalog Scrape Check (daily at 3 AM)", instance="kreditozrouti-api-1"}
+            values: 10800x1619 97200x1580
+      alert_rule_test:
+          - eval_time: 49h
+            alertname: ScheduledJobStale
+            exp_alerts: []
+    - name: 'ScheduledJobStale: InSIS Catalog Scrape Check (daily at 3 AM) stopped'
+      interval: 1m
+      input_series:
+          - series: worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", service="api", queue="q", job_name="InSIS Gap Sweep (at 0:00, 4:00, 8:00, 12:00, 16:00, 20:00)", instance="kreditozrouti-api-1"}
+            values: 1000000x3200
+          - series: worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", service="api", queue="q", job_name="Partner usage flush (hourly at :05)", instance="kreditozrouti-api-1"}
+            values: 1000000x3200
+          - series: worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", service="scraper", queue="q", job_name="InSIS Academic Schedules Request (daily at 1 AM)", instance="kreditozrouti-scraper-1"}
+            values: 1000000x3200
+          - series: worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", service="api", queue="q", job_name="InSIS Study Plans Scrape Check (daily at 2 AM)", instance="kreditozrouti-api-1"}
+            values: 1000000x3200
+          - series: worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", service="scraper", queue="q", job_name="InSIS Faculty Timetables Request (weekly Sunday midnight)", instance="kreditozrouti-scraper-1"}
+            values: 1000000x3200
+          - series: worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", service="api", queue="q", job_name="InSIS Catalog Scrape Check (daily at 3 AM)", instance="kreditozrouti-api-1"}
+            values: 10800x3200
+      alert_rule_test:
+          - eval_time: 30h
+            alertname: ScheduledJobStale
+            exp_alerts:
+                - exp_labels:
+                      project: kreditozrouti
+                      env: production
+                      job_name: InSIS Catalog Scrape Check (daily at 3 AM)
+                      severity: warning
+                      service: api
+                  exp_annotations:
+                      summary: Kreditozrouti scheduled job InSIS Catalog Scrape Check (daily at 3 AM) has not succeeded
+                      description: InSIS Catalog Scrape Check (daily at 3 AM) runs daily but has not completed successfully in 26 h.
+                      dashboard: https://grafana.jankominek.com/d/kreditozrouti-service-api
+                      runbook_url: https://github.com/H7KZ/Kreditozrouti/blob/main/docs/runbooks/alerts.md#scheduledjobstale
+    - name: 'ScheduledJobStale: InSIS Faculty Timetables Request (weekly Sunday midnight) on time'
+      interval: 5m
+      input_series:
+          - series: worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", service="api", queue="q", job_name="InSIS Gap Sweep (at 0:00, 4:00, 8:00, 12:00, 16:00, 20:00)", instance="kreditozrouti-api-1"}
+            values: 1000000x2400
+          - series: worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", service="api", queue="q", job_name="Partner usage flush (hourly at :05)", instance="kreditozrouti-api-1"}
+            values: 1000000x2400
+          - series: worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", service="scraper", queue="q", job_name="InSIS Academic Schedules Request (daily at 1 AM)", instance="kreditozrouti-scraper-1"}
+            values: 1000000x2400
+          - series: worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", service="api", queue="q", job_name="InSIS Study Plans Scrape Check (daily at 2 AM)", instance="kreditozrouti-api-1"}
+            values: 1000000x2400
+          - series: worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", service="api", queue="q", job_name="InSIS Catalog Scrape Check (daily at 3 AM)", instance="kreditozrouti-api-1"}
+            values: 1000000x2400
+          - series: worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", service="scraper", queue="q", job_name="InSIS Faculty Timetables Request (weekly Sunday midnight)", instance="kreditozrouti-scraper-1"}
+            values: 600x2017 605400x380
+      alert_rule_test:
+          - eval_time: 190h
+            alertname: ScheduledJobStale
+            exp_alerts: []
+    - name: 'ScheduledJobStale: InSIS Faculty Timetables Request (weekly Sunday midnight) stopped'
+      interval: 5m
+      input_series:
+          - series: worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", service="api", queue="q", job_name="InSIS Gap Sweep (at 0:00, 4:00, 8:00, 12:00, 16:00, 20:00)", instance="kreditozrouti-api-1"}
+            values: 1000000x2400
+          - series: worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", service="api", queue="q", job_name="Partner usage flush (hourly at :05)", instance="kreditozrouti-api-1"}
+            values: 1000000x2400
+          - series: worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", service="scraper", queue="q", job_name="InSIS Academic Schedules Request (daily at 1 AM)", instance="kreditozrouti-scraper-1"}
+            values: 1000000x2400
+          - series: worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", service="api", queue="q", job_name="InSIS Study Plans Scrape Check (daily at 2 AM)", instance="kreditozrouti-api-1"}
+            values: 1000000x2400
+          - series: worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", service="api", queue="q", job_name="InSIS Catalog Scrape Check (daily at 3 AM)", instance="kreditozrouti-api-1"}
+            values: 1000000x2400
+          - series: worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", service="scraper", queue="q", job_name="InSIS Faculty Timetables Request (weekly Sunday midnight)", instance="kreditozrouti-scraper-1"}
+            values: 600x2400
+      alert_rule_test:
+          - eval_time: 193h
+            alertname: ScheduledJobStale
+            exp_alerts:
+                - exp_labels:
+                      project: kreditozrouti
+                      env: production
+                      job_name: InSIS Faculty Timetables Request (weekly Sunday midnight)
+                      severity: warning
+                      service: scraper
+                  exp_annotations:
+                      summary: Kreditozrouti scheduled job InSIS Faculty Timetables Request (weekly Sunday midnight) has not succeeded
+                      description: InSIS Faculty Timetables Request (weekly Sunday midnight) runs weekly but has not completed successfully in 8 d.
+                      dashboard: https://grafana.jankominek.com/d/kreditozrouti-service-scraper
+                      runbook_url: https://github.com/H7KZ/Kreditozrouti/blob/main/docs/runbooks/alerts.md#scheduledjobstale
+    - name: 'ScheduledJobStale: Partner usage flush (hourly at :05) on time'
+      interval: 1m
+      input_series:
+          - series: worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", service="api", queue="q", job_name="InSIS Gap Sweep (at 0:00, 4:00, 8:00, 12:00, 16:00, 20:00)", instance="kreditozrouti-api-1"}
+            values: 1000000x400
+          - series: worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", service="scraper", queue="q", job_name="InSIS Academic Schedules Request (daily at 1 AM)", instance="kreditozrouti-scraper-1"}
+            values: 1000000x400
+          - series: worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", service="api", queue="q", job_name="InSIS Study Plans Scrape Check (daily at 2 AM)", instance="kreditozrouti-api-1"}
+            values: 1000000x400
+          - series: worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", service="api", queue="q", job_name="InSIS Catalog Scrape Check (daily at 3 AM)", instance="kreditozrouti-api-1"}
+            values: 1000000x400
+          - series: worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", service="scraper", queue="q", job_name="InSIS Faculty Timetables Request (weekly Sunday midnight)", instance="kreditozrouti-scraper-1"}
+            values: 1000000x400
+          - series: worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", service="api", queue="q", job_name="Partner usage flush (hourly at :05)", instance="kreditozrouti-api-1"}
+            values: 300+60x400
+      alert_rule_test:
+          - eval_time: 6h
+            alertname: ScheduledJobStale
+            exp_alerts: []
+    - name: 'ScheduledJobStale: Partner usage flush (hourly at :05) stopped'
+      interval: 1m
+      input_series:
+          - series: worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", service="api", queue="q", job_name="InSIS Gap Sweep (at 0:00, 4:00, 8:00, 12:00, 16:00, 20:00)", instance="kreditozrouti-api-1"}
+            values: 1000000x400
+          - series: worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", service="scraper", queue="q", job_name="InSIS Academic Schedules Request (daily at 1 AM)", instance="kreditozrouti-scraper-1"}
+            values: 1000000x400
+          - series: worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", service="api", queue="q", job_name="InSIS Study Plans Scrape Check (daily at 2 AM)", instance="kreditozrouti-api-1"}
+            values: 1000000x400
+          - series: worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", service="api", queue="q", job_name="InSIS Catalog Scrape Check (daily at 3 AM)", instance="kreditozrouti-api-1"}
+            values: 1000000x400
+          - series: worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", service="scraper", queue="q", job_name="InSIS Faculty Timetables Request (weekly Sunday midnight)", instance="kreditozrouti-scraper-1"}
+            values: 1000000x400
+          - series: worker_last_success_timestamp_seconds{project="kreditozrouti", env="production", service="api", queue="q", job_name="Partner usage flush (hourly at :05)", instance="kreditozrouti-api-1"}
+            values: 300x400
+      alert_rule_test:
+          - eval_time: 4h
+            alertname: ScheduledJobStale
+            exp_alerts:
+                - exp_labels:
+                      project: kreditozrouti
+                      env: production
+                      job_name: 'Partner usage flush (hourly at :05)'
+                      severity: warning
+                      service: api
+                  exp_annotations:
+                      summary: Kreditozrouti partner usage flush is stale
+                      description: The hourly partner usage flush has not succeeded for 3 hours; per-consumer usage is not reaching api_usage_hourly.
+                      dashboard: https://grafana.jankominek.com/d/kreditozrouti-service-api
+                      runbook_url: https://github.com/H7KZ/Kreditozrouti/blob/main/docs/runbooks/alerts.md#scheduledjobstale

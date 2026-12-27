@@ -32,7 +32,9 @@ RUN apk add --no-cache curl && \
     adduser -S api -G api
 WORKDIR /app
 COPY --from=builder --chown=api:api /app/deploy .
-RUN mkdir -p /app/uploads && chown api:api /app/uploads
+# Node looks up host names on these threads. While Redis is gone, each of its dozen connections holds one for seconds, and with
+# the usual four there is none left to find MySQL.
+ENV UV_THREADPOOL_SIZE=32
 # The running build, reported as app_build_info{version,commit}. Last, so it never busts a cached layer.
 ARG APP_VERSION=unknown
 ARG GIT_SHA=unknown

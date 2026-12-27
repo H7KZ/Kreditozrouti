@@ -1,4 +1,4 @@
-import type { InSISDay, InSISSemester, InSISStudyPlanCourseCategory, InSISStudyPlanCourseGroup } from './domain.js'
+import type { InSISDay, InSISSemester, InSISStudyPlanCourseCategory, InSISStudyPlanCourseGroup, SlotFrequency } from './domain.js'
 import { ColumnType, Generated, Insertable, Selectable } from 'kysely'
 
 /** Strips method members from a type, so a table class can be used as a plain row shape in Selectable and Insertable. */
@@ -92,7 +92,8 @@ export type Course<F = void, U = void, A = void, SP = void> = Selectable<CourseT
 	(SP extends void ? unknown : { study_plans: SP[] })
 export type NewCourse = Insertable<Omit<ExcludeMethods<CourseTable>, 'created_at' | 'updated_at'>>
 
-export type CourseWithRelations = Course<Faculty, CourseUnit<void, CourseUnitSlot>, CourseAssessment, StudyPlanCourse>
+/** A course with everything around it, as it is served. */
+export type CourseWithRelations = Omit<Course<Faculty, CourseUnit<void, CourseUnitSlot>, CourseAssessment, StudyPlanCourse>, 'last_modified_by'>
 
 /** Kysely table `insis_courses_assessments`: one row per assessment method of a course, linked by `course_id`. */
 export class CourseAssessmentTable {
@@ -132,6 +133,8 @@ export class CourseUnitTable {
 	lecturer!: string | null
 	capacity!: number | null
 	note!: string | null
+	/** Whether InSIS lists exceptions to the times. The driver returns 0 or 1. */
+	has_exceptions!: ColumnType<boolean, boolean | undefined, boolean>
 }
 
 export type CourseUnit<C = void, S = void> = Selectable<CourseUnitTable> &
@@ -152,7 +155,7 @@ export class CourseUnitSlotTable {
 	updated_at!: ColumnType<Date, string | undefined, string | undefined>
 
 	type!: string | null
-	frequency!: 'weekly' | 'single' | null
+	frequency!: SlotFrequency | null
 	date!: string | null
 	day!: InSISDay | null
 	time_from!: number | null
@@ -192,7 +195,7 @@ export type StudyPlan<F = void, C = void> = Selectable<StudyPlanTable> &
 	(C extends void ? unknown : { courses: C[] })
 export type NewStudyPlan = Insertable<Omit<ExcludeMethods<StudyPlanTable>, 'id' | 'created_at' | 'updated_at'>>
 
-export type StudyPlanWithRelations = StudyPlan<Faculty, StudyPlanCourse>
+export type StudyPlanWithRelations = StudyPlan<Faculty, Pick<StudyPlanCourse, 'study_plan_id' | 'course_ident' | 'group' | 'category'>>
 
 /** Kysely table `insis_study_plans_courses`: one row per course placed in a study plan, with its group and category. Links the plan to the course row through `course_id` and keeps the InSIS `course_ident`. */
 export class StudyPlanCourseTable {

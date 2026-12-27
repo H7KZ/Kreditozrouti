@@ -46,10 +46,16 @@ export const useCoursesStore = defineStore('courses', () => {
 	const hasPrevPage = computed(() => currentPage.value > 1)
 
 	let latestRequest = 0
+	let running: AbortController | null = null
+	/** Whether somebody can see the list. Without that, a change needs no request: the list asks when it opens. */
+	let isListOpen = false
 
 	async function fetchCourses(silent = false) {
 		const filtersStore = useFiltersStore()
 		const request = ++latestRequest
+		running?.abort()
+		running = new AbortController()
+		isListOpen = true
 		if (!silent) loading.value = true
 		error.value = null
 
@@ -82,7 +88,7 @@ export const useCoursesStore = defineStore('courses', () => {
 				studolog_difficulties: f.studolog_difficulties?.length ? f.studolog_difficulties : undefined
 			}
 
-			const data = await fetchCoursesFromService(payload)
+			const data = await fetchCoursesFromService(payload, running.signal)
 			// A newer filter change is already on its way; this answer would put the list out of step with the filters.
 			if (request !== latestRequest) return
 			keepStudologStats(data.data)
@@ -104,6 +110,11 @@ export const useCoursesStore = defineStore('courses', () => {
 		} finally {
 			if (request === latestRequest) loading.value = false
 		}
+	}
+
+	/** For the page that shows the list, when it goes away. */
+	function closeList() {
+		isListOpen = false
 	}
 
 	function initializeFromWizard() {
@@ -195,7 +206,7 @@ export const useCoursesStore = defineStore('courses', () => {
 	watch(
 		() => filtersStore.timetableExcludeTimes,
 		() => {
-			if (filtersStore.hideConflictingCourses) {
+			if (filtersStore.hideConflictingCourses && isListOpen) {
 				fetchCourses(true)
 			}
 		},
@@ -216,6 +227,7 @@ export const useCoursesStore = defineStore('courses', () => {
 		hasPrevPage,
 		// Actions
 		fetchCourses,
+		closeList,
 		initializeFromWizard,
 		toggleCompletedCourse,
 		isCourseCompleted,

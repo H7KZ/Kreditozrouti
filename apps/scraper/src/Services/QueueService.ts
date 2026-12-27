@@ -5,19 +5,19 @@ import type {
 	ScraperInSISCourse,
 	ScraperInSISFacultyTimetable,
 	ScraperInSISFacultyTimetables,
+	ScraperInSISPeriodListing,
 	ScraperInSISStudyPlan
 } from '@kreditozrouti/types'
+import { BulkScrapePriority } from '@kreditozrouti/core/queue'
 import scraper from '@scraper/bullmq'
 import { runWithConcurrency } from '@scraper/Utils/ConcurrencyUtils'
 
 /**
- * BullMQ takes jobs without a priority first, so a visitor's refresh does not wait behind thousands of pages.
- */
-const BULK_PRIORITY = 10
-
-/**
  * Centralized queue operations for InSIS scraper jobs.
  * Provides type-safe wrappers around BullMQ operations.
+ *
+ * Requests are deduplicated without a `ttl`, which holds until the first job is done or has failed for good. A pause can
+ * keep jobs waiting for hours, longer than any fixed time, and the next discovery would queue every page again.
  */
 export class QueueService {
 	static async addCatalogResponse(urls: string[]): Promise<void> {
@@ -27,19 +27,28 @@ export class QueueService {
 		})
 	}
 
-	static async addCourseResponse(course: ScraperInSISCourse): Promise<void> {
-		await scraper.queue.response.add('InSIS Course Response', {
-			type: 'InSIS:Course',
-			course_id: course.id,
-			course
+	static async addCatalogListing(periods: ScraperInSISPeriodListing[]): Promise<void> {
+		await scraper.queue.response.add(`InSIS Catalog Listing Response`, {
+			type: 'InSIS:Catalog',
+			catalog: { urls: [], complete_periods: periods }
 		})
 	}
 
-	static async addCourseNotFound(courseId: number): Promise<void> {
+	static async addCourseResponse(course: ScraperInSISCourse, scrapedAt: string): Promise<void> {
+		await scraper.queue.response.add('InSIS Course Response', {
+			type: 'InSIS:Course',
+			course_id: course.id,
+			course,
+			scraped_at: scrapedAt
+		})
+	}
+
+	static async addCourseNotFound(courseId: number, scrapedAt: string): Promise<void> {
 		await scraper.queue.response.add('InSIS Course Response', {
 			type: 'InSIS:Course',
 			course_id: courseId,
-			course: null
+			course: null,
+			scraped_at: scrapedAt
 		})
 	}
 
@@ -66,11 +75,8 @@ export class QueueService {
 					url
 				},
 				opts: {
-					priority: BULK_PRIORITY,
-					deduplication: {
-						id: courseId !== null ? `InSIS:Course:${courseId}` : `InSIS:Course:url:${url}`,
-						ttl: 5 * 60 * 1000
-					}
+					priority: BulkScrapePriority,
+					deduplication: { id: courseId !== null ? `InSIS:Course:${courseId}` : `InSIS:Course:url:${url}` }
 				}
 			}))
 		)
@@ -85,9 +91,9 @@ export class QueueService {
 					url
 				},
 				{
-					priority: BULK_PRIORITY,
+					priority: BulkScrapePriority,
 					// Plans without an id in the URL must not share one key, or only the first would be scraped.
-					deduplication: { id: `InSIS:StudyPlan:${extractIdFn(url) ?? url}`, ttl: 60 * 60 * 1000 }
+					deduplication: { id: `InSIS:StudyPlan:${extractIdFn(url) ?? url}` }
 				}
 			)
 		)
@@ -116,10 +122,7 @@ export class QueueService {
 					...period
 				},
 				opts: {
-					deduplication: {
-						id: `InSIS:AcademicSchedule:${period.faculty_ident}:${period.insis_period_id}`,
-						ttl: 3600000
-					}
+					deduplication: { id: `InSIS:AcademicSchedule:${period.faculty_ident}:${period.insis_period_id}` }
 				}
 			}))
 		)
@@ -149,10 +152,7 @@ export class QueueService {
 					name: faculty.name
 				},
 				opts: {
-					deduplication: {
-						id: `InSIS:FacultyTimetable:${faculty.f_id}`,
-						ttl: 3600000
-					}
+					deduplication: { id: `InSIS:FacultyTimetable:${faculty.f_id}` }
 				}
 			}))
 		)

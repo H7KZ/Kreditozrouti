@@ -62,6 +62,11 @@ describe('ExtractInSISAcademicScheduleService', () => {
 		}
 	})
 
+	it('has an event that shares its row with the label of the day', () => {
+		const events = ExtractInSISAcademicScheduleService.extractEvents(load('events-FIS-2025.html'))
+		expect(events).toContainEqual(expect.objectContaining({ title: 'Změny v zápisech' }))
+	})
+
 	describe('parsePeriodLabel', () => {
 		it('parses a label with faculty suffix', () => {
 			const result = parsePeriodLabel('ZS 2025/2026 - FIS')

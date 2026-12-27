@@ -1,6 +1,6 @@
 import type { ScraperRequestJob, ScraperResponseJob } from '@kreditozrouti/types'
 import type { ConnectionOptions } from 'bullmq'
-import { ScraperRequestQueue, ScraperResponseQueue } from '@kreditozrouti/core/queue'
+import { ScraperRequestJobOptions, ScraperRequestQueue, ScraperResponseJobOptions, ScraperResponseQueue } from '@kreditozrouti/core/queue'
 import { Queue, Worker } from 'bullmq'
 import { BullMQOtel } from 'bullmq-otel'
 import { redis } from '@scraper/clients'
@@ -21,25 +21,15 @@ const bullmqTelemetry = new BullMQOtel({ tracerName: 'kreditozrouti-scraper' })
 const requestQueue = new Queue<ScraperRequestJob>(ScraperRequestQueue, {
 	connection: redis.options as ConnectionOptions,
 	telemetry: bullmqTelemetry,
-	defaultJobOptions: {
-		attempts: 3,
-		backoff: { type: 'exponential', delay: 10_000 },
-		removeOnComplete: { count: 200 },
-		removeOnFail: { age: 86_400, count: 5000 }
-	}
+	defaultJobOptions: { ...ScraperRequestJobOptions, removeOnComplete: { count: 200 } }
 }) as Queue<ScraperRequestJob, unknown, string, ScraperRequestJob, unknown, string>
 
-// attempts: 3 adds a BullMQ-level retry layer on top of withDeadlockRetry in the API handler.
+// The attempts add a BullMQ-level retry layer on top of withDeadlockRetry in the API handler.
 // Both are safe together because response jobs use upsert semantics - re-running them is idempotent.
 const responseQueue = new Queue<ScraperResponseJob>(ScraperResponseQueue, {
 	connection: redis.options as ConnectionOptions,
 	telemetry: bullmqTelemetry,
-	defaultJobOptions: {
-		attempts: 3,
-		backoff: { type: 'exponential', delay: 5_000 },
-		removeOnComplete: { count: 200 },
-		removeOnFail: { age: 86_400, count: 5000 }
-	}
+	defaultJobOptions: { ...ScraperResponseJobOptions, removeOnComplete: { count: 200 } }
 }) as Queue<ScraperResponseJob, unknown, string, ScraperResponseJob, unknown, string>
 
 // Workers

@@ -1,11 +1,18 @@
 import type { ScraperInSISFacultyTimetable, ScraperInSISFacultyTimetableRequestJob } from '@kreditozrouti/types'
 import Config from '@scraper/Config/Config'
 import LoggerJobContext from '@scraper/Context/LoggerJobContext'
-import { InSISNetworkError, InSISRateLimitError } from '@scraper/Errors/InSISErrors'
+import { InSISParseError } from '@scraper/Errors/InSISErrors'
 import { recordSilentFailure } from '@scraper/metrics'
 import ExtractInSISFacultyTimetableService from '@scraper/Services/ExtractInSISFacultyTimetableService'
-import { createInSISClient } from '@scraper/Services/InSISHTTPClientService'
+import { createInSISClient, requestError } from '@scraper/Services/InSISHTTPClientService'
 import { QueueService } from '@scraper/Services/QueueService'
+import { hasTitle } from '@scraper/Utils/HTMLUtils'
+
+function readTimetable(html: string) {
+	const timetable = ExtractInSISFacultyTimetableService.extractFacultyTimetable(html)
+	if (!timetable.ident && !hasTitle(html, 'Zobrazení a tisk rozvrhů')) throw new InSISParseError('Not a timetable page')
+	return timetable
+}
 
 export default async function ScraperRequestInSISFacultyTimetableJob(
 	data: ScraperInSISFacultyTimetableRequestJob
@@ -15,14 +22,10 @@ export default async function ScraperRequestInSISFacultyTimetableJob(
 	LoggerJobContext.add({ f_id: data.f_id, faculty_name: data.name })
 
 	const url = `${Config.insis.rozvrhyViewUrl}?konf=1;f=${data.f_id}`
-	const result = await client.get<string>(url)
+	const result = await client.get(url, readTimetable)
+	if (!result.success) throw requestError(result, `Timetable page of faculty ${data.f_id}`)
 
-	if (!result.success) {
-		if (result.retryAfter !== undefined) throw new InSISRateLimitError(result.retryAfter)
-		throw new InSISNetworkError(`Timetable page of faculty ${data.f_id} could not be fetched (HTTP ${result.status ?? 'none'})`)
-	}
-
-	const { ident, max_year } = ExtractInSISFacultyTimetableService.extractFacultyTimetable(result.data)
+	const { ident, max_year } = result.data
 
 	if (!ident) {
 		LoggerJobContext.add({ warning: 'No faculty ident found in timetable page' })

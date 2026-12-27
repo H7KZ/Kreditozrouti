@@ -1,6 +1,6 @@
 import { EventEmitter } from 'node:events'
 import type { Request, Response } from 'express'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 class Subscriber extends EventEmitter {
 	psubscribe = vi.fn(() => Promise.resolve())
@@ -12,9 +12,18 @@ const createRedisSubscriber = vi.fn(() => subscriber)
 
 vi.mock('@api/clients', () => ({ createRedisSubscriber }))
 vi.mock('@api/logger', () => ({ logger: { error: vi.fn() } }))
-vi.mock('@api/Services/ScraperService', () => ({ default: {} }))
+vi.mock('@api/Services/ResponseCacheService', () => ({ flushAnswersBefore: vi.fn() }))
+vi.mock('@api/Services/CourseRefreshService', () => ({ CourseRefreshService: { freshRow: () => Promise.resolve(null) } }))
 
-const { CourseScraperController } = await import('../Controllers/Scraper/CourseScraperController')
+let CourseScraperController: (typeof import('../Controllers/Scraper/CourseScraperController'))['CourseScraperController']
+
+// The connection is opened once and then kept, so every test starts with modules that have none.
+beforeEach(async () => {
+	vi.resetModules()
+	subscriber.removeAllListeners()
+	createRedisSubscriber.mockClear()
+	;({ CourseScraperController } = await import('../Controllers/Scraper/CourseScraperController'))
+})
 
 const report = (courseId: number, status: string) =>
 	subscriber.emit('pmessage', 'course:updated:*', `course:updated:${courseId}`, JSON.stringify({ status, courseId }))

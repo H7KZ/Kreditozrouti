@@ -18,8 +18,19 @@ export const StudologRatingStore = {
 	/** Ratings by course code. Null is a course without a rating; a missing key was never looked up. */
 	async find(idents: string[]): Promise<Map<string, StudologStatsDTO | null>> {
 		if (idents.length === 0) return new Map()
-		const rows = await mysql.selectFrom(StudologRatingTable._table).select(['ident', 'score', 'difficulty']).where('ident', 'in', idents).execute()
+		const rows = await mysql
+			.selectFrom(StudologRatingTable._table)
+			.select(['ident', 'score', 'difficulty'])
+			.where('ident', 'in', idents)
+			// The job that deletes older ones may not have run.
+			.where('checked_at', '>=', daysAgo(KEEP_DAYS))
+			.execute()
 		return new Map(rows.map(({ ident, score, difficulty }) => [ident, score === null && difficulty === null ? null : { score, difficulty }]))
+	},
+
+	/** Whether we have a course with this code. Codes come from the address bar, and Studolog must not be asked about made-up ones. */
+	async isCourse(ident: string): Promise<boolean> {
+		return (await mysql.selectFrom(CourseTable._table).select('id').where('ident', '=', ident).limit(1).executeTakeFirst()) !== undefined
 	},
 
 	async save(ident: string, stats: StudologStatsDTO | null): Promise<void> {

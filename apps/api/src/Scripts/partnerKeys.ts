@@ -7,7 +7,7 @@
  *
  * Commands:
  *   create-consumer <slug> <name> [--plan partner] [--email a@b.cz]
- *   create-key <consumer-slug> [--label text] [--scopes catalogue:read,lecturers:read,usage:read] [--expires-days N]
+ *   create-key <consumer-slug> --scopes catalogue:read,lecturers:read,usage:read [--label text] [--expires-days N]
  *                              [--origins https://app.example.cz,https://www.example.cz]
  *   list
  *   set-origins <prefix> <origin[,origin...]|none>
@@ -48,7 +48,12 @@ async function consumerBySlug(slug: string) {
 }
 
 function parseScopes(raw: string | undefined): ApiScope[] {
-	const scopes = (raw ? raw.split(',').map(s => s.trim()) : [...ApiScopeValues]).filter(Boolean)
+	// Never all of them by default: one of the scopes opens the names of teachers.
+	const scopes = (raw ?? '')
+		.split(',')
+		.map(s => s.trim())
+		.filter(Boolean)
+	if (scopes.length === 0) fail(`say what the key may read: --scopes ${ApiScopeValues.join(',')} or some of them`)
 	const unknown = scopes.filter(s => !(ApiScopeValues as readonly string[]).includes(s))
 	if (unknown.length) fail(`unknown scope(s): ${unknown.join(', ')} (valid: ${ApiScopeValues.join(', ')})`)
 	return scopes as ApiScope[]
@@ -97,7 +102,7 @@ async function main(): Promise<void> {
 
 		case 'create-key': {
 			const [slug] = args
-			if (!slug) fail('usage: create-key <consumer-slug> [--label text] [--scopes a,b] [--expires-days N] [--origins a,b]')
+			if (!slug) fail('usage: create-key <consumer-slug> --scopes a,b [--label text] [--expires-days N] [--origins a,b]')
 
 			const consumer = await consumerBySlug(slug)
 			const scopes = parseScopes(values.scopes)

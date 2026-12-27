@@ -35,6 +35,11 @@ export function getCategoryBadgeClass(category: string): string {
 	}
 }
 
+/** Page of a course in InSIS, or undefined for an address that does not lead there. */
+export function insisUrl(address: string | null | undefined): string | undefined {
+	return address?.startsWith('https://insis.vse.cz/') ? address : undefined
+}
+
 /** Semester a course row belongs to, or undefined for the few courses InSIS lists without one. */
 export function getCoursePeriod(course: Pick<CourseWithRelationsDTO, 'year' | 'semester'>): Period | undefined {
 	return course.year && course.semester ? { year: course.year, semester: course.semester } : undefined

@@ -33,19 +33,19 @@ written 0600 under `~/kreditozrouti/mysql-lts-move/`):
 ```bash
 # VPS as deploy, in a checkout of the merged branch
 proj=kreditozrouti
-c() { docker ps -q --filter "label=com.docker.compose.project=$proj" --filter "label=com.docker.compose.service=$1"; }
+c() { docker ps -aq --filter "label=com.docker.compose.project=$proj" --filter "label=com.docker.compose.service=$1"; }
 ```
 
 1. [ ] Fresh pinned backup and a green drill: `sudo deployment/toolkit backup run --pinned` and the latest **Backup Verify**.
 2. [ ] Rehearse, with production running: `bash deployment/production/mysql-lts-move.sh rehearse`. Note the load time.
-3. [ ] Merge the pull request that pins 9.7. The merge to `main` starts **Deploy**, which refuses to replace the running MySQL
-       ("stable data image differs") and stops before changing the host; nothing changes. If you deploy by `ref`, wait to run Deploy until step 5.
+3. [ ] Merge the pull request that pins 9.7. Do not run **Deploy** until step 5: it would refuse to replace the running MySQL
+       ("stable data image differs") and stop before changing the host.
 4. [ ] Stop the writers (`docker stop -t 60 $(c web)`, then `api`, `mcp`, `scraper`) and run
        `bash deployment/production/mysql-lts-move.sh cutover`. Check: exit 0 and `N tables identical`. The script ends by stopping and removing the old `mysql` container
        (the toolkit refuses a Deploy while a data container runs another image) and writes the old image and volume to
        `~/kreditozrouti/mysql-lts-move/cutover-rollback.txt`; the old volume stays.
-5. [ ] **Deploy** with `mode=promote` (or the matching mode for your release). The toolkit starts MySQL 9.7 on the prepared volume; the API
-       applies no migration. Check: `docker exec "$(c mysql)" sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot -N -e "select version()"'`
+5. [ ] **Deploy** (`mode=reuse`, the default). The toolkit starts MySQL 9.7 on the prepared volume; the API
+       applies only migrations that are newer than the release before. Check: `docker exec "$(c mysql)" sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot -N -e "select version()"'`
        prints `9.7.4`; `curl -fsS https://kreditozrouti.cz/api/ready`; one scraper job runs.
 6. [ ] A new pinned backup on 9.7 and a green drill (the drill restores into the image in the production Compose file, now 9.7).
 7. [ ] Keep `~/kreditozrouti/mysql-lts-move/` and the old volume for 14 days, then `rm` the dumps. Remove the old volume
@@ -64,6 +64,6 @@ c() { docker ps -q --filter "label=com.docker.compose.project=$proj" --filter "l
 
 The production pin moved from `8.10.1` to `8.10.5` in the dependency upgrade release. The toolkit refuses to replace a running data container whose image differs, so the
 patch upgrade needs an operator step: take a fresh pinned backup, deploy the pin `redis:8.10.5-alpine@sha256:2a58d42216369bf49c5054fd0c6dd01586c1805f84af3ec93a3bcb88f8d119cd`
-(same AOF format within 8.10), then on the VPS `docker stop -t 60 "$(c redis)" && docker rm "$(c redis)"` (the volume stays) and run **Deploy**,
+(same AOF format within 8.10), then on the VPS `id="$(c redis)" && docker stop -t 60 "$id" && docker rm "$id"` (the volume stays) and run **Deploy**,
 which creates the new container on the existing AOF volume. Check `redis-cli info server`, `/api/ready`, and the share and calendar keys. Rollback: the same steps with the old pin.
 Local Compose already runs 8.10.5.

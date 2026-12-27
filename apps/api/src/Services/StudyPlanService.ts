@@ -1,5 +1,5 @@
 import { StudyPlansFilter } from '@api/Controllers/StudyPlans/StudyPlansController'
-import { Faculty, StudyPlan, StudyPlanCourse } from '@api/Database/types'
+import { StudyPlanWithRelations } from '@api/Database/types'
 import { StudyPlanFacetService } from './StudyPlan/StudyPlanFacetService'
 import { StudyPlanQueryService } from './StudyPlan/StudyPlanQueryService'
 
@@ -10,14 +10,10 @@ export default class StudyPlanService {
 	 * @param {Partial<StudyPlansFilter>} filters - Partial filter criteria to apply.
 	 * @param {number} [limit=20] - Maximum number of plans to return.
 	 * @param {number} [offset=0] - Pagination offset - number of plans to skip.
-	 * @returns {Promise<{ plans: StudyPlan<Faculty, StudyPlanCourse>[]; total: number }>}
+	 * @returns {Promise<{ plans: StudyPlanWithRelations[]; total: number }>}
 	 *   Paginated plans with faculty and course relations, and the total match count.
 	 */
-	static getStudyPlansWithRelations(
-		filters: Partial<StudyPlansFilter>,
-		limit = 20,
-		offset = 0
-	): Promise<{ plans: StudyPlan<Faculty, StudyPlanCourse>[]; total: number }> {
+	static getStudyPlansWithRelations(filters: Partial<StudyPlansFilter>, limit = 20, offset = 0): Promise<{ plans: StudyPlanWithRelations[]; total: number }> {
 		return StudyPlanQueryService.getStudyPlansWithRelations(filters, limit, offset)
 	}
 

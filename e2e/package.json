@@ -1,0 +1,13 @@
+{
+	"name": "@kreditozrouti/e2e",
+	"private": true,
+	"version": "1.0.0",
+	"type": "module",
+	"scripts": {
+		"e2e": "playwright test"
+	},
+	"devDependencies": {
+		"@axe-core/playwright": "^4.14.1",
+		"@playwright/test": "^1.66.1"
+	}
+}

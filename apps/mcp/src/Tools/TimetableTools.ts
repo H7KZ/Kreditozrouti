@@ -1,107 +1,70 @@
-import type { Database, MCPCourseUnitSlot } from '@kreditozrouti/types'
+import type { Catalogue } from '@mcp/Catalogue/Catalogue'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
-import type { Kysely } from 'kysely'
 import { z } from 'zod'
-import { unitsConflict } from '@kreditozrouti/core/domain'
-import CourseService from '@kreditozrouti/core/services/CourseService'
-import { defineTool, registerTool, toMcpJson } from '@mcp/tools'
+import { MAX_POOL_SIZE } from '@kreditozrouti/core/domain'
+import { describeBrokenConditions, withConditions } from '@mcp/Answers/Conditions'
+import { dataFromAll } from '@mcp/Answers/CourseAnswer'
+import { describeSemester, semesterParams } from '@mcp/Answers/Semester'
+import { canCombine, comparePairs, describeMissingTimes, kindsWithoutTimes } from '@mcp/Courses/Combining'
+import { courseRef, findCourses } from '@mcp/Courses/CourseRefs'
+import { defineTool, registerTool, ToolError } from '@mcp/tools'
 
-interface SlotWithCourse {
-	course_id: number
-	course_ident: string
-	slot: MCPCourseUnitSlot
-}
-
-interface ConflictEntry {
-	course_a_id: number
-	course_a_ident: string
-	course_b_id: number
-	course_b_ident: string
-	day: string | null
-	time_from: number
-	time_to: number
+function answer(all: boolean | null, impossible: readonly string[], hasOverlaps: boolean, hasUnclear: boolean): string {
+	if (impossible.length > 0) return `No. These cannot be taken together: ${impossible.join('; ')}.`
+	if (all === null) return 'Not clear: there are too many combinations to try all of them. Ask vse_optimize_timetable.'
+	if (!all && hasUnclear) return 'No. Not all of these courses can be taken at once. vse_optimize_timetable says which one to leave out.'
+	if (!all) return 'No. Every two of these courses can be combined, but not all of them at once. vse_optimize_timetable says which one to leave out.'
+	if (hasOverlaps) return 'Yes, when the right classes are chosen. vse_optimize_timetable chooses them.'
+	return 'Yes. No classes of these courses overlap.'
 }
 
 export default class TimetableTools {
 	private static readonly checkConflictsTool = defineTool({
 		name: 'vse_check_timetable_conflicts',
-		title: 'Check Conflicts',
+		title: 'Check conflicts',
 		description:
-			'Check a set of VŠE courses for timetable conflicts. Checks across courses only — does not flag units within the same course. Returns every conflicting pair with day and time range. Times are minutes from midnight (0–1439).',
-		annotations: { readOnlyHint: true },
+			'Say whether courses can be taken together in one semester. Overlaps between single classes are normal, because a course usually offers several: two courses conflict only when can_be_combined is false. Read "answer" and "notes" first; notes name the courses that could not be checked and conditions of InSIS that forbid the combination.',
+		runsSolver: true,
 		schema: {
-			course_ids: z.array(z.number().int()).min(1).max(30).describe('List of course IDs to check for conflicts')
+			course_ids: z.array(courseRef).min(1).max(MAX_POOL_SIZE).describe('Course codes such as "4EK201", or ids from an earlier answer'),
+			...semesterParams
 		},
-		handler: async (input, db) => {
-			try {
-				const { course_ids } = input
-				const { courses } = await CourseService.getWithRelations(db, { ids: course_ids }, course_ids.length, 0)
+		handler: async (input, catalogue) => {
+			const { courses, period, notFound, notes } = await findCourses(catalogue, input.course_ids, input)
+			if (courses.length === 0) throw new ToolError(notes.join(' '))
 
-				const slotsWithCourse: SlotWithCourse[] = []
-				for (const course of courses) {
-					for (const unit of course.units) {
-						for (const slot of unit.slots) {
-							if (slot.time_from != null && slot.time_to != null) {
-								slotsWithCourse.push({ course_id: course.id, course_ident: course.ident, slot })
-							}
-						}
-					}
-				}
-
-				const conflicts: ConflictEntry[] = []
-				for (let i = 0; i < slotsWithCourse.length; i++) {
-					for (let j = i + 1; j < slotsWithCourse.length; j++) {
-						const a = slotsWithCourse[i]!
-						const b = slotsWithCourse[j]!
-						if (a.course_id === b.course_id) continue
-						const aSlot = a.slot
-						const bSlot = b.slot
-						const conflict = unitsConflict(
-							{
-								day: aSlot.day ?? undefined,
-								date: aSlot.date ?? undefined,
-								timeFrom: aSlot.time_from!,
-								timeTo: aSlot.time_to!
-							},
-							{
-								day: bSlot.day ?? undefined,
-								date: bSlot.date ?? undefined,
-								timeFrom: bSlot.time_from!,
-								timeTo: bSlot.time_to!
-							}
-						)
-						if (conflict) {
-							conflicts.push({
-								course_a_id: a.course_id,
-								course_a_ident: a.course_ident,
-								course_b_id: b.course_id,
-								course_b_ident: b.course_ident,
-								day: aSlot.day ?? null,
-								time_from: aSlot.time_from!,
-								time_to: aSlot.time_to!
-							})
-						}
-					}
-				}
-
-				return {
-					content: [
-						{
-							type: 'text',
-							text: toMcpJson({ has_conflicts: conflicts.length > 0, conflicts })
-						}
-					]
-				}
-			} catch (err) {
-				return {
-					content: [{ type: 'text', text: `Error: ${err instanceof Error ? err.message : String(err)}` }],
-					isError: true
-				}
+			const checked = courses.filter(course => kindsWithoutTimes(course) !== 'all')
+			const broken = describeBrokenConditions(courses)
+			const pairs = comparePairs(checked)
+			const impossible = pairs.overlapping.filter(pair => pair.can_be_combined === false).map(pair => pair.courses.join(' + '))
+			const all = impossible.length > 0 ? false : canCombine(checked)
+			const isCompared = checked.length > 1
+			return {
+				answer: withConditions(
+					broken,
+					isCompared
+						? answer(
+								all,
+								impossible,
+								pairs.overlapping.length > 0,
+								pairs.overlapping.some(pair => pair.can_be_combined === null)
+							) + (checked.length < courses.length || notFound.length > 0 ? ' This covers only the checked courses.' : '')
+						: 'Nothing was compared: fewer than two of these courses have times in our data.'
+				),
+				notes: [...notes, ...describeMissingTimes(courses)],
+				semester: describeSemester(period),
+				data: dataFromAll(courses),
+				checked: checked.map(course => course.ident),
+				not_found: notFound,
+				without_timetable: courses.filter(course => !checked.includes(course)).map(course => course.ident),
+				all_can_be_combined: isCompared ? all : null,
+				pairs_with_overlaps: pairs.overlapping,
+				pairs_without_overlaps: pairs.free
 			}
 		}
 	})
 
-	static register(server: McpServer, db: Kysely<Database>): void {
-		registerTool(server, db, TimetableTools.checkConflictsTool)
+	static register(server: McpServer, catalogue: Catalogue): void {
+		registerTool(server, catalogue, TimetableTools.checkConflictsTool)
 	}
 }

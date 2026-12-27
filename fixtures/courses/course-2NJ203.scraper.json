@@ -44,7 +44,7 @@
     "course_contents": "**1.**\n\n**Veletrhy** (dotace 0/4)\n\na.\n\nfunkce veletrhu jako firemního komunikačního prostředku\n\nb.\n\nNěmecko - veletržní velmoc\n\nc.\n\npříprava na veletrh\n\n**2.**\n\n**Průběh veletrhu** (dotace 0/4)\n\na.\n\nnávštěva veletržního stánku\n\nb.\n\nfiremní komunikace, vedení rozhovoru s potencionálním zájemcem\n\n**3.**\n\n**Zahraniční obchod** (dotace 0/4)\n\na.\n\nexport, import, obchodní bilance\n\nb.\n\nprotekcionismus vs. volný trh\n\n**4.**\n\n**první průběžný test** (dotace 0/2)\n\n**5.**\n\n**Rizika zahraničního obchodu** (dotace 0/6)\n\na.\n\nhospodářská a politická rizika\n\nb.\n\ninterkulturní vztahy\n\nc.\n\nrating - příkladová studie Brazílie, Itálie\n\n**6.**\n\n**Vyřízení zakázky, kupní smlouva** (dotace 0/4)\n\na.\n\nprůběh, jednotlivé kroky zakázky\n\nb.\n\nzakázka - případová studie\n\nc.\n\nkupní smlouva - obecné obchodní podmínky\n\n**7.**\n\n**druhý průběžný test** (dotace 0/2)",
     "special_requirements": "Docházka na semináře je povinná, o omluvě rozhodne vyučující. 70%-ní účast na cvičeních. Při součtu výsledků obou testů musí student dosáhnout minimálně 60% jejich maxima. Aktivita na přednáškách a semestrální práce jsou povinná doplňková kritéria.",
     "literature_required": null,
-    "literature_recommended": "KIRCHNER, Bernd; POLLERT, Achim a POLZIN, Javier Morato. _Duden - Wirtschaft von A bis Z : Grundlagenwisen für Beruf, Ausbildung und tägliches Leben._ Mannheim: Dudenverlag, 2004. ISBN 3-411-70962-6.[](https://library.vse.cz/sysno?000084504)",
+    "literature_recommended": "KIRCHNER, Bernd; POLLERT, Achim a POLZIN, Javier Morato. _Duden - Wirtschaft von A bis Z : Grundlagenwisen für Beruf, Ausbildung und tägliches Leben._ Mannheim: Dudenverlag, 2004. ISBN 3-411-70962-6.[](https://library.vse.cz/sysno?000084504)\n\nBÜRGER, Josef. _Česko-německý hospodářský slovník = Wirtschaftswörterbuch Tschechisch-Deutsch._ Plzeň: Fraus, 1998. ISBN 80-85784-29-7.[](https://library.vse.cz/sysno?000010299)\n\nBÜRGER, Josef. _Německo-český hospodářský slovník = Wirtschaftswörterbuch Deutsch-Tschechisch._ Plzeň: Fraus, 1997. ISBN 80-85784-28-9.[](https://library.vse.cz/sysno?000039604)\n\nBřezina, J. Drmlová, D. Antoňová, CH. Fachsprache Wirtschaft Neu 2, Praha, Oeconomica, nakladatelství VŠE, 2020",
     "assessment_methods": [
         {
             "method": "Aktivita na přednáškách/cvičeních/seminářích",
@@ -62,6 +62,7 @@
             "lecturer": "Mgr. Iva Michňová, Ph.D.",
             "capacity": 21,
             "note": null,
+            "has_exceptions": false,
             "slots": [
                 {
                     "type": "Cvičení",

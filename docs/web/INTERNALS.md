@@ -13,9 +13,10 @@ The web app imports DTOs and domain types from `@kreditozrouti/types`. Browser-s
 ## Utilities and constants
 
 - `apps/web/src/utils/timetable.ts` re-exports shared conflict, completeness, and campus functions from core.
-- `apps/web/src/utils/markdown.ts` renders scraped Markdown through `marked` and DOMPurify. Use `renderMarkdown()` before passing untrusted content to `v-html`.
+- `apps/web/src/utils/markdown.ts` renders scraped Markdown through `marked` and DOMPurify, which keeps text formatting only: no images, forms, styles or classes. Use `renderMarkdown()` before passing untrusted content to `v-html`.
+- `apps/web/src/utils/settings.ts` reads what a container may set (addresses of Faro, the Umami site, version) from `<meta>` tags of the page. Never put such a value into a script: scripts are cached for a year under names made from their content.
 - `apps/web/src/utils/localstorage.ts` centralizes guarded browser-storage access. `apps/web/src/constants/storage.ts` names app keys.
-- `apps/web/src/utils/day.ts` and `apps/web/src/utils/ical.ts` handle day conversion and calendar output.
+- `apps/web/src/utils/day.ts` converts days. The calendar file comes from `@kreditozrouti/core/domain/ical`, which the calendar link of the API uses too.
 - `apps/web/src/constants/timetable.ts` defines weekday order, grid times, and drag measurements. All stored times are minutes after midnight.
 
 ## Telemetry

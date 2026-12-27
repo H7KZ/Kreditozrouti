@@ -14,9 +14,18 @@ export interface ScraperInSISCourseStudyLoad {
 	hours: string | null
 }
 
+/** Every course InSIS lists for one period, over all faculties. */
+export interface ScraperInSISPeriodListing {
+	semester: InSISSemester | null
+	year: number
+	course_ids: number[]
+}
+
 /** Course page URLs discovered in an InSIS catalog listing. */
 export interface ScraperInSISCatalog {
 	urls: string[]
+	/** Only for periods whose every search succeeded, so a stored course that is not in here is not in the catalog. */
+	complete_periods?: ScraperInSISPeriodListing[]
 }
 
 /** One assessment method scraped from a course page, with its weight as text. */
@@ -42,6 +51,8 @@ export interface ScraperInSISCourseTimetableUnit {
 	lecturer: string | null
 	capacity: number | null
 	note: string | null
+	/** Whether InSIS lists exceptions to the times. What they are is shown only to people signed in. Absent in payloads from older scrapers. */
+	has_exceptions?: boolean
 	slots: ScraperInSISCourseTimetableSlot[] | null
 }
 
@@ -191,6 +202,8 @@ export interface ScraperInSISCatalogRequestJob extends ScraperRequestJobBase {
 	periods?: { semester: InSISSemester | null; year: number }[]
 	auto_queue_courses?: boolean
 	allowed_idents?: string[]
+	/** Send the complete listing of each period, so the API can look for stored courses that left the catalog. Needs `periods` and all faculties. */
+	report_listing?: boolean
 }
 
 /** Request job that scrapes one InSIS course page. The `content_hash_*` fields carry the hashes of the stored content so the scraper can skip an unchanged page. */
@@ -261,7 +274,7 @@ interface ScraperResponseJobBase {
 	error?: { message: string }
 }
 
-/** Response with the course page URLs found by a catalog request. The API handler makes no change for this type. */
+/** Response with the course page URLs found by a catalog request. The API acts only on `complete_periods`: it asks for the stored courses that are not listed. */
 export interface ScraperInSISCatalogResponseJob extends ScraperResponseJobBase {
 	type: 'InSIS:Catalog'
 	catalog: ScraperInSISCatalog
@@ -272,6 +285,8 @@ export interface ScraperInSISCourseResponseJob extends ScraperResponseJobBase {
 	type: 'InSIS:Course'
 	course_id: number
 	course: ScraperInSISCourse | null
+	/** ISO time just before the page was requested. A repeated older result must not replace a newer row. Absent in jobs of older scrapers. */
+	scraped_at?: string
 }
 
 /** Response with the study plan URLs found by a study plans request. The API handler makes no change for this type. */

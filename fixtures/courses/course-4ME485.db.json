@@ -27,8 +27,8 @@
         "last_modified_date": "13. 3. 2023",
         "last_modified_by": "Ing. Tomáš Löster, Ph.D.",
         "study_load": "[{\"activity\":\"Účast na přednáškách\",\"hours\":\"26 h\"},{\"activity\":\"Účast na cvičeních/seminářích/tutoriálech\",\"hours\":\"26 h\"},{\"activity\":\"Příprava na přednášky a cvičení samostudiem\",\"hours\":\"39 h\"},{\"activity\":\"Příprava semestrální práce\",\"hours\":\"26 h\"},{\"activity\":\"Příprava prezentace nebo obhajoby\",\"hours\":\"26 h\"},{\"activity\":\"Příprava na závěrečný test\",\"hours\":\"13 h\"}]",
-        "literature_required": null,
-        "literature_recommended": "MONTEIRO, M. Design a job. A Book Apart, 2012. ISBN 978-1-937557-04-1",
+        "literature_required": "TIDWELL, Jenifer. _Designing interfaces._ Sebastopol: O'Reilly Media, 2005. ISBN 0-596-00803-1.[](https://library.vse.cz/sysno?000158428)",
+        "literature_recommended": "MONTEIRO, M. Design a job. A Book Apart, 2012. ISBN 978-1-937557-04-1\n\nNIELSEN, J. Usability Engineering. Morgan Kaufmann, 1993. ISBN 0125184069.\n\nPREECE, J., ROGERS, Y., SHARP, H., BENYON, D., HOLLAND, S., CAREY, T. Human-Computer Interaction: Concepts And Design. Addison Wesley, 1994. ISBN 0201627698.\n\nSHNEIDERMAN, B. Designing the user interface : strategies for effective human-computer interaction. Reading: Addison-Wesley, 2004. ISBN 0321197860.",
         "aims_of_the_course_en": null,
         "learning_outcomes_en": null,
         "course_contents_en": null,
@@ -68,6 +68,7 @@
             "lecturer": "Bc. Petr Ševcovic",
             "capacity": 21,
             "note": null,
+            "has_exceptions": true,
             "slots": [
                 {
                     "type": "Přednáška",
@@ -84,6 +85,7 @@
             "lecturer": "Bc. Petr Ševcovic",
             "capacity": 21,
             "note": null,
+            "has_exceptions": false,
             "slots": [
                 {
                     "type": "Cvičení",

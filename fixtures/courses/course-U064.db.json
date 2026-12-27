@@ -23,7 +23,7 @@
         "learning_outcomes": "Na příkladech a ukázkách jsou studenti seznámeni s filozofií programů Adobe pro grafickou a fotografickou práci, s neztrátovými úpravami obrazu, systémem vrstev, masek, úpravou barev. Značný čas je věnován samostatné práci studentů s vlastními obrazovými daty, především se soustředíme na dosažení požadovaných barev i neobvyklých výsledků a dále efektivitu práce. Interaktivní přístup uplatňuji i při dálkové výuce přes Microsoft Teams.",
         "course_contents": "**1.**\n\n**Seznámení s filosofií grafických programů firmy ADOBE, jednak Adobe Photoshop, jednak Adobe Photoshop Elements, spolupráce mezi dalšími grafickými programy Adobe (automatické předávání dat, barevné nastavení, režim 8 bitové hloubky obrazu, režim 16-ti bitové hloubky obrazu, atd.), přehled dalších programů od jiných firem** (dotace 0/0)\n\n**2.**\n\n**\\- Vrstvy I. Teorie a praxe. Základní postupy při práci s vrstvami (rozdíly a shody s dalšími programy dalších firem, výhody Adobe).  \n\\- Vrstvy II. Viditelnost vrstev, interakce mezi vrstvami, bezztrátové úpravy. Strategie ukládání obrazů. Návaznost volby ve fotoaparátu a následném zpracování v počítači - výhody a nevýhody.** (dotace 0/0)\n\n**3.**\n\n**Základní kroky práce v Adobe Photoshopu: Maskování obrazu – speciální postupy retuše a výměny částí obrazu. Koláže, výstavba nového obrazu.** (dotace 0/0)\n\n**4.**\n\n**Výběr základních postupů pro fotografy, otevření souboru JPG, otevření souboru RAW, výhody a nevýhody velkých souborů.** (dotace 0/0)\n\n**5.**\n\n**Oříznutí, otáčení, zrcadlení obrazu.** (dotace 0/0)\n\n**6.**\n\n**Základy exponometrie, nastavení jasu, kontrastu, prvků barevnosti (systém sRGB, Adobe RGB, lab).** (dotace 0/0)\n\n**7.**\n\n**Rozlišení obrazu, jeho změna, možnosti. Nastavení rozlišení pro tisk, pro obrazovku.** (dotace 0/0)\n\n**8.**\n\n**Výběr části obrazu – možnosti a jejich využití.  \nRetušování fotografií – základní postupy (ztrátové a bezztrátové řešení).** (dotace 0/0)\n\n**9.**\n\n**Záměrná deformace obrazu.** (dotace 0/0)\n\n**10.**\n\n**Opravy nechtěné deformace obrazu (kipování, korekce zkreslení objektivu, perspektiva).** (dotace 0/0)\n\n**11.**\n\n**Práce s ostrostí a neostrostí obrazu ve Photoshop Elements. Použití filtrů, použití vrstev.** (dotace 0/0)\n\n**12.**\n\n**Využití filtrů v počítači I. – barevnost - ztrátové a bezztrátové řešení.  \nVyužití filtrů v počítači II. – šum (přidání, odstranění).** (dotace 0/0)\n\n**13.**\n\n**Přehled prohlížečů fotografických obrazů, srovnání nejpoužívanějších programů, výběr pro začátečníky, doplnění pro pokročilé. Další ukázky úpravy obrazových dat (odebrání šumu, aplikace barevných tabulek LUT)** (dotace 0/0)",
         "special_requirements": "Poplatek za semestrální studium předmětu: 1 000 Kč.",
-        "guarantors": null,
+        "guarantors": "MgA. Ladislav Hovorka",
         "last_modified_date": "13. 5. 2025",
         "last_modified_by": "doc. Ing. Tomáš Kubálek, CSc.",
         "study_load": null,
@@ -52,6 +52,7 @@
             "lecturer": "MgA. Ladislav Hovorka",
             "capacity": 100,
             "note": "Účast na výuce prostřednictvím Microsoft Teams.",
+            "has_exceptions": false,
             "slots": [
                 {
                     "type": "Cvičení",
@@ -68,6 +69,7 @@
             "lecturer": "MgA. Ladislav Hovorka",
             "capacity": 24,
             "note": null,
+            "has_exceptions": false,
             "slots": [
                 {
                     "type": "Cvičení",

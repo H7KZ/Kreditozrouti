@@ -1,11 +1,13 @@
-import type { ScraperInSISStudyPlanResponseJob } from '@kreditozrouti/types'
+import type { ScraperInSISStudyPlan, ScraperInSISStudyPlanResponseJob } from '@kreditozrouti/types'
+import type { Transaction } from 'kysely'
 import { priorityOf } from '@kreditozrouti/core/domain'
 import { sql } from 'kysely'
 import { mysql } from '@api/clients'
 import LoggerJobContext from '@api/Context/LoggerJobContext'
-import { CourseTable, NewStudyPlanCourseIdent, StudyPlanCourseIdentTable, StudyPlanCourseTable, StudyPlanTable } from '@api/Database/types'
+import { CourseTable, Database, NewStudyPlanCourseIdent, StudyPlanCourseIdentTable, StudyPlanCourseTable, StudyPlanTable } from '@api/Database/types'
 import { insertFacultiesBatch } from '@api/Jobs/helpers'
 import { periodScore } from '@api/Jobs/ScraperResponseInSISCourseJob'
+import { flushResponseCachesInBackground } from '@api/Services/ResponseCacheService'
 
 export default async function ScraperResponseInSISStudyPlanJob(data: ScraperInSISStudyPlanResponseJob): Promise<void> {
 	const { plan } = data
@@ -24,48 +26,41 @@ export default async function ScraperResponseInSISStudyPlanJob(data: ScraperInSI
 
 	await insertFacultiesBatch(mysql, [facultyId])
 
-	const planMetadata = {
-		url: plan.url,
-		title: plan.title,
-		level: plan.level,
-		study_length: plan.study_length
-	}
+	// All or nothing: the codes of a plan and its links to courses are two tables, and a course that InSIS dropped must not
+	// stay in one of them. A deadlock repeats the whole job, see ScraperResponseHandler.
+	const outcome = await mysql.transaction().execute(trx => savePlan(trx, plan, facultyId))
+	LoggerJobContext.add(outcome)
 
-	await mysql
+	// A course saved during the transaction is not visible in it, and the job of that course did not see the new codes yet.
+	LoggerJobContext.add({ linked_after_commit: await linkMissingCourses(outcome.study_plan_id) })
+
+	flushResponseCachesInBackground()
+}
+
+async function savePlan(
+	trx: Transaction<Database>,
+	plan: ScraperInSISStudyPlan,
+	facultyId: string
+): Promise<{ study_plan_id: number; [key: string]: unknown }> {
+	const key = { ident: plan.ident, faculty_id: facultyId, semester: plan.semester, year: plan.year, mode_of_study: plan.mode_of_study }
+	const metadata = { url: plan.url, title: plan.title, level: plan.level, study_length: plan.study_length }
+
+	await trx
 		.insertInto(StudyPlanTable._table)
-		.values({
-			ident: plan.ident,
-			faculty_id: facultyId,
-			semester: plan.semester,
-			year: plan.year,
-			mode_of_study: plan.mode_of_study,
-			...planMetadata
-		})
-		.onDuplicateKeyUpdate(planMetadata)
+		.values({ ...key, ...metadata })
+		.onDuplicateKeyUpdate(metadata)
 		.execute()
 
-	const planRow = await mysql
+	const { id: studyPlanId } = await trx
 		.selectFrom(StudyPlanTable._table)
 		.select('id')
-		.where('ident', '=', plan.ident)
-		.where('faculty_id', '=', facultyId)
-		.where('semester', '=', plan.semester)
-		.where('year', '=', plan.year)
-		.where('mode_of_study', '=', plan.mode_of_study)
+		.where(eb => eb.and(key))
 		.executeTakeFirstOrThrow()
 
-	const studyPlanId = planRow.id
-
-	LoggerJobContext.add({
-		study_plan_id: studyPlanId,
-		study_plan_ident: plan.ident
-	})
+	const context = { study_plan_id: studyPlanId, study_plan_ident: plan.ident }
 
 	// No real plan is empty. Deleting here would empty the plan for every student after one misread page.
-	if (!plan.courses || plan.courses.length === 0) {
-		LoggerJobContext.add({ warning: 'Study plan without courses, stored links kept' })
-		return
-	}
+	if (!plan.courses || plan.courses.length === 0) return { ...context, warning: 'Study plan without courses, stored links kept' }
 
 	const bestByCourseIdent = new Map<string, NewStudyPlanCourseIdent>()
 	for (const item of plan.courses) {
@@ -82,42 +77,40 @@ export default async function ScraperResponseInSISStudyPlanJob(data: ScraperInSI
 	}
 	const rowsToInsert = [...bestByCourseIdent.values()]
 
-	// Fetch existing rows for this plan
-	const existingRows = await mysql
-		.selectFrom(StudyPlanCourseIdentTable._table)
-		.select(['id', 'course_ident', 'group', 'category'])
-		.where('study_plan_id', '=', studyPlanId)
+	await trx
+		.insertInto(StudyPlanCourseIdentTable._table)
+		.values(rowsToInsert)
+		.onDuplicateKeyUpdate({
+			group: sql`VALUES(\`group\`)`, // group is a MySQL reserved word - must be escaped in VALUES()
+			category: sql`VALUES(category)`
+		})
 		.execute()
 
-	if (rowsToInsert.length > 0) {
-		await mysql
-			.insertInto(StudyPlanCourseIdentTable._table)
-			.values(rowsToInsert)
-			.onDuplicateKeyUpdate({
-				group: sql`VALUES(\`group\`)`, // group is a MySQL reserved word - must be escaped in VALUES()
-				category: sql`VALUES(category)`
-			})
-			.execute()
-	}
+	const deletedCodes = await deleteUnlisted(trx, StudyPlanCourseIdentTable._table, studyPlanId, bestByCourseIdent)
+	const deletedLinks = await deleteUnlisted(trx, StudyPlanCourseTable._table, studyPlanId, bestByCourseIdent)
+	const linkedCount = await linkPlanToCourses(trx, rowsToInsert)
 
-	// DELETE only the specific IDs no longer in the plan - point locks, not a range lock
-	const newIdents = new Set(rowsToInsert.map(r => r.course_ident))
-	const staleIdents = existingRows.filter(e => !newIdents.has(e.course_ident))
-	const toDeleteIds = staleIdents.map(e => e.id)
-	const toDeleteIdents = staleIdents.map(e => e.course_ident)
-
-	if (toDeleteIds.length > 0) {
-		await mysql.deleteFrom(StudyPlanCourseIdentTable._table).where('id', 'in', toDeleteIds).execute()
-		await mysql.deleteFrom(StudyPlanCourseTable._table).where('study_plan_id', '=', studyPlanId).where('course_ident', 'in', toDeleteIdents).execute()
-	}
-
-	const linkedCount = await linkPlanToCourses(rowsToInsert)
-
-	LoggerJobContext.add({
+	return {
+		...context,
 		linked_course_count: linkedCount,
 		incoming_course_count: rowsToInsert.length,
-		deleted_course_count: toDeleteIds.length
-	})
+		deleted_course_count: Math.max(deletedCodes, deletedLinks)
+	}
+}
+
+/** Each table is compared with the page on its own, so rows that an earlier interrupted write left in only one of them go too. */
+async function deleteUnlisted(
+	trx: Transaction<Database>,
+	table: typeof StudyPlanCourseIdentTable._table | typeof StudyPlanCourseTable._table,
+	studyPlanId: number,
+	listed: ReadonlyMap<string, unknown>
+): Promise<number> {
+	const stored = await trx.selectFrom(table).select(['id', 'course_ident']).where('study_plan_id', '=', studyPlanId).execute()
+	const unlisted = stored.filter(row => !listed.has(row.course_ident)).map(row => row.id)
+
+	// By id: point locks, not a range lock.
+	if (unlisted.length > 0) await trx.deleteFrom(table).where('id', 'in', unlisted).execute()
+	return unlisted.length
 }
 
 /** The newest row of every course code; a plan lists codes, and a code has one row per semester it was taught in. */
@@ -132,11 +125,38 @@ export function newestCourseIds(courses: { id: number; ident: string; year: numb
 }
 
 /**
+ * Links plans to the stored courses they list but are not linked to.
+ *
+ * @param studyPlanId Only this plan; every plan when left out.
+ * @returns The number of links that were missing.
+ */
+export async function linkMissingCourses(studyPlanId?: number): Promise<number> {
+	const rows = await mysql
+		.selectFrom(`${StudyPlanCourseIdentTable._table} as listed`)
+		.innerJoin(`${CourseTable._table} as c`, 'c.ident', 'listed.course_ident')
+		.leftJoin(`${StudyPlanCourseTable._table} as link`, join =>
+			join.onRef('link.study_plan_id', '=', 'listed.study_plan_id').onRef('link.course_ident', '=', 'listed.course_ident')
+		)
+		.select(['listed.study_plan_id', 'listed.course_ident', 'listed.group', 'listed.category', 'c.id', 'c.ident', 'c.year', 'c.semester'])
+		.where('link.id', 'is', null)
+		.$if(studyPlanId !== undefined, query => query.where('listed.study_plan_id', '=', studyPlanId!))
+		.execute()
+
+	const newest = newestCourseIds(rows)
+	const links = rows
+		.filter(row => newest.get(row.ident) === row.id)
+		.map(({ study_plan_id, course_ident, group, category, id }) => ({ study_plan_id, course_ident, group, category, course_id: id }))
+	// A course job may add the same link meanwhile.
+	if (links.length > 0) await mysql.insertInto(StudyPlanCourseTable._table).ignore().values(links).execute()
+	return links.length
+}
+
+/**
  * Links the plan to courses that are already stored and refreshes the group and category of its links. Course scrapes
  * link too, but only the codes they visit, so a new plan would otherwise stay empty until every course is read again.
  */
-async function linkPlanToCourses(entries: NewStudyPlanCourseIdent[]): Promise<number> {
-	const courses = await mysql
+async function linkPlanToCourses(trx: Transaction<Database>, entries: NewStudyPlanCourseIdent[]): Promise<number> {
+	const courses = await trx
 		.selectFrom(CourseTable._table)
 		.select(['id', 'ident', 'year', 'semester'])
 		.where(
@@ -153,7 +173,7 @@ async function linkPlanToCourses(entries: NewStudyPlanCourseIdent[]): Promise<nu
 	})
 	if (links.length === 0) return 0
 
-	await mysql
+	await trx
 		.insertInto(StudyPlanCourseTable._table)
 		.values(links)
 		// An existing link keeps its course: the course job moves it when a newer semester appears.

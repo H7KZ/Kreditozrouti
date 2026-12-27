@@ -27,8 +27,8 @@
         "last_modified_date": "3. 3. 2025",
         "last_modified_by": "Ing. Anna Štolcová",
         "study_load": "[{\"activity\":\"Účast na cvičeních/seminářích/tutoriálech\",\"hours\":\"26 h\"},{\"activity\":\"Příprava na přednášky a cvičení samostudiem\",\"hours\":\"13 h\"},{\"activity\":\"Příprava na průběžný test (testy)\",\"hours\":\"13 h\"},{\"activity\":\"Příprava na závěrečný test\",\"hours\":\"20 h\"},{\"activity\":\"Vypracování domácích úkolů\",\"hours\":\"6 h\"}]",
-        "literature_required": null,
-        "literature_recommended": "ČNB, MMF, ECB, … Vybrané články a relevantní WP vztahující se k dané oblasti od různých centrálních bank a mezinárodních institucí, např. Brůha, J., Šolc J.: Rozšíření indikátoru LUCI, příloha Zprávy o inflaci IV/19, Česká národní banka, 2019. Adam, T., Michálek, O., Michl, A., Slezáková, E.: The Rushin Index: A Weekly Indicator of Czech Economic Activity, CNB WP 4/2021, 2021 Berg, A., Karam, P., Laxton, D.: Practical Model-Based Monetary Policy Analysis - A How-To Guide, IMF Working Paper 06/81, 2006",
+        "literature_required": "HAMILTON, James Douglas. _Time series analysis._ Princeton: Princeton University, 1994. ISBN 0-691-04289-6.[](https://library.vse.cz/sysno?000061050)",
+        "literature_recommended": "ČNB, MMF, ECB, … Vybrané články a relevantní WP vztahující se k dané oblasti od různých centrálních bank a mezinárodních institucí, např. Brůha, J., Šolc J.: Rozšíření indikátoru LUCI, příloha Zprávy o inflaci IV/19, Česká národní banka, 2019. Adam, T., Michálek, O., Michl, A., Slezáková, E.: The Rushin Index: A Weekly Indicator of Czech Economic Activity, CNB WP 4/2021, 2021 Berg, A., Karam, P., Laxton, D.: Practical Model-Based Monetary Policy Analysis - A How-To Guide, IMF Working Paper 06/81, 2006\n\nStock, J. H., Watson, N. W. Introduction to Econometrics, Pearson, 2019, ISBN: 0134461991 (vybrané kapitoly)",
         "aims_of_the_course_en": null,
         "learning_outcomes_en": null,
         "course_contents_en": null,
@@ -68,10 +68,11 @@
             "lecturer": "RNDr. Ing. Karel Musil, Ph.D., M.A., MSc",
             "capacity": 15,
             "note": null,
+            "has_exceptions": true,
             "slots": [
                 {
                     "type": "Cvičení",
-                    "frequency": "weekly",
+                    "frequency": "even_week",
                     "date": null,
                     "day": "Středa",
                     "time_from": 555,

@@ -247,7 +247,7 @@
       "description": "Time since the oldest running process started.",
       "targets": [
         {
-          "expr": "time() - max(process_start_time_seconds{project=\"kreditozrouti\", service=\"scraper\", env=\"$env\"})",
+          "expr": "time() - min(process_start_time_seconds{project=\"kreditozrouti\", service=\"scraper\", env=\"$env\"})",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -562,7 +562,7 @@
       "description": "Jobs waiting to be picked up.",
       "targets": [
         {
-          "expr": "sum(max by (queue) (bullmq_job_count{project=\"kreditozrouti\", env=\"$env\", queue=~\"ScraperRequestQueue\", state=\"waiting\"}))",
+          "expr": "sum(max by (queue, state) (bullmq_job_count{project=\"kreditozrouti\", env=\"$env\", queue=~\"ScraperRequestQueue\", state=~\"waiting|prioritized\"}))",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
@@ -1180,12 +1180,157 @@
     {
       "type": "row",
       "collapsed": false,
+      "id": 1,
+      "panels": [],
+      "title": "InSIS",
+      "gridPos": {
+        "x": 0,
+        "y": 56,
+        "h": 1,
+        "w": 24
+      }
+    },
+    {
+      "type": "timeseries",
+      "transparent": false,
+      "repeatDirection": "h",
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 60,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "normal"
+            }
+          },
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "blue"
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "title": "Answers of InSIS",
+      "description": "scraper_insis_responses_total by HTTP status, a minute. A growing 3xx, 403 or 5xx comes before a pause.",
+      "targets": [
+        {
+          "expr": "sum by (status) (rate(scraper_insis_responses_total{project=\"kreditozrouti\", env=\"$env\"}[$__rate_interval])) * 60",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "legendFormat": "{{status}}",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 57
+      }
+    },
+    {
+      "type": "timeseries",
+      "transparent": false,
+      "repeatDirection": "h",
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": []
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none"
+            }
+          },
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "value": null,
+                "color": "blue"
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "title": "Pauses",
+      "description": "scraper_insis_pauses_total by reason, and how long the present pause still lasts.",
+      "targets": [
+        {
+          "expr": "sum by (reason) (increase(scraper_insis_pauses_total{project=\"kreditozrouti\", env=\"$env\"}[$__rate_interval]))",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "legendFormat": "pauses: {{reason}}",
+          "range": true,
+          "instant": false
+        },
+        {
+          "expr": "max(scraper_insis_pause_remaining_seconds{project=\"kreditozrouti\", env=\"$env\"}) / 60",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "legendFormat": "minutes left",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 57
+      }
+    },
+    {
+      "type": "row",
+      "collapsed": false,
       "id": 0,
       "panels": [],
       "title": "Logs",
       "gridPos": {
         "x": 0,
-        "y": 56,
+        "y": 65,
         "h": 1,
         "w": 24
       }
@@ -1249,7 +1394,7 @@
         "h": 6,
         "w": 24,
         "x": 0,
-        "y": 57
+        "y": 66
       }
     },
     {
@@ -1286,7 +1431,7 @@
         "h": 10,
         "w": 24,
         "x": 0,
-        "y": 63
+        "y": 72
       }
     }
   ]

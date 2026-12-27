@@ -155,7 +155,7 @@ export function useCourseLabels() {
 	 * @param course - Course object
 	 * @returns Title in current locale with fallbacks
 	 */
-	function getCourseTitle(course: CourseWithRelationsDTO | CourseDTO): string {
+	function getCourseTitle(course: Pick<CourseDTO, 'title' | 'title_cs' | 'title_en'>): string {
 		switch (locale.value) {
 			case 'cs':
 				return course.title_cs ?? course.title ?? ''

@@ -2,14 +2,18 @@ import { createHash } from 'crypto'
 import type { ScraperInSISCourse, ScraperInSISCourseRequestJob } from '@kreditozrouti/types'
 import { extractYear } from '@kreditozrouti/core/utils'
 import LoggerJobContext from '@scraper/Context/LoggerJobContext'
-import { InSISNetworkError, InSISParseError, InSISRateLimitError } from '@scraper/Errors/InSISErrors'
+import { InSISParseError, InSISRateLimitError } from '@scraper/Errors/InSISErrors'
 import ExtractInSISCourseService, { COURSE_EXTRACTOR_VERSION } from '@scraper/Services/ExtractInSISCourseService'
-import { createInSISClient } from '@scraper/Services/InSISHTTPClientService'
+import { InSISBreakerService } from '@scraper/Services/InSISBreakerService'
+import { createInSISClient, requestError } from '@scraper/Services/InSISHTTPClientService'
 import { QueueService } from '@scraper/Services/QueueService'
 import { withCzechLang, withEnglishJazyk } from '@scraper/Utils/HTTPUtils'
 
-function contentHash(html: string): string {
-	return createHash('sha256').update(`v${COURSE_EXTRACTOR_VERSION}:${html}`).digest('hex')
+/** Of what was extracted, not of the page: InSIS prints a random id and changing icon links into every one. */
+function contentHash(content: object): string {
+	return createHash('sha256')
+		.update(`v${COURSE_EXTRACTOR_VERSION}:${JSON.stringify(content)}`)
+		.digest('hex')
 }
 
 /**
@@ -26,39 +30,77 @@ export function missingRequiredFields(course: ScraperInSISCourse): string[] {
 	return missing
 }
 
+/** The course, or null when InSIS says there is no such course. */
+function readCourse(html: string, url: string): ScraperInSISCourse | null {
+	if (ExtractInSISCourseService.isNotFound(html)) return null
+
+	const unknown = ExtractInSISCourseService.missingLabels(html)
+	if (unknown.length > 0) throw new InSISParseError(`Course page without its usual labels: ${unknown.join(' ')}`)
+
+	const course = ExtractInSISCourseService.extract(html, url)
+	const missing = missingRequiredFields(course)
+	if (missing.length > 0) throw new InSISParseError(`Course ${course.id} is missing required fields: ${missing.join(', ')}`)
+	return course
+}
+
+/** Every version of a course page names its code, so a page without it is not this course. */
+function readEnglishPage(html: string, ident: string): string {
+	if (!html.includes(ident)) throw new InSISParseError(`English page of ${ident} does not name the course`)
+	return html
+}
+
 /**
  * Scrapes a single InSIS course syllabus page.
  * Fetches both CS (jazyk=1) and EN (jazyk=3) versions.
  * Skips DB write only when both content hashes are unchanged.
  *
- * Throws InSISNetworkError on HTTP failures (retryable, up to 3 attempts).
- * Throws InSISParseError on extraction failures and on pages without the required fields (retried the same way).
+ * Throws InSISNetworkError when the page cannot be fetched and InSISParseError for a page without the required fields.
+ * BullMQ retries both.
+ *
+ * @param origin whether a scrape queued the job, and whether it failed before. Bulk jobs wait while the course pages are
+ * closed.
  */
-export default async function ScraperRequestInSISCourseJob(data: ScraperInSISCourseRequestJob): Promise<ScraperInSISCourse | null> {
+export default async function ScraperRequestInSISCourseJob(
+	data: ScraperInSISCourseRequestJob,
+	{ isBulk, isRepeat }: { isBulk: boolean; isRepeat: boolean }
+): Promise<ScraperInSISCourse | null> {
 	const courseId = ExtractInSISCourseService.extractIdFromUrl(data.url)
 	const client = createInSISClient('course')
 
 	LoggerJobContext.add({ course_id: courseId, url: data.url })
 
-	const csResult = await client.get<string>(withCzechLang(data.url))
+	const heldMs = isBulk ? await InSISBreakerService.holdBulkCourse() : 0
+	if (heldMs > 0) throw new InSISRateLimitError(Math.ceil(heldMs / 1000))
 
+	const scrapedAt = new Date().toISOString()
+	const csResult = await client.get(withCzechLang(data.url), html => readCourse(html, data.url))
 	if (!csResult.success) {
-		if (csResult.retryAfter !== undefined) throw new InSISRateLimitError(csResult.retryAfter)
-		throw new InSISNetworkError(`HTTP request failed for course ${courseId} at ${data.url}`)
+		if (isBulk && csResult.retryAfter === undefined) await InSISBreakerService.bulkCourseUnusable(String(courseId ?? data.url), isRepeat)
+		throw requestError(csResult, `Course ${courseId}`)
 	}
+	await InSISBreakerService.courseUsable()
 
-	const csHash = contentHash(csResult.data)
+	const course = csResult.data
+
+	if (!course) {
+		LoggerJobContext.add({ not_found: true, course_id: courseId })
+		if (courseId !== null) await QueueService.addCourseNotFound(courseId, scrapedAt)
+		return null
+	}
 
 	// Best-effort EN fetch: without it the API keeps the stored English texts
-	let enHtml: string | null = null
-	let enHash: string | null = null
+	const enResult = await client.get(withEnglishJazyk(withCzechLang(data.url)), html => readEnglishPage(html, course.ident ?? ''))
+	if (!enResult.success && enResult.retryAfter !== undefined) throw requestError(enResult, `English page of course ${courseId}`)
+	const english = enResult.success
+		? {
+				fields: ExtractInSISCourseService.extractEnglishFields(enResult.data),
+				methods: ExtractInSISCourseService.extractEnglishAssessmentMethods(enResult.data)
+			}
+		: null
 
-	const enResult = await client.get<string>(withEnglishJazyk(withCzechLang(data.url)))
-	if (!enResult.success && enResult.retryAfter !== undefined) throw new InSISRateLimitError(enResult.retryAfter)
-	if (enResult.success) {
-		enHtml = enResult.data
-		enHash = contentHash(enHtml)
-	}
+	// The same course can be asked for with other parameters in the URL.
+	const csHash = contentHash({ ...course, url: null, url_id: null })
+	const enHash = english && contentHash(english)
 
 	// Skip if both hashes are unchanged
 	if (data.content_hash_cs && data.content_hash_cs === csHash) {
@@ -69,52 +111,21 @@ export default async function ScraperRequestInSISCourseJob(data: ScraperInSISCou
 	}
 	LoggerJobContext.add({ hash_miss: true, course_id: courseId })
 
-	if (ExtractInSISCourseService.isNotFound(csResult.data)) {
-		LoggerJobContext.add({ not_found: true, course_id: courseId })
-		if (courseId !== null) {
-			await QueueService.addCourseNotFound(courseId)
+	course.content_hash_cs = csHash
+	course.content_hash_en = enHash
+
+	if (english) {
+		Object.assign(course, english.fields)
+
+		if (course.assessment_methods && english.methods.length > 0) {
+			course.assessment_methods = course.assessment_methods.map((m, i) => ({
+				...m,
+				method_en: english.methods[i] ?? null
+			}))
 		}
-		return null
 	}
 
-	try {
-		const course = ExtractInSISCourseService.extract(csResult.data, data.url)
+	await QueueService.addCourseResponse(course, scrapedAt)
 
-		if (!course) {
-			throw new InSISParseError(`Course extraction returned null for ${courseId}`)
-		}
-
-		const missing = missingRequiredFields(course)
-		if (missing.length > 0) {
-			throw new InSISParseError(`Course ${courseId} is missing required fields: ${missing.join(', ')}`)
-		}
-
-		course.content_hash_cs = csHash
-		course.content_hash_en = enHash
-
-		if (enHtml) {
-			const enFields = ExtractInSISCourseService.extractEnglishFields(enHtml)
-			Object.assign(course, enFields)
-
-			const enMethodNames = ExtractInSISCourseService.extractEnglishAssessmentMethods(enHtml)
-			if (course.assessment_methods && enMethodNames.length > 0) {
-				course.assessment_methods = course.assessment_methods.map((m, i) => ({
-					...m,
-					method_en: enMethodNames[i] ?? null
-				}))
-			}
-		}
-
-		await QueueService.addCourseResponse(course)
-
-		return course
-	} catch (error) {
-		if (error instanceof InSISParseError) throw error
-
-		LoggerJobContext.add({
-			error: 'Extraction error',
-			message: (error as Error).message
-		})
-		throw new InSISParseError(`Extraction error for course ${courseId}: ${(error as Error).message}`)
-	}
+	return course
 }

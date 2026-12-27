@@ -1,0 +1,80 @@
+# ==============================================================================
+# Workflow: Test Database
+# Description: Runs the tests that need a real MySQL and Redis (`pnpm test:db`)
+#              and the restore rehearsal, both in throwaway containers with the
+#              images and settings of the production Compose file.
+#              Not part of _verify.yml, so it does not gate a deploy.
+# Trigger: Pull requests that touch what these tests cover, manual
+#
+# Required Secrets: none
+#
+# Prerequisites:
+#   - Docker on the runner. Always GitHub-hosted: the job starts containers from
+#     the code of a pull request.
+# ==============================================================================
+
+name: Test Database
+run-name: Test Database · ${{ inputs.ref || github.head_ref || github.ref_name }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch, tag or SHA to test (empty = the workflow ref)
+        required: false
+        type: string
+        default: ''
+  pull_request:
+    branches: [main, develop]
+    types: [opened, synchronize, reopened]
+    paths:
+      - .github/workflows/test-database.yml
+      - apps/api/**
+      - apps/scraper/**
+      - packages/**
+      - deployment/backup/**
+      - deployment/production/docker-compose.production.yml
+      - docker-compose.testdb.yml
+      - scripts/test-db.mjs
+      - scripts/restore-rehearsal.mjs
+      - pnpm-lock.yaml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-database-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-database:
+    name: Test on MySQL and Redis
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          persist-credentials: false
+
+      # pnpm first: setup-node's `cache: pnpm` needs the pnpm binary.
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          dest: ${{ runner.temp }}/setup-pnpm
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: pnpm
+
+      - name: Install Dependencies
+        run: make install
+
+      - name: Database Tests
+        run: pnpm test:db
+
+      - name: Restore Rehearsal
+        run: pnpm rehearse:restore

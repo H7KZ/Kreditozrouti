@@ -1,9 +1,10 @@
-import type { AdminStatsResponse, DbTotals, ErrorMetrics, FacultyStats, QueueStats, RecentError, StaleCourseCount } from '@kreditozrouti/types'
+import type { AdminStatsResponse, DbTotals, ErrorMetrics, FacultyStats, QueueStats, StaleCourseCount } from '@kreditozrouti/types'
 import { Request, Response } from 'express'
 import { sql, SqlBool } from 'kysely'
 import { scraper } from '@api/bullmq'
-import { mysql, redis } from '@api/clients'
+import { mysql } from '@api/clients'
 import { CourseTable, FacultyTable, StudyPlanTable } from '@api/Database/types'
+import { ErrorLogService } from '@api/Services/ErrorLogService'
 
 export type {
 	AdminStatsResponse,
@@ -21,21 +22,25 @@ export type {
 // Controller
 
 export default async function AdminStatsController(req: Request, res: Response) {
-	const [requestCounts, schedulers, failedJobs, completedJobs, totals, facultyBreakdown, staleCounts, recentCount, errorMetrics] = await Promise.all([
-		scraper.queue.request.getJobCounts(),
-		scraper.queue.request.getJobSchedulers(),
-		scraper.queue.request.getFailed(0, 19),
-		scraper.queue.request.getCompleted(0, 19),
-		getDbTotals(),
-		getFacultyBreakdown(),
-		getStaleCounts(),
-		getRecentlyUpdatedCount(),
-		getErrorMetrics()
-	])
+	const { request, response } = scraper.queue
+	const [requestCounts, responseCounts, schedulers, failedJobs, completedJobs, totals, facultyBreakdown, staleCounts, recentCount, errorMetrics] =
+		await Promise.all([
+			request.getJobCounts(),
+			response.getJobCounts(),
+			scraper.listSchedulers(),
+			request.getFailed(0, 19),
+			request.getCompleted(0, 19),
+			getDbTotals(),
+			getFacultyBreakdown(),
+			getStaleCounts(),
+			getRecentlyUpdatedCount(),
+			getErrorMetrics()
+		])
 
 	return res.json({
 		queue: {
-			request: requestCounts as unknown as QueueStats
+			request: requestCounts as unknown as QueueStats,
+			response: responseCounts as unknown as QueueStats
 		},
 		schedulers: schedulers.map(s => ({
 			id: s.key,
@@ -72,36 +77,18 @@ export default async function AdminStatsController(req: Request, res: Response) 
 // Error Metrics Helper
 
 async function getErrorMetrics(): Promise<ErrorMetrics> {
-	const [hourlyHash, recentRaw] = await Promise.all([redis.hgetall('metrics:errors:hourly'), redis.lrange('metrics:errors:recent', 0, 49)])
+	const [hours, recent] = await Promise.all([ErrorLogService.hourly(), ErrorLogService.recent(50)])
 
-	const hash = hourlyHash ?? {}
-
-	// Build last 24 hours of hourly buckets
-	const now = new Date()
-	const hourly: ErrorMetrics['hourly'] = []
 	const last24hByStatus: Record<string, number> = {}
-
-	for (let i = 23; i >= 0; i--) {
-		const d = new Date(now.getTime() - i * 3_600_000)
-		const hourKey = d.toISOString().slice(0, 13) // "2026-05-11T14"
-		const label = d.toISOString().slice(11, 16) // "14:00"
-
-		let errors4xx = 0
-		let errors5xx = 0
-
-		for (const [field, countStr] of Object.entries(hash)) {
-			if (!field.startsWith(hourKey + ':')) continue
-			const status = parseInt(field.split(':').pop()!)
-			const count = parseInt(countStr)
-			if (status >= 500) errors5xx += count
-			else if (status >= 400) errors4xx += count
-
-			const statusStr = String(status)
-			last24hByStatus[statusStr] = (last24hByStatus[statusStr] ?? 0) + count
+	const hourly: ErrorMetrics['hourly'] = hours.map(({ hour, byStatus }) => {
+		const bucket = { hour: `${hour.slice(11)}:00`, errors4xx: 0, errors5xx: 0 }
+		for (const [status, count] of Object.entries(byStatus)) {
+			if (Number(status) >= 500) bucket.errors5xx += count
+			else bucket.errors4xx += count
+			last24hByStatus[status] = (last24hByStatus[status] ?? 0) + count
 		}
-
-		hourly.push({ hour: label, errors4xx, errors5xx })
-	}
+		return bucket
+	})
 
 	const total4xx = Object.entries(last24hByStatus)
 		.filter(([s]) => parseInt(s) < 500)
@@ -109,17 +96,6 @@ async function getErrorMetrics(): Promise<ErrorMetrics> {
 	const total5xx = Object.entries(last24hByStatus)
 		.filter(([s]) => parseInt(s) >= 500)
 		.reduce((sum, [, n]) => sum + n, 0)
-
-	// Parse recent errors
-	const recent: RecentError[] = recentRaw
-		.map(r => {
-			try {
-				return JSON.parse(r) as RecentError
-			} catch {
-				return null
-			}
-		})
-		.filter((r): r is RecentError => r !== null)
 
 	// Top error paths from recent
 	const pathCounts: Record<string, number> = {}

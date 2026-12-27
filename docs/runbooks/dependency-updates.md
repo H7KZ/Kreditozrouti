@@ -15,6 +15,11 @@ whenever an advisory matches. GitHub reads `.github/dependabot.yml` from the **d
 **One PR per month** (1st, 06:00 Europe/Prague) holds every update of every ecosystem, majors included (multi-ecosystem group `all-dependencies`, commit prefix `build(deps)`). You edit it by hand and merge it; nothing is auto-merged.
 `cooldown`: a release must be 7 days old (npm majors 14). It is supply-chain protection against a bad or hijacked release; it does not delay security updates.
 
+`minimumReleaseAge` in [`pnpm-workspace.yaml`](../../pnpm-workspace.yaml) is the second guard: pnpm refuses every version younger than 3 days, also a
+transitive one and also one that is already in the lockfile. An urgent security fix that is younger: read what changed in it,
+add `name@version` with the date to `minimumReleaseAgeExclude`, and remove the entry after 3 days. After every change of the lockfile, also by a merge, the first install needs the network, because pnpm
+looks up the release dates; `--offline` fails until then.
+
 | Ecosystem            | Directories                       | Ignored                            |
 | -------------------- | --------------------------------- | ---------------------------------- |
 | github-actions       | `/`                               | none                               |
@@ -24,11 +29,7 @@ whenever an advisory matches. GitHub reads `.github/dependabot.yml` from the **d
 
 ### Target branch
 
-All version-update entries use `target-branch: develop`. `develop` is where this repository integrates
-and releases from (PR `develop` to `main`); it is far ahead of `main`, so a bump opened against `main` would read stale
-manifests and lockfile. `verify.yml` (Verify Code) runs on pull requests to `main` **and** `develop`, so Dependabot PRs
-are checked before merge and then reach `main` through the normal release PR. Security-update PRs always target the
-default branch (`main`); merge or cherry-pick them to `develop` as well so the two do not diverge.
+Dependabot opens its pull requests against the default branch, `main`, because the lockfile there is the current one. Security updates always go there.
 
 ### Why these are ignored
 
@@ -44,6 +45,7 @@ An `ignore` entry blocks only the listed update type; minor and patch updates of
 
 1. Read the PR body: version range, release notes, the cooldown age. Take the repository's own rules into account (`AGENTS.md`).
 2. Check CI. `Verify Code` runs formatting, lint, type-check, tests, the build, ShellCheck, the observability bundle validation and the toolkit pin check.
+   A dependency review refuses new packages with a known vulnerability of high severity.
    It does **not** build the Docker images, start the Compose stack or exercise a database against a new engine version.
 3. A merged bump changes nothing on a server until a deploy runs it: merging to `main` triggers the workflows described in
    [Deploy and release](deploy-and-release.md). Ingress and observability images are the Infrastructure repository's.
@@ -101,8 +103,7 @@ silently skipped.
 - **One PR, ad hoc commands** (comment on the PR): `@dependabot rebase`, `@dependabot recreate`,
   `@dependabot ignore this major version`, `@dependabot ignore this dependency`. Prefer a durable
   `ignore` entry in `dependabot.yml` (with a comment) over a PR comment: it survives and is reviewed.
-- **Security alerts**: **Security > Dependabot**. Security PRs ignore the cooldown, the schedule and
-  `target-branch`; they open against `main`.
+- **Security alerts**: **Security > Dependabot**. Security PRs ignore the cooldown and the schedule.
 
 ## Verify
 

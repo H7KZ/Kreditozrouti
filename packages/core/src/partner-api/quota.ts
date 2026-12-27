@@ -49,7 +49,13 @@ export function quotaKey(consumerId: number, window: QuotaWindow, now: Date): st
 
 /** Seconds until the current UTC day ends. */
 export function secondsUntilUtcMidnight(now: Date): number {
-	return DAY_SECONDS - (Math.floor(now.getTime() / 1000) % DAY_SECONDS)
+	return secondsLeft('day', now)
+}
+
+/** Seconds until the bucket of a window ends and its counter starts again. A counter itself lives longer, from its first request on. */
+function secondsLeft(window: QuotaWindow, now: Date): number {
+	const length = window === 'minute' ? MINUTE_SECONDS : DAY_SECONDS
+	return length - (Math.floor(now.getTime() / 1000) % length)
 }
 
 /**
@@ -70,12 +76,12 @@ export async function checkQuota(
 	try {
 		const minute = await store.hit(quotaKey(consumerId, 'minute', now), MINUTE_SECONDS)
 		if (minute.count > policy.requestsPerMinute) {
-			return { allowed: false, window: 'minute', limit: policy.requestsPerMinute, retryAfterSeconds: Math.max(1, minute.ttlSeconds) }
+			return { allowed: false, window: 'minute', limit: policy.requestsPerMinute, retryAfterSeconds: secondsLeft('minute', now) }
 		}
 
 		const day = await store.hit(quotaKey(consumerId, 'day', now), DAY_SECONDS)
 		if (day.count > policy.requestsPerDay) {
-			return { allowed: false, window: 'day', limit: policy.requestsPerDay, retryAfterSeconds: Math.max(1, day.ttlSeconds) }
+			return { allowed: false, window: 'day', limit: policy.requestsPerDay, retryAfterSeconds: secondsLeft('day', now) }
 		}
 
 		const minuteRemaining = policy.requestsPerMinute - minute.count
@@ -89,7 +95,7 @@ export async function checkQuota(
 					window: 'day',
 					limit: policy.requestsPerDay,
 					remaining: dayRemaining,
-					resetSeconds: Math.max(1, day.ttlSeconds)
+					resetSeconds: secondsLeft('day', now)
 				}
 			: {
 					allowed: true,
@@ -97,7 +103,7 @@ export async function checkQuota(
 					window: 'minute',
 					limit: policy.requestsPerMinute,
 					remaining: minuteRemaining,
-					resetSeconds: Math.max(1, minute.ttlSeconds)
+					resetSeconds: secondsLeft('minute', now)
 				}
 	} catch (error) {
 		onStoreError?.(error)

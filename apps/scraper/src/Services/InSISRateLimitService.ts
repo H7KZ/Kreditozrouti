@@ -1,7 +1,8 @@
 import { redis } from '@scraper/clients'
 import Config from '@scraper/Config/Config'
-import { InSISRateLimitError, InSISRateLimitWaitError } from '@scraper/Errors/InSISErrors'
+import { InSISRateLimitError } from '@scraper/Errors/InSISErrors'
 import { logger } from '@scraper/logger'
+import { InSISBreakerService } from '@scraper/Services/InSISBreakerService'
 
 /**
  * Global outbound rate limit for InSIS.
@@ -18,8 +19,8 @@ import { logger } from '@scraper/logger'
 /** Single bucket shared by every scraper replica. One process, one job type, one key. */
 const BUCKET_KEY = 'scraper:insis:rate_limit'
 
-/** Holds back every replica while InSIS asks for a break. Its expiry is the end of the break. */
-const PAUSE_KEY = 'scraper:insis:paused'
+/** A job waits this long when the limiter cannot give it a slot. It asked InSIS for nothing, so it keeps its attempts. */
+const RETRY_AFTER_NO_SLOT_SECONDS = 60
 
 /** Cost of one outbound request in tokens. */
 const REQUEST_COST = 1
@@ -108,64 +109,59 @@ function delay(ms: number): Promise<void> {
 }
 
 /**
- * Stops all requests to InSIS for the given time. InSIS asked for it, so a job on another replica must hold back too,
- * not only the one that got the answer. A shorter break never cuts a longer one.
+ * Fails closed. The ceiling exists to protect a third-party system we do not own, so while Redis cannot be asked no
+ * request goes out. ioredis waits through a lost connection by itself; only a real failure, such as a Redis without
+ * memory, ends up here.
  */
-export async function pauseInSISRequests(seconds: number): Promise<void> {
-	const ms = Math.ceil(seconds * 1000)
-	if (ms <= 0 || (await redis.pttl(PAUSE_KEY)) >= ms) return
-	await redis.set(PAUSE_KEY, '1', 'PX', ms)
-	logger.warn({ pause_seconds: seconds }, 'scraper.insis_paused')
+async function askRedis<T>(question: () => Promise<T>): Promise<T> {
+	try {
+		return await question()
+	} catch (error) {
+		logger.error({ err: error }, 'scraper.insis_rate_limit_unavailable')
+		throw new InSISRateLimitError(RETRY_AFTER_NO_SLOT_SECONDS)
+	}
+}
+
+function holdBack(ms: number): void {
+	if (ms > 0) throw new InSISRateLimitError(Math.ceil(ms / 1000))
 }
 
 /**
- * Waits until this process is allowed to send one request to InSIS.
+ * Waits until this process is allowed to send one request to InSIS: at once if the bucket has a token, after a real
+ * delay otherwise. Throws InSISRateLimitError, which delays the job, when no request may go out now: InSIS is paused,
+ * no token would arrive within the configured cap, or Redis cannot be asked.
  *
- * Resolves when the request may be sent - immediately if the bucket has a token, after a real
- * async delay otherwise. Throws InSISRateLimitWaitError if a token would not arrive within the
- * configured cap, or if the limiter cannot be consulted at all, and InSISRateLimitError while InSIS wants no requests.
+ * The single call site is the axios request interceptor in InSISHTTPClientService.
  *
- * Callers say only "let me make a request"; the bucket, the Redis key and the Lua script stay in
- * here. The single call site is the axios request interceptor in InSISHTTPClientService.
+ * @returns whether the caller has to use this slot to test InSIS after a pause, instead of for its own request
  */
-export async function acquireInSISRequestSlot(): Promise<void> {
+export async function acquireInSISRequestSlot(): Promise<boolean> {
 	const { requestsPerSecond, burst, maxWaitMs } = Config.insis.rateLimit
 
-	let waitMs: number
-	let pausedMs: number
+	holdBack(await askRedis(() => InSISBreakerService.pausedFor()))
 
-	try {
-		pausedMs = await redis.pttl(PAUSE_KEY)
-		waitMs =
-			pausedMs > 0 ? 0 : await client.insisRateLimitAcquire(BUCKET_KEY, String(requestsPerSecond), String(burst), String(maxWaitMs), String(REQUEST_COST))
-	} catch (error) {
-		// Fail closed. The ceiling exists to protect a third-party system we do not own, and a
-		// limiter we cannot consult is a limiter that is not protecting anything - so an
-		// unreachable Redis stops requests rather than silently reverting to the unpaced
-		// behaviour this module was added to remove. The cost is near zero in practice: the
-		// scraper takes its jobs from BullMQ, which is the same Redis, so a Redis outage already
-		// means no jobs are running. ioredis is configured with maxRetriesPerRequest: null and an
-		// offline queue, so a brief blip simply makes this call wait instead of throwing; only a
-		// genuine failure reaches here.
-		logger.error({ err: error }, 'scraper.insis_rate_limit_unavailable')
-
-		throw new InSISRateLimitWaitError('limiter_unavailable', 'InSIS rate limiter is unavailable - refusing to send an unpaced request')
-	}
-
-	if (pausedMs > 0) throw new InSISRateLimitError(Math.ceil(pausedMs / 1000))
+	const waitMs = await askRedis(() =>
+		client.insisRateLimitAcquire(BUCKET_KEY, String(requestsPerSecond), String(burst), String(maxWaitMs), String(REQUEST_COST))
+	)
 
 	if (waitMs < 0) {
-		throw new InSISRateLimitWaitError('wait_cap_exceeded', `InSIS rate limit: no slot available within ${maxWaitMs}ms at ${requestsPerSecond} rps`)
+		logger.warn({ max_wait_ms: maxWaitMs, rps: requestsPerSecond }, 'scraper.insis_rate_limit_wait_cap_exceeded')
+		throw new InSISRateLimitError(RETRY_AFTER_NO_SLOT_SECONDS)
 	}
 
-	if (waitMs === 0) return
+	if (waitMs > 0) {
+		// Never log per-request at info: the catalog job makes thousands of requests.
+		if (waitMs >= maxWaitMs * WARN_WAIT_FRACTION) {
+			logger.warn({ wait_ms: waitMs, max_wait_ms: maxWaitMs, rps: requestsPerSecond }, 'scraper.insis_rate_limit_long_wait')
+		} else {
+			logger.debug({ wait_ms: waitMs, rps: requestsPerSecond }, 'scraper.insis_rate_limit_delayed')
+		}
 
-	// Never log per-request at info: the catalog job makes thousands of requests.
-	if (waitMs >= maxWaitMs * WARN_WAIT_FRACTION) {
-		logger.warn({ wait_ms: waitMs, max_wait_ms: maxWaitMs, rps: requestsPerSecond }, 'scraper.insis_rate_limit_long_wait')
-	} else {
-		logger.debug({ wait_ms: waitMs, rps: requestsPerSecond }, 'scraper.insis_rate_limit_delayed')
+		await delay(waitMs)
 	}
 
-	await delay(waitMs)
+	// Asked last, because a pause may have begun while this request waited for its token.
+	const { waitMs: heldMs, isTest } = await askRedis(() => InSISBreakerService.admit())
+	holdBack(heldMs)
+	return isTest
 }

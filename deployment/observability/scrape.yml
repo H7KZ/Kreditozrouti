@@ -1,0 +1,27 @@
+# Scrape jobs that the shared stack's Docker discovery cannot find. The stack's own Traefik job labels every router with
+# project="infrastructure", so without this file the edge_* recording rules select nothing and their alerts stay silent.
+# Service and environment come from the router name `kreditozrouti-<service>-<suffix>@docker`.
+scrape_configs:
+    - job_name: kreditozrouti/traefik
+      static_configs:
+          - targets:
+                - traefik:8082
+            labels:
+                project: kreditozrouti
+      metric_relabel_configs:
+          - source_labels: [__name__]
+            regex: traefik_router_requests_total|traefik_router_request_duration_seconds_(bucket|count|sum)
+            action: keep
+          - source_labels: [router]
+            regex: kreditozrouti-(api|web|mcp)-(.+)@docker
+            action: keep
+          - source_labels: [router]
+            regex: kreditozrouti-(api|web|mcp)-(.+)@docker
+            target_label: service
+            replacement: $1
+          - source_labels: [router]
+            regex: .+
+            target_label: env
+            replacement: production
+          - regex: instance|protocol
+            action: labeldrop

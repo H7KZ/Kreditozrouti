@@ -1,13 +1,17 @@
 import type { ApiScope, PartnerPrincipal } from '@kreditozrouti/types'
+import type { RateLimiterRes } from 'rate-limiter-flexible'
 import { apiKeyMatchesHash, extractBearerToken, parseApiKey } from '@kreditozrouti/core/partner-api'
 import { ApiScopeValues } from '@kreditozrouti/types'
+import { RateLimiterMemory } from 'rate-limiter-flexible'
 import { mysql, redis } from '@api/clients'
 import { ApiConsumerTable, ApiKeyTable, ApiPlanTable } from '@api/Database/types'
-import { guardedRedis } from './redisGuard'
 
 export type PartnerAuthFailure = 'missing' | 'malformed' | 'unknown_key' | 'revoked' | 'expired' | 'consumer_disabled'
 
-export type PartnerAuthResult = { ok: true; principal: PartnerPrincipal } | { ok: false; reason: PartnerAuthFailure }
+export type PartnerAuthResult =
+	| { ok: true; principal: PartnerPrincipal }
+	| { ok: false; reason: PartnerAuthFailure }
+	| { ok: false; reason: 'too_many_unknown_keys'; retryAfterSeconds: number }
 
 interface KeyRecord {
 	keyId: number
@@ -31,12 +35,26 @@ const CACHE_TTL_MS = 15_000
 const CACHE_MAX_ENTRIES = 1000
 const LAST_USED_INTERVAL_SECONDS = 60
 
+/**
+ * Different unknown keys one visitor may send in a minute, on each replica. Every one costs a database read, and nobody who has a
+ * key sends that many. In memory, so it costs a good request nothing and works without Redis.
+ */
+const unknownKeys = new RateLimiterMemory({ points: 30, duration: 60 })
+
+/** Keys that were found once. They are never refused by the limit above, also when somebody else at the same address guesses. */
+const knownPrefixes = new Set<string>()
+
+/** Reads that are running, so that requests with one key that arrive together read it once and count once. */
+const reading = new Map<string, ReturnType<typeof readKey>>()
+
 const cache = new Map<string, { record: KeyRecord | null; expiresAt: number }>()
 
-async function loadKey(prefix: string): Promise<KeyRecord | null> {
+function cachedKey(prefix: string): KeyRecord | null | undefined {
 	const cached = cache.get(prefix)
-	if (cached && cached.expiresAt > Date.now()) return cached.record
+	return cached && cached.expiresAt > Date.now() ? cached.record : undefined
+}
 
+async function loadKey(prefix: string): Promise<KeyRecord | null> {
 	const row = await mysql
 		.selectFrom(`${ApiKeyTable._table} as k`)
 		.innerJoin(`${ApiConsumerTable._table} as c`, 'c.id', 'k.consumer_id')
@@ -75,15 +93,45 @@ async function loadKey(prefix: string): Promise<KeyRecord | null> {
 			}
 		: null
 
-	if (cache.size >= CACHE_MAX_ENTRIES) cache.clear()
+	// A map keeps the order of insertion, so the first entry is the oldest one.
+	cache.delete(prefix)
+	if (cache.size >= CACHE_MAX_ENTRIES) cache.delete(cache.keys().next().value!)
 	cache.set(prefix, { record, expiresAt: Date.now() + CACHE_TTL_MS })
 
 	return record
 }
 
+/**
+ * The key from the database, or how long this visitor has to wait. Counted before the read and given back for a key that
+ * exists: requests that arrive together would otherwise all read before the first one is counted.
+ */
+async function readKey(prefix: string, visitor: string): Promise<KeyRecord | null | { waitMs: number }> {
+	const isCounted = !knownPrefixes.has(prefix)
+	if (isCounted) {
+		try {
+			await unknownKeys.consume(visitor)
+		} catch (spent) {
+			return { waitMs: (spent as RateLimiterRes).msBeforeNext }
+		}
+	}
+	const record = await loadKey(prefix)
+	if (record) knownPrefixes.add(prefix)
+	else knownPrefixes.delete(prefix)
+	if (record && isCounted) await unknownKeys.reward(visitor)
+	return record
+}
+
+function readKeyOnce(prefix: string, visitor: string): ReturnType<typeof readKey> {
+	const id = `${prefix} ${visitor}`
+	const read = reading.get(id) ?? readKey(prefix, visitor).finally(() => reading.delete(id))
+	reading.set(id, read)
+	return read
+}
+
 /** Records `last_used_at` at most once per minute per key, so a busy key costs one write a minute. */
 function touchLastUsed(keyId: number): void {
-	guardedRedis(() => redis.set(`apikey:last_used:${keyId}`, '1', 'EX', LAST_USED_INTERVAL_SECONDS, 'NX'))
+	redis
+		.set(`apikey:last_used:${keyId}`, '1', 'EX', LAST_USED_INTERVAL_SECONDS, 'NX')
 		.then(async acquired => {
 			if (acquired !== 'OK') return
 			await mysql
@@ -98,15 +146,24 @@ function touchLastUsed(keyId: number): void {
 }
 
 export const PartnerAuthService = {
-	/** Resolves an `Authorization` header to a principal. The reason is for logs only and must not be sent to the caller. */
-	async authenticate(authorizationHeader: string | undefined): Promise<PartnerAuthResult> {
+	/**
+	 * Resolves an `Authorization` header to a principal. The reason is for logs only and must not be sent to the caller.
+	 *
+	 * @param visitor who sent the request, as the limits count them.
+	 */
+	async authenticate(authorizationHeader: string | undefined, visitor: string): Promise<PartnerAuthResult> {
 		const token = extractBearerToken(authorizationHeader)
 		if (!token) return { ok: false, reason: 'missing' }
 
 		const parsed = parseApiKey(token)
 		if (!parsed) return { ok: false, reason: 'malformed' }
 
-		const record = await loadKey(parsed.prefix)
+		let record = cachedKey(parsed.prefix)
+		if (record === undefined) {
+			const read = await readKeyOnce(parsed.prefix, visitor)
+			if (read && 'waitMs' in read) return { ok: false, reason: 'too_many_unknown_keys', retryAfterSeconds: Math.ceil(read.waitMs / 1000) }
+			record = read
+		}
 		if (!record || !apiKeyMatchesHash(parsed.key, record.keyHash)) return { ok: false, reason: 'unknown_key' }
 
 		const now = Date.now()

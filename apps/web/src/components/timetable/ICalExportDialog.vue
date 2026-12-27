@@ -1,6 +1,6 @@
 <script setup lang="ts">
+import type { ICalConfig } from '@kreditozrouti/types'
 import type { SelectedCourseUnit } from '@web/types'
-import type { ICalCourseConfig } from '@web/utils/ical'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { getDefaultSemesterDates, useCourseLabels, useICalExport } from '@web/composables'
@@ -42,7 +42,7 @@ const semesterEnd = ref(defaults.value.end)
 
 // Per-slot row state
 
-interface SlotRow extends ICalCourseConfig {
+interface SlotRow extends ICalConfig {
 	label: string
 }
 

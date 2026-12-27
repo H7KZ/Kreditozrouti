@@ -28,7 +28,7 @@
         "last_modified_by": "Ing. Dominik Proch, Ph.D.",
         "study_load": "[{\"activity\":\"Účast na přednáškách\",\"hours\":\"26 h\"},{\"activity\":\"Příprava na přednášky a cvičení samostudiem\",\"hours\":\"26 h\"},{\"activity\":\"Příprava semestrální práce\",\"hours\":\"8 h\"},{\"activity\":\"Příprava na průběžný test (testy)\",\"hours\":\"18 h\"}]",
         "literature_required": null,
-        "literature_recommended": "KIRCHNER, Bernd; POLLERT, Achim a POLZIN, Javier Morato. _Duden - Wirtschaft von A bis Z : Grundlagenwisen für Beruf, Ausbildung und tägliches Leben._ Mannheim: Dudenverlag, 2004. ISBN 3-411-70962-6.[](https://library.vse.cz/sysno?000084504)",
+        "literature_recommended": "KIRCHNER, Bernd; POLLERT, Achim a POLZIN, Javier Morato. _Duden - Wirtschaft von A bis Z : Grundlagenwisen für Beruf, Ausbildung und tägliches Leben._ Mannheim: Dudenverlag, 2004. ISBN 3-411-70962-6.[](https://library.vse.cz/sysno?000084504)\n\nBÜRGER, Josef. _Česko-německý hospodářský slovník = Wirtschaftswörterbuch Tschechisch-Deutsch._ Plzeň: Fraus, 1998. ISBN 80-85784-29-7.[](https://library.vse.cz/sysno?000010299)\n\nBÜRGER, Josef. _Německo-český hospodářský slovník = Wirtschaftswörterbuch Deutsch-Tschechisch._ Plzeň: Fraus, 1997. ISBN 80-85784-28-9.[](https://library.vse.cz/sysno?000039604)\n\nBřezina, J. Drmlová, D. Antoňová, CH. Fachsprache Wirtschaft Neu 2, Praha, Oeconomica, nakladatelství VŠE, 2020",
         "aims_of_the_course_en": null,
         "learning_outcomes_en": null,
         "course_contents_en": null,
@@ -63,6 +63,7 @@
             "lecturer": "Mgr. Iva Michňová, Ph.D.",
             "capacity": 21,
             "note": null,
+            "has_exceptions": false,
             "slots": [
                 {
                     "type": "Cvičení",

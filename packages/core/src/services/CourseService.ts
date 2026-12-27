@@ -1,105 +1,32 @@
-import type {
-	CourseFilter,
-	CoursesFilter,
-	CourseWithRelations,
-	Database,
-	Day,
-	InSISSemester,
-	MCPCourse,
-	MCPCourseUnit,
-	MCPCourseUnitSlot
-} from '@kreditozrouti/types'
+import type { ParsedPrerequisites } from '../domain/prerequisites.js'
+import type { CourseWithRelations, Database, Day, MCPCourse, MCPCourseUnit, MCPCourseUnitSlot } from '@kreditozrouti/types'
 import type { Kysely } from 'kysely'
 import { CourseQueryService } from '../course-search/CourseQueryService.js'
 
-/** A single token that looks like a course code (`4IT101`, `TVSBAD`, `ON_TON`) rather than a word to search for. */
-const IDENT_LIKE = /^(?=.*\d|[A-Z_]{3,}$)\w{3,12}$/
-
-/** Highest ECTS value used when only a lower bound is given. */
-const MAX_ECTS = 60
-
-/**
- * Course lookup for the MCP server. It adapts MCP's small filter and flat output shape onto the shared
- * search in `course-search`, so MCP, the web app and the partner API answer "find courses" the same way.
- */
+/** Loads courses by id in the flat shape the optimizer and the MCP server work with. */
 export default class CourseService {
-	static async search(
-		db: Kysely<Database>,
-		filter: CourseFilter,
-		limit = 20,
-		offset = 0
-	): Promise<{
-		courses: MCPCourse[]
-		total: number
-	}> {
-		const base = CourseService.toSearchFilter(filter)
-		const text = filter.search?.trim()
-
-		// Words go to ranked full-text search. Course codes are not in the full-text index, so a code-shaped
-		// query uses the substring match on ident and title instead.
-		const primary: Partial<CoursesFilter> = text ? (IDENT_LIKE.test(text) ? { ...base, title: text } : { ...base, search: text }) : base
-
-		let result = await CourseQueryService.getCoursesWithRelations(db, primary, limit, offset)
-
-		// Full-text search ignores very short words and unindexed terms; fall back to the substring match so a
-		// query that used to find something does not start finding nothing.
-		if (result.total === 0 && primary.search) {
-			result = await CourseQueryService.getCoursesWithRelations(db, { ...base, title: text }, limit, offset)
-		}
-
-		const links = await CourseService.fetchStudyPlanLinks(
-			db,
-			result.courses.map(c => c.id)
-		)
-
-		return { courses: result.courses.map(course => CourseService.toMCPCourse(course, links.get(course.id) ?? [])), total: result.total }
-	}
-
-	static async getById(db: Kysely<Database>, id: number): Promise<MCPCourse | null> {
-		const { courses } = await CourseService.search(db, { ids: [id] }, 1, 0)
-		return courses[0] ?? null
-	}
-
 	static async getWithRelations(
 		db: Kysely<Database>,
-		filter: CourseFilter,
+		filter: { ids: number[] },
 		limit: number,
 		offset: number
 	): Promise<{
 		courses: MCPCourse[]
 		total: number
 	}> {
-		return CourseService.search(db, filter, limit, offset)
+		// The shared filter reads an empty list as "no filter".
+		if (filter.ids.length === 0) return { courses: [], total: 0 }
+		const { courses, total } = await CourseQueryService.getCoursesWithRelations(db, { ids: filter.ids, sort_by: 'ident', sort_dir: 'asc' }, limit, offset)
+		return { courses: courses.map(course => CourseService.toMCPCourse(course)), total }
 	}
 
-	/** MCP filter to the shared filter. `search` is handled by the caller. */
-	private static toSearchFilter(filter: CourseFilter): Partial<CoursesFilter> {
-		const mapped: Partial<CoursesFilter> = { sort_by: 'ident', sort_dir: 'asc' }
-
-		if (filter.ids?.length) mapped.ids = filter.ids
-		if (filter.idents?.length) mapped.idents = filter.idents
-		if (filter.faculty_ids?.length) mapped.faculty_ids = filter.faculty_ids
-		if (filter.semesters?.length) mapped.semesters = filter.semesters as InSISSemester[]
-		if (filter.years?.length) mapped.years = filter.years
-		if (filter.levels?.length) mapped.levels = filter.levels
-		if (filter.languages?.length) mapped.languages = filter.languages
-		if (filter.study_plan_ids?.length) mapped.study_plan_ids = filter.study_plan_ids
-
-		// The shared filter takes a list of ECTS values; credits are whole numbers at VSE.
-		if (filter.ects_min != null || filter.ects_max != null) {
-			const min = Math.max(0, Math.ceil(filter.ects_min ?? 0))
-			const max = Math.min(MAX_ECTS, Math.floor(filter.ects_max ?? MAX_ECTS))
-			mapped.ects = max >= min ? Array.from({ length: max - min + 1 }, (_, i) => min + i) : []
-			// An impossible range must match nothing, but an empty list means "no filter" downstream.
-			if (!mapped.ects.length) mapped.ids = [-1]
-		}
-
-		return mapped
-	}
-
-	private static toMCPCourse(course: CourseWithRelations, studyPlans: MCPCourse['study_plans']): MCPCourse {
+	private static toMCPCourse(course: CourseWithRelations): MCPCourse {
+		// The shared query reads these from the text of the conditions; only the row typing is narrower.
+		const conditions = course as unknown as ParsedPrerequisites
 		return {
 			id: course.id,
+			url: course.url,
+			last_scraped_at: course.last_scraped_at ? new Date(course.last_scraped_at).toISOString() : null,
 			faculty_id: course.faculty_id ?? null,
 			ident: course.ident,
 			title: course.title ?? null,
@@ -114,6 +41,12 @@ export default class CourseService {
 			literature_required: course.literature_required ?? null,
 			literature_recommended: course.literature_recommended ?? null,
 			special_requirements: course.special_requirements ?? null,
+			prerequisites: course.prerequisites ?? null,
+			blocked_by_course_idents: conditions.blocked_by_course_idents,
+			blocked_by_mode: conditions.blocked_by_mode,
+			excluded_after_course_idents: conditions.excluded_after_course_idents,
+			concurrent_exclusion_idents: conditions.concurrent_exclusion_idents,
+			recommended_before_course_idents: conditions.recommended_before_course_idents,
 			ects: course.ects ?? null,
 			mode_of_delivery: course.mode_of_delivery ?? null,
 			mode_of_completion: course.mode_of_completion ?? null,
@@ -130,8 +63,7 @@ export default class CourseService {
 				method: a.method ?? null,
 				method_en: a.method_en ?? null,
 				weight: a.weight ?? null
-			})),
-			study_plans: studyPlans
+			}))
 		}
 	}
 
@@ -142,6 +74,7 @@ export default class CourseService {
 			lecturer: unit.lecturer ?? null,
 			capacity: unit.capacity ?? null,
 			note: unit.note ?? null,
+			has_exceptions: unit.has_exceptions,
 			slots: unit.slots.map((slot): MCPCourseUnitSlot => ({
 				id: slot.id,
 				unit_id: slot.unit_id,
@@ -155,28 +88,5 @@ export default class CourseService {
 				location: slot.location ?? null
 			}))
 		}
-	}
-
-	private static async fetchStudyPlanLinks(db: Kysely<Database>, courseIds: number[]): Promise<Map<number, MCPCourse['study_plans']>> {
-		if (!courseIds.length) return new Map()
-		const rows = await db
-			.selectFrom('insis_study_plans_courses as spc')
-			.innerJoin('insis_courses as c', 'c.ident', 'spc.course_ident')
-			.select(['spc.id', 'spc.study_plan_id', 'spc.course_ident', 'spc.group', 'spc.category', 'c.id as course_id'])
-			.where('c.id', 'in', courseIds)
-			.execute()
-		const map = new Map<number, MCPCourse['study_plans']>()
-		for (const row of rows) {
-			const arr = map.get(row.course_id) ?? []
-			arr.push({
-				id: row.id,
-				study_plan_id: row.study_plan_id,
-				course_ident: row.course_ident,
-				group: row.group ?? null,
-				category: row.category ?? null
-			})
-			map.set(row.course_id, arr)
-		}
-		return map
 	}
 }

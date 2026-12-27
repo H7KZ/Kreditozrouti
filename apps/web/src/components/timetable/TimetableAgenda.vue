@@ -9,6 +9,7 @@ import TimetableCoursePanel from '@web/components/timetable/TimetableCoursePanel
 import ICalExportDialog from '@web/components/timetable/ICalExportDialog.vue'
 import { WEEKDAYS } from '@web/constants/timetable'
 import { useTimetableStore } from '@web/stores'
+import { groupUnitsByDay } from '@web/utils/timetable'
 import IconCalendarDown from '~icons/lucide/calendar-arrow-down'
 import IconDownload from '~icons/lucide/download'
 import IconLoaderCircle from '~icons/lucide/loader-circle'
@@ -37,20 +38,7 @@ const showICalDialog = ref(false)
 
 const handleShare = () => shareTimetable(props.units ?? timetableStore.selectedUnits)
 
-const { mergedUnitsByDay } = useSlotMerging(
-	computed(() => {
-		if (props.units) {
-			const map = new Map<Day, SelectedCourseUnit[]>()
-			for (const u of props.units) {
-				if (!u.day) continue
-				if (!map.has(u.day)) map.set(u.day, [])
-				map.get(u.day)!.push(u)
-			}
-			return map
-		}
-		return timetableStore.unitsByDay
-	})
-)
+const { mergedUnitsByDay } = useSlotMerging(computed(() => (props.units ? groupUnitsByDay(props.units) : timetableStore.unitsByDay)))
 
 function dayLabel(day: Day): string {
 	return getDayLabel(day)

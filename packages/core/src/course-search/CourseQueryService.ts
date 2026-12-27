@@ -1,4 +1,4 @@
-import type { Course, CoursesFilter, CourseWithRelations, Database } from '@kreditozrouti/types'
+import type { Course, CourseNameDTO, CoursesFilter, CourseTextsDTO, CourseWithRelations, Database } from '@kreditozrouti/types'
 import type { Kysely } from 'kysely'
 import { sql } from 'kysely'
 import { jsonArrayFrom } from 'kysely/helpers/mysql'
@@ -14,8 +14,30 @@ import {
 } from '@kreditozrouti/types'
 import { INSIS_DAY_NORM, LANGUAGE_NORM, LEVEL_NORM, MODE_OF_COMPLETION_NORM, MODE_OF_DELIVERY_NORM } from '../domain/constants.js'
 import { getSlotType } from '../domain/insis.js'
+import { parsePrerequisites } from '../domain/prerequisites.js'
 import { priorityOf } from '../domain/studyPlan.js'
 import { CourseFilterBuilder } from './CourseFilterBuilder.js'
+import { resolveFilters } from './resolveFilters.js'
+
+const TEXT_FIELDS = [
+	'required_work_experience',
+	'aims_of_the_course',
+	'learning_outcomes',
+	'course_contents',
+	'special_requirements',
+	'guarantors',
+	'last_modified_date',
+	'study_load',
+	'literature_required',
+	'literature_recommended',
+	'aims_of_the_course_en',
+	'learning_outcomes_en',
+	'course_contents_en',
+	'special_requirements_en',
+	'literature_required_en',
+	'literature_recommended_en',
+	'required_work_experience_en'
+] as const satisfies readonly (keyof CourseTextsDTO)[]
 
 /**
  * Loads course pages for search and detail views. Pagination runs on course ids, then units with slots, assessments
@@ -26,7 +48,7 @@ export class CourseQueryService {
 	 * Retrieves a paginated list of courses enriched with all relations.
 	 * Orchestrates count -> ID pagination -> parallel relation loads -> in-memory merge.
 	 *
-	 * @param {Partial<CoursesFilter>} filters - Partial filter criteria to apply.
+	 * @param {Partial<CoursesFilter>} requested - Partial filter criteria to apply.
 	 * @param {number} [limit=20] - Maximum number of courses to return.
 	 * @param {number} [offset=0] - Number of courses to skip for pagination.
 	 * @returns {Promise<{ courses: CourseWithRelations[]; total: number }>} Courses enriched with
@@ -34,7 +56,7 @@ export class CourseQueryService {
 	 */
 	static async getCoursesWithRelations(
 		db: Kysely<Database>,
-		filters: Partial<CoursesFilter>,
+		requested: Partial<CoursesFilter>,
 		limit = 20,
 		offset = 0
 	): Promise<{
@@ -42,13 +64,14 @@ export class CourseQueryService {
 		total: number
 	}> {
 		if (limit <= 0) return { courses: [], total: 0 }
+		const filters = await resolveFilters(db, requested)
 
 		// 1. Count total matching courses
-		const total = await this.countFilteredCourses(db, filters)
+		const total = await this.countFilteredCourses(db, requested)
 		if (total === 0) return { courses: [], total: 0 }
 
 		// 2. Fetch paginated course IDs only
-		const courseIds = await this.fetchPaginatedCourseIds(db, filters, limit, offset)
+		const courseIds = await this.fetchPaginatedCourseIds(db, requested, limit, offset)
 		if (courseIds.length === 0) return { courses: [], total }
 
 		// 3. Load all relations in parallel
@@ -68,6 +91,8 @@ export class CourseQueryService {
 
 		const enrichedCourses = courses.map(course => ({
 			...course,
+			// Read from the text each time: stored codes are only as good as the parser that ran when the page last changed.
+			...parsePrerequisites(course.prerequisites, course.recommended_programmes),
 			mode_of_completion: MODE_OF_COMPLETION_NORM[course.mode_of_completion ?? ''] ?? course.mode_of_completion ?? null,
 			languages: CourseQueryService.normalizePipeField(course.languages, LANGUAGE_NORM),
 			level: LEVEL_NORM[course.level ?? ''] ?? course.level ?? null,
@@ -77,21 +102,25 @@ export class CourseQueryService {
 			assessments: assessmentsMap.get(course.id) ?? [],
 			study_plans: studyPlansMap.get(course.id) ?? []
 		}))
+		// The name of the InSIS editor is stored, but nobody needs it here.
+		for (const course of enrichedCourses) delete (course as Partial<Course>).last_modified_by
+		if (filters.detail === 'list') for (const course of enrichedCourses) for (const field of TEXT_FIELDS) delete (course as Partial<CourseTextsDTO>)[field]
 
 		return { courses: enrichedCourses as unknown as CourseWithRelations[], total }
 	}
 
 	/**
-	 * Fetches the latest version of each course (MAX id per ident) linked to any of the given study plans.
+	 * Fetches the names of the courses of the given study plans, the latest version of each. A plan has up to a thousand
+	 * courses, so nothing else of them is sent.
 	 *
 	 * @param {number[]} studyPlanIds - Study plan IDs to filter by.
-	 * @returns {Promise<Course[]>} Latest version of each course linked to any of the given study plans.
+	 * @returns {Promise<CourseNameDTO[]>} One row per course code.
 	 */
-	static getCoursesByStudyPlan(db: Kysely<Database>, studyPlanIds: number[]): Promise<Course[]> {
-		return db
+	static async getCoursesByStudyPlan(db: Kysely<Database>, studyPlanIds: number[]): Promise<CourseNameDTO[]> {
+		const rows = await db
 			.selectFrom(`${CourseTable._table} as c1`)
 			.innerJoin(`${StudyPlanCourseTable._table} as spc1`, 'c1.id', 'spc1.course_id')
-			.selectAll('c1')
+			.select(['c1.id', 'c1.ident', 'c1.title', 'c1.title_cs', 'c1.title_en', 'c1.ects', 'c1.mode_of_completion'])
 			.distinct()
 			.where('spc1.study_plan_id', 'in', studyPlanIds)
 			.where('c1.id', '=', eb =>
@@ -103,13 +132,18 @@ export class CourseQueryService {
 					.whereRef('c2.ident', '=', 'c1.ident')
 			)
 			.execute()
+		return rows.map(row => ({
+			...row,
+			mode_of_completion: (MODE_OF_COMPLETION_NORM[row.mode_of_completion ?? ''] ?? null) as CourseNameDTO['mode_of_completion']
+		}))
 	}
 
 	/**
-	 * @param {Partial<CoursesFilter>} filters - Active filter criteria.
+	 * @param {Partial<CoursesFilter>} requested - Active filter criteria.
 	 * @returns {Promise<number>} COUNT DISTINCT on c1.id matching the filter.
 	 */
-	static async countFilteredCourses(db: Kysely<Database>, filters: Partial<CoursesFilter>): Promise<number> {
+	static async countFilteredCourses(db: Kysely<Database>, requested: Partial<CoursesFilter>): Promise<number> {
+		const filters = await resolveFilters(db, requested)
 		const query = CourseFilterBuilder.buildFilterQuery(db, filters).select(eb => eb.fn.count<number>('c1.id').distinct().as('total'))
 
 		const result = await query.executeTakeFirst()
@@ -117,12 +151,13 @@ export class CourseQueryService {
 	}
 
 	/**
-	 * @param {Partial<CoursesFilter>} filters - Active filter criteria.
+	 * @param {Partial<CoursesFilter>} requested - Active filter criteria.
 	 * @param {number} limit - Maximum number of IDs to return.
 	 * @param {number} offset - Number of IDs to skip.
 	 * @returns {Promise<number[]>} Ordered page of course IDs.
 	 */
-	static async fetchPaginatedCourseIds(db: Kysely<Database>, filters: Partial<CoursesFilter>, limit: number, offset: number): Promise<number[]> {
+	static async fetchPaginatedCourseIds(db: Kysely<Database>, requested: Partial<CoursesFilter>, limit: number, offset: number): Promise<number[]> {
+		const filters = await resolveFilters(db, requested)
 		const isDefaultSort = !filters.sort_by
 
 		let priorityFacultyId: string | null = null
@@ -140,10 +175,12 @@ export class CourseQueryService {
 
 		let query = CourseFilterBuilder.buildFilterQuery(db, filters).select('c1.id').groupBy('c1.id')
 
-		if (priorityFacultyId) {
+		if (isDefaultSort && filters.found_ids) {
+			query = query.orderBy(sql`MIN(found.position)`)
+		} else if (priorityFacultyId) {
 			query = query.orderBy(sql`CASE WHEN c1.faculty_id = ${priorityFacultyId} THEN 0 ELSE 1 END`).orderBy(sql.ref('c1.ident'), 'asc')
 		} else if (filters.sort_by === 'studolog') {
-			const score = sql`(SELECT sr.score FROM ${sql.table(StudologRatingTable._table)} AS sr WHERE sr.ident = c1.ident)`
+			const score = sql`(SELECT sr.score FROM ${sql.table(StudologRatingTable._table)} AS sr WHERE sr.ident = c1.ident AND sr.checked_at >= CURRENT_TIMESTAMP - INTERVAL 7 DAY)`
 			// Unrated courses come last in both directions.
 			query = query
 				.orderBy(sql`${score} IS NULL`)
@@ -153,7 +190,7 @@ export class CourseQueryService {
 			query = query.orderBy(this.resolveSortColumn(filters.sort_by, 'c1'), filters.sort_dir ?? 'asc')
 		}
 
-		const results = await query.limit(limit).offset(offset).execute()
+		const results = await query.orderBy('c1.ident').orderBy('c1.id').limit(limit).offset(offset).execute()
 		return results.map(r => r.id)
 	}
 
@@ -222,8 +259,11 @@ export class CourseQueryService {
 
 		return units.map(u => ({
 			...u,
+			has_exceptions: Boolean(u.has_exceptions),
 			slots: (u.slots ?? []).map(slot => ({
 				...slot,
+				// Rows from before the job looked at the date are stored as weekly.
+				frequency: slot.date ? ('single' as const) : slot.frequency,
 				day: slot.day ? (INSIS_DAY_NORM[slot.day] ?? null) : null,
 				type: getSlotType({ type: slot.type })
 			}))
@@ -282,7 +322,6 @@ export class CourseQueryService {
 
 	private static resolveSortColumn(sortBy?: string, tableAlias = 'c1'): ReturnType<typeof sql.ref> {
 		const sortMap: Record<string, string> = {
-			relevance: 'fts.relevance_score',
 			ident: `${tableAlias}.ident`,
 			title: `${tableAlias}.title`,
 			ects: `${tableAlias}.ects`,

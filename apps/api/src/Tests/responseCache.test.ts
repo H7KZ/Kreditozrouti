@@ -8,13 +8,15 @@ const stored = new Map<string, Buffer>()
 vi.mock('@api/clients', () => ({
 	redis: {
 		getBuffer: (key: string) => Promise.resolve(stored.get(key) ?? null),
-		set: (key: string, value: Buffer) => Promise.resolve(stored.set(key, value)),
+		set: () => Promise.resolve(null),
+		eval: (_script: string, _keys: number, key: string, _state: string, value: Buffer) => Promise.resolve(stored.set(key, value)),
 		info: () => Promise.resolve('used_memory:1\r\nmaxmemory:0\r\n')
 	}
 }))
 vi.mock('@api/Config/Config', () => ({ default: { cacheDisabled: false } }))
 
 const { withCache } = await import('../Middlewares/CacheMiddleware')
+const { createCapacity } = await import('../Utils/capacity')
 const { CourseCacheService } = await import('../Services/Course/CourseCacheService')
 const { StudyPlanCacheService } = await import('../Services/StudyPlan/StudyPlanCacheService')
 
@@ -23,12 +25,23 @@ const app = express()
 let computed = 0
 for (const name of ['courses', 'study_plans']) {
 	const router = Router()
-	router.post('/', express.json(), withCache(300), (_req, res) => {
+	router.post('/', express.json(), withCache(300), (req, res) => {
 		computed++
-		res.json({ from: name })
+		if ((req.body as { bad?: boolean }).bad) res.status(403).json({ error: name })
+		else res.json({ from: name })
 	})
 	app.use(`/${name}`, router)
 }
+app.post(
+	'/busy',
+	express.json(),
+	withCache(300),
+	createCapacity({ slots: 2, maxWaitMs: 5000, answerWithinMs: 6000 })(async (_req, res) => {
+		computed++
+		await new Promise(resolve => setTimeout(resolve, 60))
+		res.json({ from: 'busy' })
+	})
+)
 const server = app.listen(0)
 let base = ''
 
@@ -65,6 +78,36 @@ describe('response cache', () => {
 
 		expect(await search('courses', { exclude_times: [{ time_from: 480, day: 'monday' }], limit: 20 })).toEqual({ from: 'courses' })
 		expect(computed).toBe(1)
+	})
+})
+
+describe('many equal searches at once', () => {
+	it('are computed only as often as the server works on requests at the same time', async () => {
+		await Promise.all(Array.from({ length: 12 }, () => search('busy', { limit: 50 })))
+		expect(computed).toBe(2)
+	})
+})
+
+describe('answers from the cache', () => {
+	const send = (body: object) => fetch(`${base}/courses`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+
+	it('have the status and content type of the computed ones', async () => {
+		const first = await send({ limit: 1 })
+		await entries(1)
+		const second = await send({ limit: 1 })
+
+		expect(computed).toBe(1)
+		expect(second.status).toBe(200)
+		expect(second.headers.get('content-type')).toBe(first.headers.get('content-type'))
+		expect(await second.text()).toBe(await first.text())
+	})
+
+	it('never repeat an error', async () => {
+		expect((await send({ bad: true })).status).toBe(403)
+		expect((await send({ bad: true })).status).toBe(403)
+
+		expect(computed).toBe(2)
+		expect(stored.size).toBe(0)
 	})
 })
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { OptimizerCandidateDTO } from '@kreditozrouti/types'
+import type { OptimizerCandidateDTO, RemovalCandidateDTO } from '@kreditozrouti/types'
 import { MAX_POOL_SIZE } from '@kreditozrouti/core/domain/optimizer'
 import type { OptimizerResults, OptimizerState, SelectedCourseUnit } from '@web/types'
 import { computed, onMounted, ref, watch } from 'vue'
@@ -96,7 +96,9 @@ function applyCandidate() {
 function handleGridPreview(candidate: OptimizerCandidateDTO) {
 	openPreview(
 		candidate,
-		'dropped_course_title' in candidate ? t('components.optimizer.OptimizerTab.dropsTitle', { course: String(candidate.dropped_course_title) }) : undefined
+		'dropped_course' in candidate
+			? t('components.optimizer.OptimizerTab.dropsTitle', { course: (candidate as RemovalCandidateDTO).dropped_course.course_title })
+			: undefined
 	)
 }
 

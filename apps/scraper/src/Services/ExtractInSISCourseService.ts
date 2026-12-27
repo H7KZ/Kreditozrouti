@@ -9,6 +9,7 @@ import type {
 	ScraperInSISFaculty
 } from '@kreditozrouti/types'
 import type { CheerioAPI } from 'cheerio'
+import { InSISDayValues } from '@kreditozrouti/types'
 import * as cheerio from 'cheerio'
 import MarkdownService from '@scraper/Services/MarkdownService'
 import { cleanText, getRowValueCaseInsensitive, getSectionContent, parseMultiLineCell, sanitizeBodyHtml, serializeValue } from '@scraper/Utils/HTMLUtils'
@@ -26,10 +27,49 @@ export interface ScraperInSISCourseEnFields {
 }
 
 /**
- * Part of every course content hash. Raise it whenever a change here alters the stored data: pages whose HTML did not
- * change are skipped by hash, so without a new version their rows would keep what the old extractor produced.
+ * Part of every course content hash. The API skips a course whose hash it has stored, and the hash covers what was
+ * extracted. So raise this when the API stores the same extracted data differently, or stored rows keep the old form.
  */
-export const COURSE_EXTRACTOR_VERSION = 2
+export const COURSE_EXTRACTOR_VERSION = 3
+
+/**
+ * InSIS prints all of these on every syllabus, also beside an empty value. Without one of them the page has another
+ * layout, and its values would be read as empty.
+ */
+const SYLLABUS_LABELS = [
+	'Kód předmětu:',
+	'Název v jazyce výuky:',
+	'Název česky:',
+	'Název anglicky:',
+	'Počet přidělených ECTS kreditů:',
+	'Forma výuky:',
+	'Forma ukončení:',
+	'Jazyk výuky:',
+	'Semestr:',
+	'Doporučený typ a ročník studia:',
+	'Vyučující:',
+	'Omezení pro zápis:',
+	'Doporučené doplňky:',
+	'Vyžadovaná praxe:',
+	'Zaměření předmětu:',
+	'Výsledky učení:',
+	'Obsah předmětu:',
+	'Zvláštní podmínky a podrobnosti:',
+	'Literatura:',
+	'Způsoby a kritéria hodnocení',
+	'Způsob studia'
+]
+
+const SCHEDULE_PATTERNS = {
+	/** What InSIS prints while a day, time or room is not known. */
+	unknown: /^(?:-|\?+)?$/,
+	day: new RegExp(`^(?:${InSISDayValues.join('|')})$`),
+	date: /^\d{1,2}\.\d{1,2}\.\d{4}$/,
+	time: /^(?:[01]?\d|2[0-3]):[0-5]\d ?- ?(?:[01]?\d|2[0-3]):[0-5]\d$/
+}
+
+/** The timetable is read by position, so it is only read when exactly these columns are there in this order. */
+const TIMETABLE_COLUMNS = ['Den', 'Čas', 'Místnost', 'Typ akce', 'Četnost', 'Vyučující', 'Kapacita', 'Výjimky', 'Poznámka']
 
 /**
  * Extracts course data from InSIS syllabus pages.
@@ -63,6 +103,16 @@ export default class ExtractInSISCourseService {
 		return $('div.text')
 			.toArray()
 			.some(el => $(el).text().replace(/\s+/g, ' ').includes('neexistuje nebo jeho sylabus není veřejně přístupný'))
+	}
+
+	/** The labels a syllabus always has and this page has not. */
+	static missingLabels(html: string): string[] {
+		const $ = cheerio.load(html)
+		const cells = $('td')
+			.not(':has(table)')
+			.toArray()
+			.map(el => cleanText($(el).text()).toLowerCase())
+		return SYLLABUS_LABELS.filter(label => !cells.some(cell => cell.startsWith(label.toLowerCase())))
 	}
 
 	/**
@@ -176,12 +226,12 @@ export default class ExtractInSISCourseService {
 				if (!name) return
 				const sibling = (el as { nextSibling: { nodeValue?: string | null } | null }).nextSibling
 				const nextText = sibling?.nodeValue ?? ''
-				const role = nextText.includes('(garant)') ? 'guarantor' : 'lecturer'
-				if (role === 'guarantor') {
-					guarantors.push(name)
-				} else {
-					lecturers.push(name)
-				}
+				// InSIS lists every role of a person in one bracket, e.g. "(cvičící, garant, zkoušející)".
+				const roles = (/\(([^)]*)\)/.exec(nextText)?.[1] ?? '').split(',').map(cleanText)
+				const isGuarantor = roles.includes('garant')
+				const role = isGuarantor ? 'guarantor' : 'lecturer'
+				if (isGuarantor) guarantors.push(name)
+				if (!isGuarantor || roles.length > 1) lecturers.push(name)
 
 				const personId = /clovek\.pl\?id=(\d+)/.exec($(el).attr('href') ?? '')?.[1]
 				if (personId) {
@@ -214,36 +264,7 @@ export default class ExtractInSISCourseService {
 		const special_requirements =
 			getSectionContent($, 'Zvláštní podmínky a podrobnosti:') ?? getRowValueCaseInsensitive($, 'Zvláštní podmínky a podrobnosti:')
 
-		let literature_required: string | null = null
-		let literature_recommended: string | null = null
-		const literatureHeaderRow = $('td')
-			.filter((_, el) => cleanText($(el).text()).includes('Literatura:'))
-			.parent('tr')
-
-		if (literatureHeaderRow.length && literatureHeaderRow.next('tr').length) {
-			const literatureCell = literatureHeaderRow.next('tr').find('td')
-			const rawHtml = literatureCell.html() ?? ''
-
-			const splitIndex = rawHtml.search(/Doporu[cč]en[aá]:/i)
-			if (splitIndex !== -1) {
-				const requiredHtml = rawHtml.slice(0, splitIndex)
-				const recommendedHtml = rawHtml.slice(splitIndex)
-
-				const requiredStripped = requiredHtml.replace(/Z[aá]kladn[ií]:/i, '').trim()
-
-				const $req = cheerio.load(`<td>${requiredStripped}</td>`)
-				const $rec = cheerio.load(`<td>${recommendedHtml}</td>`)
-
-				const reqMd = MarkdownService.formatCheerioElementToMarkdown($req('td'))
-				const recMd = MarkdownService.formatCheerioElementToMarkdown($rec('td'))
-
-				literature_required = reqMd && reqMd.trim().length > 0 ? reqMd : null
-				literature_recommended = recMd && recMd.trim().length > 0 ? recMd : null
-			} else {
-				const fullMd = MarkdownService.formatCheerioElementToMarkdown(literatureCell)
-				literature_required = fullMd && fullMd.trim().length > 0 ? fullMd : null
-			}
-		}
+		const literature = this.extractLiterature($, { section: 'Literatura:', required: 'Základní:', recommended: 'Doporučená:' })
 
 		return {
 			prerequisites,
@@ -253,9 +274,38 @@ export default class ExtractInSISCourseService {
 			learning_outcomes,
 			course_contents,
 			special_requirements,
-			literature_required,
-			literature_recommended
+			literature_required: literature.required,
+			literature_recommended: literature.recommended
 		}
+	}
+
+	/**
+	 * InSIS prints one table with the headings in rows of their own, each followed by its books. Books in front of any
+	 * heading count as required.
+	 */
+	private static extractLiterature(
+		$: CheerioAPI,
+		labels: { section: string; required: string; recommended: string }
+	): { required: string | null; recommended: string | null } {
+		const cell = $('td')
+			.filter((_, el) => cleanText($(el).text()) === labels.section)
+			.first()
+			.parent('tr')
+			.next('tr')
+			.children('td')
+		const rows = cell.children('table').find('> tbody > tr').toArray()
+		if (rows.length === 0) return { required: MarkdownService.formatCheerioElementToMarkdown(cell).trim() || null, recommended: null }
+
+		const parts: Record<'required' | 'recommended', string[]> = { required: [], recommended: [] }
+		let part: keyof typeof parts = 'required'
+		for (const row of rows) {
+			const text = cleanText($(row).text())
+			if (text === labels.required) part = 'required'
+			else if (text === labels.recommended) part = 'recommended'
+			else parts[part].push($(row).children('td').html() ?? '')
+		}
+		const toMarkdown = (cells: string[]) => MarkdownService.formatCheerioElementToMarkdown(cheerio.load(cells.join('<br>'))('body')).trim() || null
+		return { required: toMarkdown(parts.required), recommended: toMarkdown(parts.recommended) }
 	}
 
 	static extractEnglishFields(html: string): ScraperInSISCourseEnFields {
@@ -271,44 +321,15 @@ export default class ExtractInSISCourseService {
 		const special_requirements_en =
 			getSectionContent($, 'Special requirements and details:') ?? getRowValueCaseInsensitive($, 'Special requirements and details:')
 
-		let literature_required_en: string | null = null
-		let literature_recommended_en: string | null = null
-		const literatureHeaderRow = $('td')
-			.filter((_, el) => cleanText($(el).text()).includes('Reading:'))
-			.parent('tr')
-
-		if (literatureHeaderRow.length && literatureHeaderRow.next('tr').length) {
-			const literatureCell = literatureHeaderRow.next('tr').find('td')
-			const rawHtml = literatureCell.html() ?? ''
-
-			const splitIndex = rawHtml.search(/Recommended:/i)
-			if (splitIndex !== -1) {
-				const requiredHtml = rawHtml.slice(0, splitIndex)
-				const recommendedHtml = rawHtml.slice(splitIndex)
-
-				const requiredStripped = requiredHtml.replace(/Basic:/i, '').trim()
-
-				const $req = cheerio.load(requiredStripped)
-				const $rec = cheerio.load(recommendedHtml)
-
-				const reqMd = MarkdownService.formatCheerioElementToMarkdown($req('body'))
-				const recMd = MarkdownService.formatCheerioElementToMarkdown($rec('body'))
-
-				literature_required_en = reqMd && reqMd.trim().length > 0 ? reqMd : null
-				literature_recommended_en = recMd && recMd.trim().length > 0 ? recMd : null
-			} else {
-				const fullMd = MarkdownService.formatCheerioElementToMarkdown(literatureCell)
-				literature_required_en = fullMd && fullMd.trim().length > 0 ? fullMd : null
-			}
-		}
+		const literature = this.extractLiterature($, { section: 'Reading:', required: 'Basic:', recommended: 'Recommended:' })
 
 		return {
 			aims_of_the_course_en,
 			learning_outcomes_en,
 			course_contents_en,
 			special_requirements_en,
-			literature_required_en,
-			literature_recommended_en,
+			literature_required_en: literature.required,
+			literature_recommended_en: literature.recommended,
 			prerequisites_en,
 			recommended_programmes_en,
 			required_work_experience_en
@@ -388,12 +409,11 @@ export default class ExtractInSISCourseService {
 	}
 
 	/**
-	 * InSIS prints the section on every syllabus and says so when nothing is scheduled, so a missing section is null
-	 * (the layout changed) and must not be read as an empty timetable.
+	 * InSIS prints the section on every syllabus and says so in one wide cell when nothing is scheduled. Anything else, a
+	 * missing section, other columns, a row of another width or a day or time written in an unknown way, is null: the
+	 * layout changed, and what was stored must not be read as cancelled or as classes without a time.
 	 */
 	private static extractTimetable($: CheerioAPI): ScraperInSISCourseTimetableUnit[] | null {
-		const units = new Set<ScraperInSISCourseTimetableUnit>()
-
 		const header = $('td, b, strong')
 			.filter((_, el) => cleanText($(el).text()).includes('Periodické rozvrhové akce'))
 			.last()
@@ -403,16 +423,29 @@ export default class ExtractInSISCourseService {
 		const table = header.closest('tr').next('tr').find('table')
 		if (!table.length) return null
 
-		table.find('tbody tr').each((_, row) => {
-			const cols = $(row).find('td')
-			if (cols.length < 7) return
+		const columns = table
+			.find('th')
+			.toArray()
+			.map(el => cleanText($(el).text()))
+		if (columns.join('|') !== TIMETABLE_COLUMNS.join('|')) return null
 
-			const unit = this.processTimetableRow($, cols as any)
+		const rows = table
+			.find('tbody tr')
+			.toArray()
+			.map(row => $(row).find('td'))
+		if (rows.length === 1 && rows[0].length === 1) return []
+		if (rows.length === 0 || rows.some(cols => cols.length !== TIMETABLE_COLUMNS.length)) return null
+		if (!rows.every(cols => this.hasReadableTimes($, cols.toArray()))) return null
 
-			if (unit) units.add(unit)
-		})
+		return rows.map(cols => this.processTimetableRow($, cols as any)).filter(unit => unit !== null)
+	}
 
-		return Array.from(units)
+	private static hasReadableTimes($: CheerioAPI, [dayOrDates, times]: unknown[]): boolean {
+		const { unknown, day, date, time } = SCHEDULE_PATTERNS
+		return (
+			parseMultiLineCell($, dayOrDates).every(text => unknown.test(text) || day.test(text) || date.test(text)) &&
+			parseMultiLineCell($, times).every(text => unknown.test(text) || time.test(text))
+		)
 	}
 
 	private static processTimetableRow($: CheerioAPI, cols: cheerio.Cheerio<Element>): ScraperInSISCourseTimetableUnit | null {
@@ -425,7 +458,7 @@ export default class ExtractInSISCourseService {
 		const frequencies = parseMultiLineCell($, colElements[4])
 		const lecturer = cleanText($(colElements[5] as any).text())
 		const capacity = parseInt(cleanText($(colElements[6] as any).text()), 10)
-		const noteText = colElements.length > 8 ? cleanText($(colElements[8] as any).text()) : ''
+		const noteText = cleanText($(colElements[8] as any).text())
 
 		if (dayOrDates.length === 0) return null
 
@@ -448,13 +481,15 @@ export default class ExtractInSISCourseService {
 			lecturer: serializeValue(lecturer),
 			capacity: Number.isNaN(capacity) ? null : capacity,
 			note: serializeValue(noteText === '-' ? null : noteText),
+			// An icon, whose text opens only for people signed in to InSIS.
+			has_exceptions: $(colElements[7] as any).find('[title="Výjimky"]').length > 0,
 			slots: Array.from(slots)
 		}
 	}
 
 	private static createTimetableSlot(dayOrDate: string, time: string, location: string, type: string, frequency: string): ScraperInSISCourseTimetableSlot {
 		const [time_from, time_to] = time.includes('-') ? time.split('-').map(t => t.trim()) : ['', '']
-		const isDate = /^\d{1,2}\.\d{1,2}\.\d{4}$/.test(dayOrDate)
+		const isDate = SCHEDULE_PATTERNS.date.test(dayOrDate)
 
 		return {
 			type: serializeValue(type),

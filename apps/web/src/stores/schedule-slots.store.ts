@@ -5,8 +5,8 @@ import analytics from '@web/analytics'
 import { STORAGE_KEYS } from '@web/constants/storage.ts'
 import { useFeedbackStore } from '@web/stores/feedback.store'
 import { useTimetableStore } from '@web/stores/timetable.store'
-import { migrateLegacyDay } from '@web/utils/day'
-import { loadFromStorage, saveToStorage } from '@web/utils/localstorage.ts'
+import { loadFromStorage, saveToStorage, watchStorage } from '@web/utils/localstorage.ts'
+import { holdsSameSchedules } from '@web/utils/timetable'
 
 export const useScheduleSlotsStore = defineStore('schedule-slots', () => {
 	const slots = ref<SavedScheduleSlot[]>([])
@@ -144,15 +144,19 @@ export const useScheduleSlotsStore = defineStore('schedule-slots', () => {
 	}
 
 	function hydrate() {
+		load()
+		watchStorage(STORAGE_KEYS.SCHEDULE_SLOTS, load)
+	}
+
+	/** Returns whether the saved schedules are different from before. */
+	function load(): boolean {
+		const before = snapshot()
 		const state = loadFromStorage<PersistedScheduleSlotsState>(STORAGE_KEYS.SCHEDULE_SLOTS)
 		if (state) {
-			// TEMP: migrate old InSIS Czech day strings - remove after 2026-07-25
-			slots.value = state.slots.map(slot => ({
-				...slot,
-				units: slot.units.map(u => ({ ...u, day: migrateLegacyDay(u.day) }))
-			}))
+			slots.value = state.slots
 			activeSlotId.value = state.activeSlotId
 		}
+		return !holdsSameSchedules(before, snapshot())
 	}
 
 	return {

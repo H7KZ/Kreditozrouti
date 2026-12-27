@@ -14,9 +14,6 @@ version: 2
 
 multi-ecosystem-groups:
   all-dependencies:
-    # develop: this repository integrates on develop and releases by PR develop -> main.
-    # Security-update PRs always target the default branch (main), whatever target-branch says.
-    target-branch: develop
     schedule:
       interval: monthly
       time: '06:00'

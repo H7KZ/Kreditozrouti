@@ -8,9 +8,12 @@
 #          image_digest (immutable registry manifest digest)
 # Also publishes the <environment>-<source SHA> tag that reuse mode looks up.
 #
-# Runs on the self-hosted runner (GitHub-hosted fallback via _runner.yml where it exists). Watch VPS load: a Docker
-# build there can starve the stacks it serves. GHCR push uses GITHUB_TOKEN, so it needs no extra secrets.
-# Deploy jobs verify the pinned host fingerprint.
+# Runs on the self-hosted runner when it is idle, else on a GitHub-hosted one (_runner.yml); never on the VPS.
+# GHCR push uses GITHUB_TOKEN, so it needs no extra secrets. Deploy jobs verify the pinned host fingerprint.
+#
+# Every image carries its provenance and a package list (SBOM), and a signed statement which commit and workflow built
+# it: `gh attestation verify oci://ghcr.io/h7kz/kreditozrouti/<service>@<digest> --repo H7KZ/Kreditozrouti`.
+# The caller has to grant `id-token: write` and `attestations: write`; a called workflow cannot raise its permissions.
 # ==============================================================================
 
 name: Build Service (reusable)
@@ -67,6 +70,8 @@ jobs:
     permissions:
       contents: read
       packages: write
+      id-token: write
+      attestations: write
 
     outputs:
       image_tag: ${{ steps.meta.outputs.image_tag }}
@@ -78,6 +83,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.source_commit }}
+          persist-credentials: false
 
       - name: Extract Metadata
         id: meta
@@ -109,6 +115,8 @@ jobs:
           context: .
           file: ./apps/${{ inputs.service }}/Dockerfile
           push: true
+          provenance: mode=max
+          sbom: true
           no-cache: ${{ inputs.no_cache }}
           tags: |
             ghcr.io/${{ steps.meta.outputs.image_prefix }}/${{ inputs.service }}:${{ steps.meta.outputs.image_tag }}
@@ -125,6 +133,12 @@ jobs:
           cache-from: ${{ !inputs.no_cache && format('type=gha,scope={0}-{1}', inputs.service, inputs.environment) || '' }}
           cache-to: type=gha,mode=max,scope=${{ inputs.service }}-${{ inputs.environment }}
           platforms: linux/amd64
+
+      - name: Sign the build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ghcr.io/${{ steps.meta.outputs.image_prefix }}/${{ inputs.service }}
+          subject-digest: ${{ steps.build-image.outputs.digest }}
 
       - name: Summarize image digest
         env:

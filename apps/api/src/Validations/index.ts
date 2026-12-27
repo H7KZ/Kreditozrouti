@@ -5,9 +5,24 @@ export const SemesterSchema = z.enum(InSISSemesterValues)
 
 export const DaySchema = z.enum(DayValues)
 
+/** Most meetings a shared or exported timetable can hold. Combined study with many single dates needs well over 50. */
+export const MAX_TIMETABLE_MEETINGS = 200
+
+/** Date of a class on a single day, as InSIS writes it. */
+export const SlotDateSchema = z.string().regex(/^\d{1,2}\.\d{1,2}\.\d{4}$/, 'Must be DD.MM.YYYY')
+
+/** Minutes from midnight, or null: InSIS lists a few classes without a time. */
+export const ClassTimeSchema = z.number().int().min(0).max(1439).nullable()
+
+/** A semester of an academic year, by the first calendar year of that year. */
+export const PeriodSchema = z.object({ semester: SemesterSchema, year: z.number().int() })
+
 export const TimeSelectionSchema = z
 	.object({
 		slot_id: z.number().optional(),
+		course_id: z.number().optional(),
+		weeks: z.enum(['odd', 'even']).optional(),
+		period: PeriodSchema.optional(),
 		day: DaySchema.nullable().optional(),
 		date: z.coerce.date().nullable().optional(),
 		time_from: z.coerce.number().min(0).max(1439),

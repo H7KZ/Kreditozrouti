@@ -74,6 +74,10 @@ const { t } = i18n.global
 
 **Times** are **minutes from midnight** (0-1439). `7:30` = 450, `20:00` = 1200.
 
+**Storage** goes through `utils/localstorage.ts` only (`loadFromStorage`, `saveToStorage`, `loadText`, `saveText`): it keeps damaged
+values, reports a failed save and never overwrites the data of a newer version. A shape that changes incompatibly needs a new
+`version`.
+
 **localStorage keys:**
 
 ```

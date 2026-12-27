@@ -654,6 +654,18 @@
 		}
 	},
 	"stores": {
+		"storage": {
+			"blocked": {
+				"title": "Your browser does not allow saving data",
+				"description": "The timetable will be gone when you close the page, so save it as a link."
+			},
+			"unsaved": {
+				"title": "The timetable could not be saved in your browser",
+				"description": "Send yourself a link before you close the page."
+			},
+			"unreadable": "Part of your saved timetable could not be read. Check that nothing is missing.",
+			"otherTab": "We loaded the changes from your other tab."
+		},
 		"timetable": {
 			"errors": {
 				"slotAlreadySelected": "This slot is already selected",
@@ -709,8 +721,15 @@
 		"title": "Do you like Kreditožrouti?",
 		"thumbsUp": "I like the app",
 		"thumbsDown": "I don't like the app",
-		"ratingScaleLabel": "How many cookies would you give us?",
-		"cookieLabel": "Rate {n} out of 5 cookies",
+		"announcement": "Do you like Kreditožrouti? You can rate it at the end of the page.",
+		"ratingScaleLabel": "How is the app to use? (optional)",
+		"ratings": {
+			"terrible": "Terrible",
+			"poor": "Poor",
+			"okay": "Okay",
+			"good": "Good",
+			"great": "Great"
+		},
 		"commentLabel": "Anything to add? (optional)",
 		"commentPlaceholder": "Tell us what worked or what didn't",
 		"piiHint": "Please don't include personal information.",

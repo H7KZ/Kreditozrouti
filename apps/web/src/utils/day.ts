@@ -15,6 +15,12 @@ export function migrateLegacyDay(day: string | null | undefined): Day | undefine
 	return (INSIS_DAY_NORM[day] ?? day) as Day
 }
 
+/** `YYYY-MM-DD` of a DD.MM.YYYY date, which `new Date()` cannot read. */
+export function toIsoDate(date: string): string {
+	const [day = '', month = '', year = ''] = date.split('.')
+	return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`
+}
+
 export function getDayIndex(day: Day | null | undefined): number {
 	if (!day) return 999
 	const index = DAYS_ORDER.indexOf(day)

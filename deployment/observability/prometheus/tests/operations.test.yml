@@ -1,0 +1,482 @@
+rule_files:
+    - ../rules/recording.yml
+    - ../rules/alerts.yml
+evaluation_interval: 30s
+tests:
+    - name: 'ReplicaDown: two of each answer'
+      interval: 1m
+      input_series:
+          - series: up{project="kreditozrouti", env="production", service="api", job="kreditozrouti/api", instance="kreditozrouti-api-1"}
+            values: 1x60
+          - series: up{project="kreditozrouti", env="production", service="api", job="kreditozrouti/api", instance="kreditozrouti-api-2"}
+            values: 1x60
+          - series: up{project="kreditozrouti", env="production", service="scraper", job="kreditozrouti/scraper", instance="kreditozrouti-scraper-1"}
+            values: 1x60
+          - series: up{project="kreditozrouti", env="production", service="scraper", job="kreditozrouti/scraper", instance="kreditozrouti-scraper-2"}
+            values: 1x60
+      alert_rule_test:
+          - eval_time: 30m
+            alertname: ReplicaDown
+            exp_alerts: []
+    - name: 'ReplicaDown: a deploy replaces the replicas one after the other'
+      interval: 1m
+      input_series:
+          - series: up{project="kreditozrouti", env="production", service="scraper", job="kreditozrouti/scraper", instance="kreditozrouti-scraper-1"}
+            values: 1x60
+          - series: up{project="kreditozrouti", env="production", service="scraper", job="kreditozrouti/scraper", instance="kreditozrouti-scraper-2"}
+            values: 1x60
+          - series: up{project="kreditozrouti", env="production", service="api", job="kreditozrouti/api", instance="kreditozrouti-api-1"}
+            values: 1x10 stale _x3 1x40
+          - series: up{project="kreditozrouti", env="production", service="api", job="kreditozrouti/api", instance="kreditozrouti-api-2"}
+            values: 1x13 stale _x3 1x40
+          - series: up{project="kreditozrouti", env="production", service="api", job="kreditozrouti/api", instance="kreditozrouti-api-3"}
+            values: _x9 1x10 stale
+      alert_rule_test:
+          - eval_time: 25m
+            alertname: ReplicaDown
+            exp_alerts: []
+    - name: 'ReplicaDown: one api container is gone'
+      interval: 1m
+      input_series:
+          - series: up{project="kreditozrouti", env="production", service="scraper", job="kreditozrouti/scraper", instance="kreditozrouti-scraper-1"}
+            values: 1x60
+          - series: up{project="kreditozrouti", env="production", service="scraper", job="kreditozrouti/scraper", instance="kreditozrouti-scraper-2"}
+            values: 1x60
+          - series: up{project="kreditozrouti", env="production", service="api", job="kreditozrouti/api", instance="kreditozrouti-api-1"}
+            values: 1x60
+          - series: up{project="kreditozrouti", env="production", service="api", job="kreditozrouti/api", instance="kreditozrouti-api-2"}
+            values: 1x10 stale
+      alert_rule_test:
+          - eval_time: 17m
+            alertname: ReplicaDown
+            exp_alerts:
+                - exp_labels:
+                      project: kreditozrouti
+                      env: production
+                      service: api
+                      severity: warning
+                  exp_annotations:
+                      summary: One Kreditozrouti api replica is down
+                      description: Only one of the two production api containers has answered for 5 minutes. It still does the work, but nothing takes over if it stops too.
+                      dashboard: https://grafana.jankominek.com/d/kreditozrouti-overview
+                      runbook_url: https://github.com/H7KZ/Kreditozrouti/blob/main/docs/runbooks/alerts.md#replicadown
+    - name: 'ReplicaDown: one api container does not answer'
+      interval: 1m
+      input_series:
+          - series: up{project="kreditozrouti", env="production", service="scraper", job="kreditozrouti/scraper", instance="kreditozrouti-scraper-1"}
+            values: 1x60
+          - series: up{project="kreditozrouti", env="production", service="scraper", job="kreditozrouti/scraper", instance="kreditozrouti-scraper-2"}
+            values: 1x60
+          - series: up{project="kreditozrouti", env="production", service="api", job="kreditozrouti/api", instance="kreditozrouti-api-1"}
+            values: 1x60
+          - series: up{project="kreditozrouti", env="production", service="api", job="kreditozrouti/api", instance="kreditozrouti-api-2"}
+            values: 1x10 0x50
+      alert_rule_test:
+          - eval_time: 17m
+            alertname: ReplicaDown
+            exp_alerts:
+                - exp_labels:
+                      project: kreditozrouti
+                      env: production
+                      service: api
+                      severity: warning
+                  exp_annotations:
+                      summary: One Kreditozrouti api replica is down
+                      description: Only one of the two production api containers has answered for 5 minutes. It still does the work, but nothing takes over if it stops too.
+                      dashboard: https://grafana.jankominek.com/d/kreditozrouti-overview
+                      runbook_url: https://github.com/H7KZ/Kreditozrouti/blob/main/docs/runbooks/alerts.md#replicadown
+    - name: 'ReplicaDown: one scraper container is gone'
+      interval: 1m
+      input_series:
+          - series: up{project="kreditozrouti", env="production", service="api", job="kreditozrouti/api", instance="kreditozrouti-api-1"}
+            values: 1x60
+          - series: up{project="kreditozrouti", env="production", service="api", job="kreditozrouti/api", instance="kreditozrouti-api-2"}
+            values: 1x60
+          - series: up{project="kreditozrouti", env="production", service="scraper", job="kreditozrouti/scraper", instance="kreditozrouti-scraper-1"}
+            values: 1x60
+          - series: up{project="kreditozrouti", env="production", service="scraper", job="kreditozrouti/scraper", instance="kreditozrouti-scraper-2"}
+            values: 1x10 stale
+      alert_rule_test:
+          - eval_time: 17m
+            alertname: ReplicaDown
+            exp_alerts:
+                - exp_labels:
+                      project: kreditozrouti
+                      env: production
+                      service: scraper
+                      severity: warning
+                  exp_annotations:
+                      summary: One Kreditozrouti scraper replica is down
+                      description: Only one of the two production scraper containers has answered for 5 minutes. It still does the work, but nothing takes over if it stops too.
+                      dashboard: https://grafana.jankominek.com/d/kreditozrouti-overview
+                      runbook_url: https://github.com/H7KZ/Kreditozrouti/blob/main/docs/runbooks/alerts.md#replicadown
+    - name: 'DataStoreDown: both stores answer'
+      interval: 1m
+      input_series:
+          - series: data_store_up{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-1", store="mysql"}
+            values: 1x60
+          - series: data_store_up{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-2", store="mysql"}
+            values: 1x60
+          - series: data_store_up{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-1", store="redis"}
+            values: 1x60
+          - series: data_store_up{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-2", store="redis"}
+            values: 1x60
+      alert_rule_test:
+          - eval_time: 30m
+            alertname: DataStoreDown
+            exp_alerts: []
+    - name: 'DataStoreDown: MySQL restarts within a minute'
+      interval: 1m
+      input_series:
+          - series: data_store_up{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-1", store="mysql"}
+            values: 1x10 0 1x40
+          - series: data_store_up{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-2", store="mysql"}
+            values: 1x10 0 1x40
+          - series: data_store_up{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-1", store="redis"}
+            values: 1x60
+          - series: data_store_up{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-2", store="redis"}
+            values: 1x60
+      alert_rule_test:
+          - eval_time: 13m
+            alertname: DataStoreDown
+            exp_alerts: []
+    - name: 'DataStoreDown: one replica still reaches Redis'
+      interval: 1m
+      input_series:
+          - series: data_store_up{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-1", store="redis"}
+            values: 1x10 0x50
+          - series: data_store_up{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-2", store="redis"}
+            values: 1x60
+          - series: data_store_up{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-1", store="mysql"}
+            values: 1x60
+          - series: data_store_up{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-2", store="mysql"}
+            values: 1x60
+      alert_rule_test:
+          - eval_time: 30m
+            alertname: DataStoreDown
+            exp_alerts: []
+    - name: 'DataStoreDown: MySQL is away'
+      interval: 1m
+      input_series:
+          - series: data_store_up{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-1", store="mysql"}
+            values: 1x10 0x50
+          - series: data_store_up{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-2", store="mysql"}
+            values: 1x10 0x50
+          - series: data_store_up{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-1", store="redis"}
+            values: 1x60
+          - series: data_store_up{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-2", store="redis"}
+            values: 1x60
+      alert_rule_test:
+          - eval_time: 14m
+            alertname: DataStoreDown
+            exp_alerts:
+                - exp_labels:
+                      project: kreditozrouti
+                      env: production
+                      store: mysql
+                      severity: critical
+                      service: api
+                  exp_annotations:
+                      summary: Kreditozrouti cannot use mysql
+                      description: No api replica has got a usable answer from mysql for 2 minutes. MySQL has to answer a query, Redis has to accept a write (a full or read-only Redis counts as down).
+                      dashboard: https://grafana.jankominek.com/d/kreditozrouti-service-api
+                      runbook_url: https://github.com/H7KZ/Kreditozrouti/blob/main/docs/runbooks/alerts.md#datastoredown
+    - name: 'DataStoreDown: Redis is away'
+      interval: 1m
+      input_series:
+          - series: data_store_up{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-1", store="redis"}
+            values: 1x10 0x50
+          - series: data_store_up{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-2", store="redis"}
+            values: 1x10 0x50
+          - series: data_store_up{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-1", store="mysql"}
+            values: 1x60
+          - series: data_store_up{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-2", store="mysql"}
+            values: 1x60
+      alert_rule_test:
+          - eval_time: 14m
+            alertname: DataStoreDown
+            exp_alerts:
+                - exp_labels:
+                      project: kreditozrouti
+                      env: production
+                      store: redis
+                      severity: critical
+                      service: api
+                  exp_annotations:
+                      summary: Kreditozrouti cannot use redis
+                      description: No api replica has got a usable answer from redis for 2 minutes. MySQL has to answer a query, Redis has to accept a write (a full or read-only Redis counts as down).
+                      dashboard: https://grafana.jankominek.com/d/kreditozrouti-service-api
+                      runbook_url: https://github.com/H7KZ/Kreditozrouti/blob/main/docs/runbooks/alerts.md#datastoredown
+    - name: 'RedisMemoryHigh: half full'
+      interval: 1m
+      input_series:
+          - series: redis_memory_used_bytes{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-1"}
+            values: 134217728x60
+          - series: redis_memory_used_bytes{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-2"}
+            values: 134217728x60
+          - series: redis_memory_max_bytes{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-1"}
+            values: 268435456x60
+          - series: redis_memory_max_bytes{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-2"}
+            values: 268435456x60
+      alert_rule_test:
+          - eval_time: 30m
+            alertname: RedisMemoryHigh
+            exp_alerts: []
+    - name: 'RedisMemoryHigh: a short peak'
+      interval: 1m
+      input_series:
+          - series: redis_memory_used_bytes{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-1"}
+            values: 134217728x10 241172480x3 134217728x40
+          - series: redis_memory_used_bytes{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-2"}
+            values: 134217728x10 241172480x3 134217728x40
+          - series: redis_memory_max_bytes{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-1"}
+            values: 268435456x60
+          - series: redis_memory_max_bytes{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-2"}
+            values: 268435456x60
+      alert_rule_test:
+          - eval_time: 14m
+            alertname: RedisMemoryHigh
+            exp_alerts: []
+    - name: 'RedisMemoryHigh: no limit configured'
+      interval: 1m
+      input_series:
+          - series: redis_memory_used_bytes{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-1"}
+            values: 241172480x60
+          - series: redis_memory_used_bytes{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-2"}
+            values: 241172480x60
+          - series: redis_memory_max_bytes{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-1"}
+            values: 0x60
+          - series: redis_memory_max_bytes{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-2"}
+            values: 0x60
+      alert_rule_test:
+          - eval_time: 30m
+            alertname: RedisMemoryHigh
+            exp_alerts: []
+    - name: 'RedisMemoryHigh: nearly full'
+      interval: 1m
+      input_series:
+          - series: redis_memory_used_bytes{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-1"}
+            values: 134217728x10 220200960x50
+          - series: redis_memory_used_bytes{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-2"}
+            values: 134217728x10 220200960x50
+          - series: redis_memory_max_bytes{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-1"}
+            values: 268435456x60
+          - series: redis_memory_max_bytes{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-2"}
+            values: 268435456x60
+      alert_rule_test:
+          - eval_time: 17m
+            alertname: RedisMemoryHigh
+            exp_alerts:
+                - exp_labels:
+                      project: kreditozrouti
+                      env: production
+                      severity: critical
+                      service: api
+                  exp_annotations:
+                      summary: Kreditozrouti Redis is nearly full
+                      description: Redis has used more than 80% of its memory limit for 5 minutes. At the limit it refuses writes, which stops sharing, calendars, refreshes and the scrape queues.
+                      dashboard: https://grafana.jankominek.com/d/kreditozrouti-service-api
+                      runbook_url: https://github.com/H7KZ/Kreditozrouti/blob/main/docs/runbooks/alerts.md#redismemoryhigh
+    - name: 'ScrapeResultsFailed: jobs that wait for a retry'
+      interval: 1m
+      input_series:
+          - series: bullmq_job_count{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-1", queue="ScraperResponseQueue", state="failed"}
+            values: 0x60
+          - series: bullmq_job_count{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-2", queue="ScraperResponseQueue", state="failed"}
+            values: 0x60
+          - series: bullmq_job_count{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-1", queue="ScraperResponseQueue", state="delayed"}
+            values: 11x60
+      alert_rule_test:
+          - eval_time: 30m
+            alertname: ScrapeResultsFailed
+            exp_alerts: []
+    - name: 'ScrapeResultsFailed: the only result that gave up'
+      interval: 1m
+      input_series:
+          - series: bullmq_job_count{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-1", queue="ScraperResponseQueue", state="failed"}
+            values: 0x10 1x50
+          - series: bullmq_job_count{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-2", queue="ScraperResponseQueue", state="failed"}
+            values: 0x10 1x50
+      alert_rule_test:
+          - eval_time: 17m
+            alertname: ScrapeResultsFailed
+            exp_alerts:
+                - exp_labels:
+                      project: kreditozrouti
+                      env: production
+                      queue: ScraperResponseQueue
+                      severity: warning
+                      service: api
+                  exp_annotations:
+                      summary: Kreditozrouti scrape results were not stored
+                      description: Jobs in ScraperResponseQueue used up all their attempts. Their data is missing until they are repeated or scraped again.
+                      dashboard: https://grafana.jankominek.com/d/kreditozrouti-service-api
+                      runbook_url: https://github.com/H7KZ/Kreditozrouti/blob/main/docs/runbooks/alerts.md#scraperesultsfailed
+    - name: 'PartnerQuotaStoreUnavailable: old errors only'
+      interval: 1m
+      input_series:
+          - series: api_quota_store_errors_total{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-1"}
+            values: 40x60
+      alert_rule_test:
+          - eval_time: 30m
+            alertname: PartnerQuotaStoreUnavailable
+            exp_alerts: []
+    - name: 'PartnerQuotaStoreUnavailable: requests pass unmetered'
+      interval: 1m
+      input_series:
+          - series: api_quota_store_errors_total{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-1"}
+            values: 0+3x60
+      alert_rule_test:
+          - eval_time: 15m
+            alertname: PartnerQuotaStoreUnavailable
+            exp_alerts:
+                - exp_labels:
+                      project: kreditozrouti
+                      env: production
+                      severity: warning
+                      service: api
+                  exp_annotations:
+                      summary: Kreditozrouti partner API quota is not being enforced
+                      description: Partner API requests were let through unmetered for 5 minutes because the quota store (Redis) failed. The limiter fails open on purpose so a Redis blip does not take the partner's UI down.
+                      dashboard: https://grafana.jankominek.com/d/kreditozrouti-service-api
+                      runbook_url: https://github.com/H7KZ/Kreditozrouti/blob/main/docs/runbooks/alerts.md#partnerquotastoreunavailable
+    - name: 'ContainerOOMKilled: none'
+      interval: 1m
+      input_series:
+          - series: container_oom_events_total{project="kreditozrouti", env="production", service="api", name="kreditozrouti-api-1"}
+            values: 2x60
+      alert_rule_test:
+          - eval_time: 30m
+            alertname: ContainerOOMKilled
+            exp_alerts: []
+    - name: 'InSISRefusesUs: InSIS answers'
+      interval: 1m
+      input_series:
+          - series: scraper_insis_breaker_open{project="kreditozrouti", env="production", service="scraper", instance="kreditozrouti-scraper-1"}
+            values: 0x60
+          - series: scraper_insis_breaker_open{project="kreditozrouti", env="production", service="scraper", instance="kreditozrouti-scraper-2"}
+            values: 0x60
+      alert_rule_test:
+          - eval_time: 30m
+            alertname: InSISRefusesUs
+            exp_alerts: []
+    - name: 'InSISRefusesUs: answers again after the first pauses'
+      interval: 1m
+      input_series:
+          - series: scraper_insis_breaker_open{project="kreditozrouti", env="production", service="scraper", instance="kreditozrouti-scraper-1"}
+            values: 0x10 1x6 0x40
+          - series: scraper_insis_breaker_open{project="kreditozrouti", env="production", service="scraper", instance="kreditozrouti-scraper-2"}
+            values: 0x10 1x6 0x40
+      alert_rule_test:
+          - eval_time: 17m
+            alertname: InSISRefusesUs
+            exp_alerts: []
+    - name: 'InSISRefusesUs: paused'
+      interval: 1m
+      input_series:
+          - series: scraper_insis_breaker_open{project="kreditozrouti", env="production", service="scraper", instance="kreditozrouti-scraper-1"}
+            values: 0x10 1x50
+          - series: scraper_insis_breaker_open{project="kreditozrouti", env="production", service="scraper", instance="kreditozrouti-scraper-2"}
+            values: 0x10 1x50
+      alert_rule_test:
+          - eval_time: 22m
+            alertname: InSISRefusesUs
+            exp_alerts:
+                - exp_labels:
+                      project: kreditozrouti
+                      env: production
+                      severity: warning
+                      service: scraper
+                  exp_annotations:
+                      summary: InSIS limits or refuses Kreditozrouti
+                      description: For 10 minutes InSIS has refused or limited the scraper or sent unusable pages, and the tests after the first pauses failed too. Courses are not refreshed until it answers again.
+                      dashboard: https://grafana.jankominek.com/d/kreditozrouti-service-scraper
+                      runbook_url: https://github.com/H7KZ/Kreditozrouti/blob/main/docs/runbooks/alerts.md#insisrefusesus
+    - name: 'CatalogListingRefused: two semesters in one night'
+      interval: 1h
+      input_series:
+          - series: catalog_listings_total{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-1", outcome="refused"}
+            values: 0x3 2x60
+      alert_rule_test:
+          - eval_time: 30h
+            alertname: CatalogListingRefused
+            exp_alerts: []
+    - name: 'CatalogListingRefused: two nights'
+      interval: 1h
+      input_series:
+          - series: catalog_listings_total{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-1", outcome="refused"}
+            values: 0x3 1x23 2x60
+      alert_rule_test:
+          - eval_time: 30h
+            alertname: CatalogListingRefused
+            exp_alerts:
+                - exp_labels:
+                      project: kreditozrouti
+                      env: production
+                      severity: warning
+                      service: api
+                  exp_annotations:
+                      summary: The nightly InSIS catalog lists too few Kreditozrouti courses
+                      description: On two nights in a row, a catalog listing missed more than 5 % of the stored courses and was not compared. Courses that InSIS has cancelled stay in the search until a listing is compared again.
+                      dashboard: https://grafana.jankominek.com/d/kreditozrouti-service-scraper
+                      runbook_url: https://github.com/H7KZ/Kreditozrouti/blob/main/docs/runbooks/alerts.md#cataloglistingrefused
+    - name: 'StudologKeyRefused: Studolog is limited or has no rating'
+      interval: 1m
+      input_series:
+          - series: studolog_responses_total{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-1", status="401"}
+            values: 0x60
+          - series: studolog_responses_total{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-1", status="404"}
+            values: 0+5x60
+          - series: studolog_responses_total{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-1", status="429"}
+            values: 0+1x60
+      alert_rule_test:
+          - eval_time: 30m
+            alertname: StudologKeyRefused
+            exp_alerts: []
+    - name: 'StudologKeyRefused: an old refusal'
+      interval: 1m
+      input_series:
+          - series: studolog_responses_total{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-1", status="401"}
+            values: 0x5 1x150
+      alert_rule_test:
+          - eval_time: 135m
+            alertname: StudologKeyRefused
+            exp_alerts: []
+    - name: 'StudologKeyRefused: the first refusal'
+      interval: 1m
+      input_series:
+          - series: studolog_responses_total{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-1", status="401"}
+            values: 0x20 1x40
+      alert_rule_test:
+          - eval_time: 22m
+            alertname: StudologKeyRefused
+            exp_alerts:
+                - exp_labels:
+                      project: kreditozrouti
+                      env: production
+                      severity: warning
+                      service: api
+                  exp_annotations:
+                      summary: Studolog refuses the Kreditozrouti key
+                      description: Studolog answered 401 or 403 in the last 2 hours. Course ratings are no longer refreshed and disappear when they are 7 days old.
+                      dashboard: https://grafana.jankominek.com/d/kreditozrouti-service-api
+                      runbook_url: https://github.com/H7KZ/Kreditozrouti/blob/main/docs/runbooks/alerts.md#studologkeyrefused
+    - name: 'StudologKeyRefused: refused once an hour'
+      interval: 1m
+      input_series:
+          - series: studolog_responses_total{project="kreditozrouti", env="production", service="api", instance="kreditozrouti-api-1", status="401"}
+            values: 0x20 1x59 2x60
+      alert_rule_test:
+          - eval_time: 79m
+            alertname: StudologKeyRefused
+            exp_alerts:
+                - exp_labels:
+                      project: kreditozrouti
+                      env: production
+                      severity: warning
+                      service: api
+                  exp_annotations:
+                      summary: Studolog refuses the Kreditozrouti key
+                      description: Studolog answered 401 or 403 in the last 2 hours. Course ratings are no longer refreshed and disappear when they are 7 days old.
+                      dashboard: https://grafana.jankominek.com/d/kreditozrouti-service-api
+                      runbook_url: https://github.com/H7KZ/Kreditozrouti/blob/main/docs/runbooks/alerts.md#studologkeyrefused

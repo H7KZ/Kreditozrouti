@@ -27,8 +27,8 @@
         "last_modified_date": "26. 8. 2025",
         "last_modified_by": "Ing. Jana Víchová",
         "study_load": "[{\"activity\":\"Účast na přednáškách\",\"hours\":\"26 h\"},{\"activity\":\"Příprava na přednášky a cvičení samostudiem\",\"hours\":\"13 h\"},{\"activity\":\"Příprava semestrální práce\",\"hours\":\"13 h\"},{\"activity\":\"Příprava na průběžný test (testy)\",\"hours\":\"10 h\"},{\"activity\":\"Příprava na závěrečný test\",\"hours\":\"16 h\"}]",
-        "literature_required": null,
-        "literature_recommended": "BLANCHARD, Olivier. _Macroeconomics._ Harlow: Pearson, 2021. ISBN 978-1-292-35147-6.[](https://library.vse.cz/sysno?000684001)",
+        "literature_required": "MANKIW, N. Gregory. _Macroeconomics._ New York: Macmillan International Higher Education, 2019. ISBN 978-1-319-24358-6.[](https://library.vse.cz/sysno?000687229)",
+        "literature_recommended": "BLANCHARD, Olivier. _Macroeconomics._ Harlow: Pearson, 2021. ISBN 978-1-292-35147-6.[](https://library.vse.cz/sysno?000684001)\n\nSCHADLER, Susan a LIPSCHITZ, Leslie. _Macroeconomics for professionals : a guide for analysts and those who need to understand them._ Cambridge: Cambridge University Press, 2019. ISBN 978-1-316-51589-1.[](https://library.vse.cz/sysno?000634401)",
         "aims_of_the_course_en": null,
         "learning_outcomes_en": null,
         "course_contents_en": null,
@@ -68,10 +68,11 @@
             "lecturer": "doc. Ing. Helena Chytilová, Ph.D., M.A.",
             "capacity": 25,
             "note": null,
+            "has_exceptions": true,
             "slots": [
                 {
                     "type": "Přednáška",
-                    "frequency": "weekly",
+                    "frequency": "single",
                     "date": "10.09.2025",
                     "day": null,
                     "time_from": 765,
@@ -80,7 +81,7 @@
                 },
                 {
                     "type": "Přednáška",
-                    "frequency": "weekly",
+                    "frequency": "single",
                     "date": "17.09.2025",
                     "day": null,
                     "time_from": 765,
@@ -89,7 +90,7 @@
                 },
                 {
                     "type": "Přednáška",
-                    "frequency": "weekly",
+                    "frequency": "single",
                     "date": "24.09.2025",
                     "day": null,
                     "time_from": 765,
@@ -98,7 +99,7 @@
                 },
                 {
                     "type": "Přednáška",
-                    "frequency": "weekly",
+                    "frequency": "single",
                     "date": "01.10.2025",
                     "day": null,
                     "time_from": 765,
@@ -107,7 +108,7 @@
                 },
                 {
                     "type": "Přednáška",
-                    "frequency": "weekly",
+                    "frequency": "single",
                     "date": "08.10.2025",
                     "day": null,
                     "time_from": 765,
@@ -116,7 +117,7 @@
                 },
                 {
                     "type": "Přednáška",
-                    "frequency": "weekly",
+                    "frequency": "single",
                     "date": "15.10.2025",
                     "day": null,
                     "time_from": 765,
@@ -125,7 +126,7 @@
                 },
                 {
                     "type": "Přednáška",
-                    "frequency": "weekly",
+                    "frequency": "single",
                     "date": "20.10.2025",
                     "day": null,
                     "time_from": 450,

@@ -10,7 +10,7 @@ Point these names at the ingress origin with suitable `A`, `AAAA`, or `CNAME` re
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `kreditozrouti.cz` | Web `/`, API `/api`, MCP `/mcp` and OAuth discovery, Faro `/faro/collect`, Umami tracker `/stats/...` (script and collection endpoints only), database UI `/ops/db`, Redis UI `/ops/redis` |
 
-App routes come from the [production](../../deployment/production/docker-compose.production.yml) Compose file; The `/stats` and `/faro` routes are declared on the web service there and point at the shared stack. Cloudflare Access must cover `kreditozrouti.cz/ops`; the routes also carry a Traefik basicAuth (`OPS_BASIC_AUTH`). Set each app environment's GitHub `DOMAIN` variable to its host. Path routes need no separate DNS records. This repo does not declare a `www` host router.
+App routes come from the [production](../../deployment/production/docker-compose.production.yml) Compose file. The `/stats` and `/faro` routes are declared on the web service there and point at the shared stack. Cloudflare Access must cover `kreditozrouti.cz/ops`; the routes also carry a Traefik basicAuth (`OPS_BASIC_AUTH`). Set each app environment's GitHub `DOMAIN` variable to its host. Path routes need no separate DNS records. This repo does not declare a `www` host router.
 
 ## TLS
 

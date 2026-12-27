@@ -12,7 +12,7 @@ The canonical scraped-data and queue payload types are in [`packages/types/src/q
 | `ScraperInSISFacultyTimetable` | Faculty ident and public visibility flag                                                         |
 | Catalog and list results       | Discovered URLs or counts                                                                        |
 
-`ScraperRequestJob` and `ScraperResponseJob` are discriminated by `type`. An `InSIS:Course` response carries `course_id` and a nullable `course`; `null` marks a missing course. `InSIS:GapSweep` is an API-owned response-queue job, not an InSIS page scrape.
+`ScraperRequestJob` and `ScraperResponseJob` are discriminated by `type`. An `InSIS:Course` response carries `course_id` and a nullable `course`; `null` marks a missing course. `scraped_at` is the time the page was read. `InSIS:GapSweep` is an API-owned response-queue job, not an InSIS page scrape.
 
 ## Time and optional fields
 

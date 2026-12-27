@@ -1,7 +1,6 @@
 import { Router } from 'express'
 import AdminStatsController from '@api/Controllers/Admin/AdminStatsController'
 import CommandMiddleware from '@api/Middlewares/CommandMiddleware'
-import LoggerMiddleware from '@api/Middlewares/LoggerMiddleware'
 
 /**
  * Router definition for Admin endpoints.
@@ -11,6 +10,6 @@ import LoggerMiddleware from '@api/Middlewares/LoggerMiddleware'
  */
 const AdminRoutes = Router()
 
-AdminRoutes.get('/stats', CommandMiddleware, LoggerMiddleware, AdminStatsController)
+AdminRoutes.get('/stats', CommandMiddleware, AdminStatsController)
 
 export default AdminRoutes

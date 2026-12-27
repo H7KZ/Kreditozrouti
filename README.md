@@ -25,7 +25,7 @@ with a live timetable and automatic conflict detection.
 
 - **Instant filtering** - search by faculty, time, lecturer, ECTS, language, campus, and more
 - **Live timetable grid** - drag across empty space to filter courses by time; see conflicts as you build
-- **Study plan wizard** - picks courses you still need based on your curriculum
+- **Study plan wizard** - shows the courses of your study plan that you have not completed
 - **Campus conflict detection** - flags schedules requiring impossible commutes between Žižkov and Jižní Město
 - **Multi-language** - Czech and English
 - **Persistent** - your schedule is saved in browser localStorage
@@ -60,7 +60,7 @@ See [docs/engineering/CONTRIBUTING.md](docs/engineering/CONTRIBUTING.md) for the
 
 Short version:
 
-1. Fork -> branch off `develop` -> PR back to `develop`
+1. Fork -> branch off `main` -> PR back to `main`
 2. Use [conventional commits](https://www.conventionalcommits.org/): `feat:`, `fix:`, `docs:`, `refactor:`, `chore:`
 3. Run `make format && make verify` before committing
 

@@ -114,7 +114,7 @@
         "orientation": "auto"
       },
       "title": "Origin probe",
-      "description": "GET /mcp/health through Traefik with the public Host header.",
+      "description": "GET /mcp/health of the public address, through Cloudflare like a visitor.",
       "targets": [
         {
           "expr": "min(probe_success{project=\"kreditozrouti\", service=\"mcp\", env=\"$env\"})",
@@ -247,7 +247,7 @@
       "description": "Time since the oldest running mcp container started (cAdvisor).",
       "targets": [
         {
-          "expr": "time() - max(container_start_time_seconds{project=\"kreditozrouti\", service=\"mcp\", env=\"$env\"})",
+          "expr": "time() - min(container_start_time_seconds{project=\"kreditozrouti\", service=\"mcp\", env=\"$env\"})",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"

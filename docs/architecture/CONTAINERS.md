@@ -7,4 +7,8 @@
 
 The shared Traefik instance belongs to the separate Infrastructure repository for deployed environments. There is no deployed development environment. Root local Compose runs its own isolated Traefik for local routes (`/`, `/api`, and `/mcp`). `make dev` starts only MySQL and Redis; `make up` starts Traefik and all deployables too. MySQL and Redis publish ports for host-based development. Adminer starts only with the `admin` profile and binds to loopback. Observability (Prometheus, Loki, Alloy, Grafana, Umami) is the shared stack in the Infrastructure repository: [Monitoring](MONITORING.md).
 
+While a new web version starts, the page can come from one web container and its files be asked for in another. A container that does not have a file in `/assets` asks the other ones under the network name in `WEB_CONTAINERS` before it answers 404, and a 404 is sent with `no-store`, so that Cloudflare does not keep it. Traefik's sticky cookie would do the same, but a cookie on every answer keeps Cloudflare from caching the files.
+
+In production, API, scraper and MCP run without capabilities or new privileges, with a read-only file system, a 64 MB `/tmp` and at most 200 processes and threads. Web keeps the three capabilities nginx needs to start its workers and a writable file system, because its entrypoint writes the runtime settings into the built files. [`docker-compose.prodlike.yml`](../../docker-compose.prodlike.yml) has the same restrictions, so a missing permission shows up locally.
+
 Use the [runbooks](../runbooks/README.md) for operations and the [DNS guide](../setup/DNS.md) for public hostnames and TLS ownership. Compose files are the source for current image tags, replica counts, networks, and volumes.

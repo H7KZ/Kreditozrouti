@@ -6,6 +6,7 @@ import CourseRefreshButton from '@web/components/courses/CourseRefreshButton.vue
 import { useCourseLabels, useStudologStats } from '@web/composables'
 import { useCompletedCoursesStore, useCoursesStore, useFiltersStore, useUIStore } from '@web/stores'
 import { formatRelativeAge, isCourseStale } from '@web/utils/freshness'
+import { insisUrl } from '@web/utils/course'
 import { renderMarkdown } from '@web/utils/markdown'
 import IconCircleCheck from '~icons/lucide/circle-check'
 import IconClock from '~icons/lucide/clock'
@@ -38,7 +39,7 @@ const sortedAssessments = computed(() => [...(props.course.assessments ?? [])].s
 const syllabusFields = computed((): SyllabusField[] => {
 	const c = props.course
 	const isEn = locale.value === 'en'
-	const pick = (cs: string | null, en: string | null) => (isEn && en ? en : cs)
+	const pick = (cs: string | null | undefined, en: string | null | undefined) => (isEn && en ? en : (cs ?? null))
 	const rows: { key: string; labelKey: string; value: string | null }[] = [
 		{ key: 'aims', labelKey: 'syllabusAims', value: pick(c.aims_of_the_course, c.aims_of_the_course_en) },
 		{ key: 'outcomes', labelKey: 'syllabusLearningOutcomes', value: pick(c.learning_outcomes, c.learning_outcomes_en) },
@@ -108,8 +109,8 @@ function handleToggleCompleted() {
 		<h2 class="mb-3 flex items-center gap-1.5 font-medium text-(--insis-text)">
 			{{ course.ident }} - {{ getCourseTitle(course) }}
 			<a
-				v-if="course.url"
-				:href="course.url"
+				v-if="insisUrl(course.url)"
+				:href="insisUrl(course.url)"
 				target="_blank"
 				rel="noopener noreferrer"
 				class="text-(--insis-link) hover:text-(--insis-link-hover)"

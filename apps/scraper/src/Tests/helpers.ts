@@ -7,28 +7,22 @@ import path from 'node:path'
  * Usage:
  *   const { load, expected, exists } = makeFixtureLoaders(path.join(import.meta.dirname, 'fixtures/courses'))
  *
- * `expected(file, fallback)` - if the JSON file is missing, writes `fallback` to disk and returns it.
- * This lets you drop in an HTML fixture, run tests, and get the expected JSON generated automatically
- * for manual review. On subsequent runs the saved file is used for the assertion.
- *
- * Set FORCE_FIXTURES=1 to overwrite all existing expected JSONs (useful after extraction changes).
- * Use `npm run test:regen` as a convenience wrapper.
+ * `expected(file, actual)` reads the saved JSON and throws when it is missing, so a deleted or misnamed one cannot pass.
+ * With FORCE_FIXTURES=1 (`pnpm test:regen`) it writes `actual` instead, for new fixtures and after extraction changes.
  */
 export function makeFixtureLoaders(dir: string) {
 	return {
 		load: (file: string): string => readFileSync(path.join(dir, file), 'utf8'),
 
-		expected: <T>(file: string, fallback?: T): T => {
+		expected: <T>(file: string, actual?: T): T => {
 			const filePath = path.join(dir, file)
-			const forceRegen = process.env.FORCE_FIXTURES === '1'
 
-			if (!existsSync(filePath) || forceRegen) {
-				if (fallback === undefined) throw new Error(`Missing expected fixture: ${file}`)
-				writeFileSync(filePath, JSON.stringify(fallback, null, 4))
-				if (forceRegen) console.warn(`\n  Regenerated ${file}`)
-				else console.warn(`\n  Generated ${file}: review and edit if needed`)
-				return fallback
+			if (process.env.FORCE_FIXTURES === '1' && actual !== undefined) {
+				writeFileSync(filePath, JSON.stringify(actual, null, 4))
+				console.warn(`\n  Regenerated ${file}`)
+				return actual
 			}
+			if (!existsSync(filePath)) throw new Error(`Missing expected fixture ${file}. Create it with \`pnpm test:regen\` and read it.`)
 			return JSON.parse(readFileSync(filePath, 'utf8')) as T
 		},
 

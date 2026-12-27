@@ -23,6 +23,8 @@ export const quietApi: AxiosInstance = axios.create(clientConfig)
 api.interceptors.response.use(
 	response => response,
 	(error: unknown) => {
+		// Taken back by the page itself, because a newer question has replaced it.
+		if (axios.isCancel(error)) return Promise.reject(error)
 		const kind = getApiErrorKind(error)
 		useAlertsStore().addAlert({
 			type: 'error',

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import analytics from '@web/analytics'
@@ -8,9 +8,14 @@ import AppFooter from '@web/components/common/AppFooter.vue'
 import FeedbackPrompt from '@web/components/common/FeedbackPrompt.vue'
 import OnboardingModal from '@web/components/common/OnboardingModal.vue'
 import ScreenReaderAnnouncer from '@web/components/common/ScreenReaderAnnouncer.vue'
+import { useStorageNotices } from '@web/composables/useStorageNotices'
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const route = useRoute()
+useStorageNotices()
+
+// Screen readers choose the voice by it, and browsers whether to offer a translation.
+watchEffect(() => (document.documentElement.lang = locale.value))
 
 onMounted(() => {
 	analytics.init()

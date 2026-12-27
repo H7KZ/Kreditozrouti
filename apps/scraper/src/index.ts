@@ -4,7 +4,8 @@ import scraper from '@scraper/bullmq'
 import { redis } from '@scraper/clients'
 import Config from '@scraper/Config/Config'
 import { logger } from '@scraper/logger'
-import { startMetricsServer } from '@scraper/metrics'
+import { observeInSISBreaker, startMetricsServer } from '@scraper/metrics'
+import { InSISBreakerService } from '@scraper/Services/InSISBreakerService'
 
 const args = process.argv.slice(2)
 const specifiedInstances = args.find(arg => !isNaN(Number(arg)))
@@ -42,6 +43,7 @@ async function startWorker(): Promise<void> {
 
 		// One endpoint per process. In cluster mode (numWorkers > 1) the forks would share this port
 		// and a scrape would reach a random fork, so keep one worker per container and scale with replicas.
+		observeInSISBreaker(() => InSISBreakerService.state())
 		startMetricsServer(Config.metricsPort)
 		logger.info('scraper.ready')
 

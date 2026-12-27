@@ -10,9 +10,10 @@ This folder holds developer references and setup guides. Published student help 
 - [Domain glossary](DOMAIN.md) - shared terminology
 - [Shared packages](shared/) - types, domain logic, HTTP and queue contracts
 - [API](api/), [web](web/), [scraper](scraper/), [MCP](mcp/) - service references
-- [Runbooks](runbooks/) - deploy, rollback, backups, fresh server, secrets and troubleshooting ([index](runbooks/README.md))
+- [Runbooks](runbooks/) - deploy, rollback, backups, alerts, incidents, fresh server, secrets and troubleshooting ([index](runbooks/README.md))
+- [Security policy](../SECURITY.md) - how to report a vulnerability
 - [Scripts](scripts/) - repository maintenance utilities
-- [Manual setup](setup/) - Gmail and DNS/HTTPS outcomes
+- [Manual setup](setup/) - DNS and HTTPS outcomes
 - [Monitoring](architecture/MONITORING.md) - metrics, logs, alerts and dashboards
 
 ## Records
@@ -24,5 +25,8 @@ This folder holds developer references and setup guides. Published student help 
 - [ADR 0006](adr/0006-repository-standard-and-ingress-modes.md) - repository standard and the two ingress modes
 - [ADR 0007](adr/0007-shared-observability-stack.md) - one shared observability stack; this repository ships a bundle
 - [ADR 0008](adr/0008-full-scrapes-follow-the-registration-calendar.md) - full scrapes follow the registration calendar
+- [ADR 0009](adr/0009-insis-breaker-and-refresh-budget.md) - when InSIS is left alone, and the budget of the refresh button
+- [ADR 0010](adr/0010-pull-requests-run-on-github-hosted-runners.md) - pull requests run on GitHub-hosted runners only
+- [ADR 0011](adr/0011-readiness-without-the-stores.md) - an api replica stays in the router while a store is away
 - [Agent-instruction research](dev/research/agent-instructions.md) - why `AGENTS.md` is the shared source
 - [Umami research](dev/research/umami-custom-events.md) and [marketing plan](archive/MARKETING.md) - dated background material; check current code and vendor docs before acting on it

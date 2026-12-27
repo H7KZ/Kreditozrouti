@@ -4,9 +4,9 @@ The Express API serves course and study plan data, creates share and calendar li
 
 ## How it runs
 
-`apps/api/src/index.ts` starts the worker process. Startup connects MySQL and Redis, runs migrations and seeds, starts the BullMQ response worker, registers production schedules, then listens on `API_PORT` (default `40080`). See [jobs](JOBS.md) for the queue flow.
+`apps/api/src/index.ts` starts the worker process. Startup checks the configuration, connects MySQL, runs migrations and seeds, connects Redis, registers production schedules and listens on `API_PORT` (default `40080`). The BullMQ workers take jobs only after that, so no result meets the schema of the previous release. See [jobs](JOBS.md) for the queue flow.
 
-`apps/api/src/app.ts` mounts these route groups: `/courses`, `/study_plans`, `/optimize`, `/share`, `/ical`, `/commands`, and `/admin`. It also serves `/health` and `/metrics`. The partner API is mounted at `/v1`; see [partner API](PUBLIC_API.md). See [endpoints](ENDPOINTS.md).
+`apps/api/src/app.ts` mounts these route groups: `/courses`, `/study_plans`, `/optimize`, `/share`, `/ical`, `/commands`, and `/admin`. It also serves `/health`, `/ready`, `/serving` and `/metrics`. The partner API is mounted at `/v1`; see [partner API](PUBLIC_API.md). See [endpoints](ENDPOINTS.md).
 
 ## Where to work
 

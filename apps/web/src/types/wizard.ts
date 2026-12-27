@@ -12,9 +12,6 @@ export interface PersistedWizardState {
 	facultyId: string | null
 	year: number | null
 	semester: InSISSemester
-	studyPlanId: number | null
-	studyPlanIdent: string | null
-	studyPlanTitle: string | null
 	selectedStudyPlans: SelectedStudyPlan[]
 	completedCourseIdents: string[]
 	completed: boolean

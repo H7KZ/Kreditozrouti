@@ -1,7 +1,7 @@
 import { sql } from 'kysely'
 import { mysql } from '@api/clients'
 import { StudyPlansFilter } from '@api/Controllers/StudyPlans/StudyPlansController'
-import { Faculty, FacultyTable, StudyPlan, StudyPlanCourse, StudyPlanCourseTable, StudyPlanTable } from '@api/Database/types'
+import { FacultyTable, StudyPlanCourseTable, StudyPlanTable, StudyPlanWithRelations } from '@api/Database/types'
 import { StudyPlanFilterBuilder } from './StudyPlanFilterBuilder'
 
 export class StudyPlanQueryService {
@@ -12,14 +12,14 @@ export class StudyPlanQueryService {
 	 * @param {Partial<StudyPlansFilter>} filters - Partial filter criteria to apply.
 	 * @param {number} [limit=20] - Maximum number of plans to return.
 	 * @param {number} [offset=0] - Number of plans to skip for pagination.
-	 * @returns {Promise<{ plans: StudyPlan<Faculty, StudyPlanCourse>[]; total: number }>}
+	 * @returns {Promise<{ plans: StudyPlanWithRelations[]; total: number }>}
 	 *   Object containing the enriched plans array and the total count of matching plans.
 	 */
 	public static async getStudyPlansWithRelations(
 		filters: Partial<StudyPlansFilter>,
 		limit = 20,
 		offset = 0
-	): Promise<{ plans: StudyPlan<Faculty, StudyPlanCourse>[]; total: number }> {
+	): Promise<{ plans: StudyPlanWithRelations[]; total: number }> {
 		if (limit <= 0) return { plans: [], total: 0 }
 
 		// 1. Count total matching plans
@@ -77,6 +77,9 @@ export class StudyPlanQueryService {
 			.select('sp.id')
 			.groupBy('sp.id')
 			.orderBy(this.getStudyPlanSortColumn(filters.sort_by), filters.sort_dir ?? 'asc')
+			// Equal rows have no fixed order in MySQL, so without a unique end a row could be on two pages or on none.
+			.orderBy('sp.ident')
+			.orderBy('sp.id')
 			.limit(limit)
 			.offset(offset)
 			.execute()
@@ -120,13 +123,18 @@ export class StudyPlanQueryService {
 	}
 
 	/**
-	 * Fetches all study_plan_course rows for the given plan IDs.
+	 * Fetches which courses the given plans list. The plans of one faculty list thousands of them, so ids and dates of the
+	 * rows, which nobody reads, stay out.
 	 *
 	 * @param {number[]} planIds - Array of study plan IDs.
-	 * @returns Study_plan_course rows for all given plan IDs.
+	 * @returns Code, group and category of every course of the plans.
 	 */
 	public static getCoursesForPlanIds(planIds: number[]) {
-		return mysql.selectFrom(`${StudyPlanCourseTable._table} as spc`).selectAll('spc').where('spc.study_plan_id', 'in', planIds).execute()
+		return mysql
+			.selectFrom(`${StudyPlanCourseTable._table} as spc`)
+			.select(['spc.study_plan_id', 'spc.course_ident', 'spc.group', 'spc.category'])
+			.where('spc.study_plan_id', 'in', planIds)
+			.execute()
 	}
 
 	/**

@@ -73,7 +73,7 @@ const { t } = useI18n()
 					@click="emit('preview', c)"
 				>
 					<span class="mb-1 text-xs font-medium text-(--insis-warning)">
-						{{ t('components.optimizer.ResultsGrid.drops', { course: c.dropped_course_title }) }}
+						{{ t('components.optimizer.ResultsGrid.drops', { course: c.dropped_course.course_title }) }}
 					</span>
 					<MiniTimetable :units="c.units" class="w-full" />
 					<CandidateFit :candidate="c" class="mt-1.5" />

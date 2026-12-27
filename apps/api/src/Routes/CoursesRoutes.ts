@@ -3,9 +3,9 @@ import CoursesController from '@api/Controllers/Courses/CoursesController'
 import { StudologController } from '@api/Controllers/Courses/StudologController'
 import { CourseScraperController } from '@api/Controllers/Scraper/CourseScraperController'
 import { withCache } from '@api/Middlewares/CacheMiddleware'
-import LoggerMiddleware from '@api/Middlewares/LoggerMiddleware'
 import { ParserJSONMiddleware } from '@api/Middlewares/ParserMiddleware'
 import { scraperRateLimit, scrapeStatusRateLimit, studologRateLimit } from '@api/Middlewares/RateLimitMiddleware'
+import { withinCapacity } from '@api/Utils/capacity'
 
 /**
  * Router definition for course endpoints.
@@ -14,7 +14,7 @@ import { scraperRateLimit, scrapeStatusRateLimit, studologRateLimit } from '@api
  */
 const CoursesRoutes = Router()
 
-CoursesRoutes.post('/', ParserJSONMiddleware, LoggerMiddleware, withCache(300), CoursesController)
+CoursesRoutes.post('/', ParserJSONMiddleware, withCache(300), withinCapacity(CoursesController))
 
 // The limiter protects Studolog, so it sits behind the cache: cached answers cost a visitor nothing.
 CoursesRoutes.get('/:ident/studolog', withCache(300, 'studolog'), studologRateLimit, (req, res) => StudologController.stats(req, res))

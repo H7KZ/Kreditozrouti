@@ -85,7 +85,7 @@ function buildSpec(): JsonSchema {
 					summary: 'Search courses',
 					description:
 						'Needs `catalogue:read`. `lecturer_id` and the `lecturers` fields need `lecturers:read`. `day` with `time_from`/`time_to` matches courses that have a slot overlapping that window. ' +
-						'`ident` matches exact course idents (`4IT101`, case-insensitive, comma-separated or repeated); `q` is full-text over titles and syllabus text and does not match idents.',
+						'`ident` matches exact course idents (`4IT101`, case-insensitive, comma-separated or repeated); `q` finds words in titles, idents and the syllabus.',
 					parameters: parametersFrom(CoursesQuerySchema),
 					responses: { '200': ok(page('Course')), ...problemRefs }
 				}
@@ -199,6 +199,7 @@ function buildSpec(): JsonSchema {
 					properties: {
 						type: { enum: ['lecture', 'exercise', 'seminar', null] },
 						frequency: { enum: ['weekly', 'single', null] },
+						weeks: { enum: ['odd', 'even', null], description: 'Set when a weekly slot meets only in odd or only in even calendar weeks' },
 						day: { enum: ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday', null] },
 						date: nullableString,
 						time_from: { ...nullableString, description: 'HH:MM' },
@@ -213,6 +214,7 @@ function buildSpec(): JsonSchema {
 						lecturer: { ...nullableString, description: 'Display name only; needs lecturers:read' },
 						capacity: nullableInt,
 						note: nullableString,
+						has_exceptions: { type: 'boolean', description: 'InSIS lists exceptions to these times; only people signed in to InSIS see them' },
 						slots: { type: 'array', items: { $ref: '#/components/schemas/Slot' } }
 					}
 				},

@@ -83,6 +83,32 @@ describe('StudologRatingStore', () => {
 	})
 })
 
+/** The job that deletes old ratings may not run, so no query may rely on it. */
+const ONLY_FRESH = /`?checked_at`? >= CURRENT_TIMESTAMP - INTERVAL 7 DAY/
+
+describe('ratings older than 7 days', () => {
+	const filters: CoursesFilter = { limit: 20, offset: 0 }
+
+	it('are not shown', async () => {
+		await StudologRatingStore.find(['A'])
+		expect(queries[0].sql).toMatch(ONLY_FRESH)
+	})
+
+	it.each<[string, CoursesFilter]>([
+		['score', { ...filters, studolog_min_score: 4 }],
+		['difficulty', { ...filters, studolog_difficulties: ['lehké'] }],
+		['order', { ...filters, sort_by: 'studolog' }]
+	])('do not count for the %s', async (_name, filter) => {
+		await CourseQueryService.fetchPaginatedCourseIds(db, filter, 20, 0)
+		expect(queries[0].sql).toMatch(ONLY_FRESH)
+	})
+
+	it('are not counted as a difficulty to choose', async () => {
+		await CourseFacetService.getStudologDifficultyFacet(db, filters)
+		expect(queries[0].sql).toMatch(ONLY_FRESH)
+	})
+})
+
 describe('ratings in the course search', () => {
 	const filters: CoursesFilter = { limit: 20, offset: 0 }
 

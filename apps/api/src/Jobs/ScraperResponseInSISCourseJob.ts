@@ -5,13 +5,14 @@ import type {
 	ScraperInSISCourseLecturer,
 	ScraperInSISCourseResponseJob,
 	ScraperInSISCourseTimetableSlot,
-	ScraperInSISCourseTimetableUnit
+	ScraperInSISCourseTimetableUnit,
+	SlotFrequency
 } from '@kreditozrouti/types'
 import { timeToMinutes } from '@kreditozrouti/core/domain'
 import { extractSemester, extractYear } from '@kreditozrouti/core/utils'
 import { InSISDayValues } from '@kreditozrouti/types'
-import { sql, Transaction } from 'kysely'
-import { mysql, redis } from '@api/clients'
+import { Kysely, sql, Transaction } from 'kysely'
+import { mysql, queueRedis as redis } from '@api/clients'
 import LoggerJobContext from '@api/Context/LoggerJobContext'
 import {
 	CourseAssessmentTable,
@@ -28,8 +29,8 @@ import {
 	StudyPlanCourseTable
 } from '@api/Database/types'
 import { insertFacultiesBatch } from '@api/Jobs/helpers'
-import { prerequisiteColumns } from '@api/Services/PrerequisiteParser'
-import { flushResponseCaches } from '@api/Services/ResponseCacheService'
+import { prerequisiteColumns } from '@api/Services/prerequisiteColumns'
+import { publishCourseUpdate } from '@api/Services/ResponseCacheService'
 
 /** Order of the semesters inside one academic year: LS follows ZS. */
 const SEMESTER_RANK: Partial<Record<string, number>> = { ZS: 0, LS: 1 }
@@ -44,9 +45,11 @@ function parseDay(raw: string | null): InSISDay | null {
 	return (InSISDayValues as readonly string[]).includes(raw) ? (raw as InSISDay) : null
 }
 
-function parseFrequency(raw: string | null): 'weekly' | 'single' | null {
+function parseFrequency(raw: string | null): SlotFrequency | null {
 	if (!raw) return null
 	if (raw === 'single') return 'single'
+	if (/^lich/i.test(raw)) return 'odd_week'
+	if (/^sud/i.test(raw)) return 'even_week'
 	return 'weekly'
 }
 
@@ -57,12 +60,17 @@ export function periodScore(year: number | null, semester: string | null): numbe
 
 // Splits raw InSIS level strings like "magisterský navazující (druhý cyklus): 2"
 // into { level: "magisterský navazující", year_of_study: 2 }
-// Strips parenthetical qualifiers so values match LEVEL_NORM keys.
+// Strips parenthetical qualifiers so values match LEVEL_NORM keys. A course for several levels, such as
+// "bakalářský: 3; magisterský navazující: 1", has a year only when it is the same for all of them.
 function parseLevelAndYear(raw: string | null): { level: string | null; year_of_study: number | null } {
 	if (!raw) return { level: null, year_of_study: null }
-	const m = /^(.*?):\s*(\d+)\s*$/.exec(raw)
-	const levelText = (m ? m[1] : raw).replace(/\s*\([^)]+\)/g, '').trim()
-	return { level: levelText || null, year_of_study: m ? parseInt(m[2], 10) : null }
+	const levelText = raw
+		.replace(/:\s*\d+\s*$/, '')
+		.replace(/\s*\([^)]+\)/g, '')
+		.trim()
+	const years = new Set(raw.split(';').map(part => /:\s*(\d+)\s*$/.exec(part)?.[1]))
+	const [year] = years
+	return { level: levelText || null, year_of_study: years.size === 1 && year ? parseInt(year, 10) : null }
 }
 
 export function buildCoursePayload(course: ScraperInSISCourse, facultyId: string | null): Omit<NewCourse, 'last_scraped_at'> {
@@ -148,7 +156,7 @@ export function buildAssessmentRows(
 
 export function buildSlotShape(slot: ScraperInSISCourseTimetableSlot): {
 	type: string | null
-	frequency: 'weekly' | 'single' | null
+	frequency: SlotFrequency | null
 	date: string | null
 	day: InSISDay | null
 	time_from: number | null
@@ -157,7 +165,7 @@ export function buildSlotShape(slot: ScraperInSISCourseTimetableSlot): {
 } {
 	return {
 		type: slot.type,
-		frequency: parseFrequency(slot.frequency),
+		frequency: slot.date ? 'single' : parseFrequency(slot.frequency),
 		date: slot.date,
 		day: parseDay(slot.day),
 		time_from: timeToMinutes(slot.time_from),
@@ -166,20 +174,39 @@ export function buildSlotShape(slot: ScraperInSISCourseTimetableSlot): {
 	}
 }
 
+const toDatetime = (time: Date): string => time.toISOString().slice(0, 19).replace('T', ' ')
+
+/** When the stored row was read from InSIS. With `lock` the row cannot change until the transaction ends. */
+async function readScrapeTime(db: Kysely<Database>, courseId: number, lock = false): Promise<Date | null> {
+	const query = db.selectFrom(CourseTable._table).select('last_scraped_at').where('id', '=', courseId)
+	return (await (lock ? query.forUpdate() : query).executeTakeFirst())?.last_scraped_at ?? null
+}
+
+/** A result can be repeated long after it was scraped. The visitor who waits still hears that the course is up to date. */
+async function skipOlderResult(courseId: number, storedAt: Date): Promise<void> {
+	LoggerJobContext.add({ skipped_older_than_stored: true })
+	await publishCourseUpdate({ status: 'done', courseId, updatedAt: storedAt.toISOString() })
+}
+
 /**
- * Syncs a scraped InSIS course into the database.
+ * Syncs a scraped InSIS course into the database. A result older than the stored row changes nothing.
  */
 export default async function ScraperResponseInSISCourseJob(data: ScraperInSISCourseResponseJob): Promise<void> {
 	const { course } = data
+	// Jobs of older scrapers do not say when the page was read.
+	const scrapedAt = data.scraped_at ? new Date(data.scraped_at) : new Date()
 
 	LoggerJobContext.add({
 		course_id: course?.id,
 		course_ident: course?.ident
 	})
 
+	const storedAt = await readScrapeTime(mysql, course?.id ?? data.course_id)
+	if (storedAt && storedAt > scrapedAt) return skipOlderResult(course?.id ?? data.course_id, storedAt)
+
 	if (course === null) {
 		if (data.course_id) {
-			await handleNotFound(data.course_id)
+			await handleNotFound(data.course_id, scrapedAt)
 		} else {
 			LoggerJobContext.add({ skipped_no_id: true })
 		}
@@ -210,28 +237,35 @@ export default async function ScraperResponseInSISCourseJob(data: ScraperInSISCo
 		if (csUnchanged && enUnchanged) {
 			LoggerJobContext.add({ skipped_unchanged: true })
 
-			// Lecturer links are not part of the content hash, so they still need to be backfilled for unchanged courses.
+			// Repairs links to lecturers that a failed job left out.
 			await syncLecturers(course.id, course.lecturer_refs)
 
-			// Neither are the plan links: a plan scraped after this course may have started listing it.
+			// Plan links are not part of the content hash: a plan scraped after this course may have started listing it.
 			await syncStudyPlansFromCourse(course.id, course.ident ?? '', extractYear(course.period), extractSemester(course.period))
 
 			await mysql
 				.updateTable(CourseTable._table)
-				.set({ last_scraped_at: new Date().toISOString().slice(0, 19).replace('T', ' ') })
+				.set({ last_scraped_at: toDatetime(scrapedAt) })
 				.where('id', '=', course.id)
 				.execute()
 
-			await redis.publish(`course:updated:${course.id}`, JSON.stringify({ status: 'done', courseId: course.id, updatedAt: new Date().toISOString() }))
+			// The same content does not mean that nobody holds an older answer: this may be the repeat of a run that stored the
+			// course and stopped before it dropped the cached ones.
+			await publishCourseUpdate({ status: 'done', courseId: course.id })
 
 			return
 		}
 	}
 
-	await mysql.transaction().execute(async trx => {
+	const newerAt = await mysql.transaction().execute(async trx => {
+		// Two workers may hold results of this course. Only a row that exists is locked: locking the gap of a new one would
+		// make parallel inserts of new courses deadlock.
+		const lockedAt = storedAt && (await readScrapeTime(trx, course.id, true))
+		if (lockedAt && lockedAt > scrapedAt) return lockedAt
+
 		const coursePayload: NewCourse = {
 			...buildCoursePayload(course, facultyId),
-			last_scraped_at: new Date().toISOString().slice(0, 19).replace('T', ' ')
+			last_scraped_at: toDatetime(scrapedAt)
 		}
 
 		// eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -245,7 +279,9 @@ export default async function ScraperResponseInSISCourseJob(data: ScraperInSISCo
 
 		if (course.assessment_methods) await syncAssessmentMethods(trx, course.id, course.assessment_methods, Boolean(course.content_hash_en))
 		if (course.timetable) await syncTimetable(trx, course.id, course.timetable)
+		return null
 	})
+	if (newerAt) return skipOlderResult(course.id, newerAt)
 
 	await syncLecturers(course.id, course.lecturer_refs)
 
@@ -256,17 +292,7 @@ export default async function ScraperResponseInSISCourseJob(data: ScraperInSISCo
 	// plan scraper) never rolls back the entire course upsert.
 	const planEntryCount = await syncStudyPlansFromCourse(course.id, course.ident ?? '', extractYear(course.period), extractSemester(course.period))
 
-	// Flush first: whoever waits for the message reloads the course right away.
-	await flushResponseCaches()
-
-	await redis.publish(
-		`course:updated:${course.id}`,
-		JSON.stringify({
-			status: 'done',
-			courseId: course.id,
-			updatedAt: new Date().toISOString()
-		})
-	)
+	await publishCourseUpdate({ status: 'done', courseId: course.id })
 
 	LoggerJobContext.add({
 		assessment_method_count: course.assessment_methods?.length ?? 0,
@@ -350,7 +376,8 @@ async function syncTimetable(trx: Transaction<Database>, courseId: number, incom
 			course_id: courseId,
 			lecturer: incoming.lecturer,
 			capacity: incoming.capacity,
-			note: incoming.note
+			note: incoming.note,
+			has_exceptions: incoming.has_exceptions ?? false
 		}
 		const res = await trx.insertInto(CourseUnitTable._table).values(unitValues).executeTakeFirstOrThrow()
 
@@ -443,17 +470,20 @@ async function syncStudyPlansFromCourse(courseId: number, courseIdent: string, c
  * Deletes a course only on the second report in a row. InSIS also answers "does not exist or is not public" for a
  * syllabus that is being edited, and a deleted row takes its timetable and plan links with it.
  */
-async function handleNotFound(courseId: number): Promise<void> {
+async function handleNotFound(courseId: number, scrapedAt: Date): Promise<void> {
 	const key = notFoundKey(courseId)
 	const firstSeen = Number(await redis.get(key))
 
-	if (firstSeen && Date.now() - firstSeen >= NOT_FOUND_CONFIRM_MS) {
-		await deleteCourse(courseId)
+	if (firstSeen && scrapedAt.getTime() - firstSeen >= NOT_FOUND_CONFIRM_MS) {
+		const newerAt = await deleteCourse(courseId, scrapedAt)
+		if (newerAt) return skipOlderResult(courseId, newerAt)
+		// Also when the row was gone already: the run that deleted it may have stopped before this.
+		await publishCourseUpdate({ status: 'deleted', courseId })
 		await redis.del(key)
 		return
 	}
 
-	if (!firstSeen) await redis.set(key, Date.now(), 'EX', NOT_FOUND_MEMORY_SECONDS)
+	if (!firstSeen) await redis.set(key, scrapedAt.getTime(), 'EX', NOT_FOUND_MEMORY_SECONDS)
 
 	LoggerJobContext.add({ not_found_unconfirmed: true })
 	await redis.publish(`course:updated:${courseId}`, JSON.stringify({ status: 'not_found', courseId, updatedAt: new Date().toISOString() }))
@@ -463,16 +493,22 @@ async function handleNotFound(courseId: number): Promise<void> {
  * Deletes a ghost course and all its child rows when InSIS signals it no longer exists.
  * Runs inside a transaction to maintain referential integrity.
  * No-ops silently when the course is not present in the DB.
+ *
+ * @returns When the stored page was read, if that is after the report. Nothing is deleted then.
  */
-async function deleteCourse(courseId: number): Promise<void> {
+async function deleteCourse(courseId: number, reportedAt: Date): Promise<Date | null> {
 	const existing = await mysql.selectFrom(CourseTable._table).select('id').where('id', '=', courseId).executeTakeFirst()
 
 	if (!existing) {
 		LoggerJobContext.add({ skipped_not_in_db: true })
-		return
+		return null
 	}
 
-	await mysql.transaction().execute(async trx => {
+	const newerAt = await mysql.transaction().execute(async trx => {
+		// Locked, so a newer page is saved either before this look or after the delete, which it then undoes.
+		const storedAt = await readScrapeTime(trx, courseId, true)
+		if (storedAt && storedAt > reportedAt) return storedAt
+
 		const units = await trx.selectFrom(CourseUnitTable._table).select('id').where('course_id', '=', courseId).execute()
 
 		const unitIds = units.map(u => u.id)
@@ -485,11 +521,9 @@ async function deleteCourse(courseId: number): Promise<void> {
 		await trx.deleteFrom(CourseAssessmentTable._table).where('course_id', '=', courseId).execute()
 		await trx.deleteFrom(StudyPlanCourseTable._table).where('course_id', '=', courseId).execute()
 		await trx.deleteFrom(CourseTable._table).where('id', '=', courseId).execute()
+		return null
 	})
 
-	await flushResponseCaches()
-
-	await redis.publish(`course:updated:${courseId}`, JSON.stringify({ status: 'deleted', courseId, updatedAt: new Date().toISOString() }))
-
-	LoggerJobContext.add({ deleted_course_id: courseId })
+	if (!newerAt) LoggerJobContext.add({ deleted_course_id: courseId })
+	return newerAt
 }
