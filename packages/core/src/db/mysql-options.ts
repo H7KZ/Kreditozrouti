@@ -15,3 +15,14 @@ export function mysqlConnectionOptions(uri: string): { uri: string; allowPublicK
 	for (const param of FOREIGN_URI_PARAMS) parsed.searchParams.delete(param)
 	return { uri: parsed.toString(), allowPublicKeyRetrieval: true }
 }
+
+/**
+ * Most connections one process of each service may open; a query waits when its pool is full. The sum over all replicas, doubled
+ * for the minutes of a deploy, stays under `max_connections` with room for the backup and an operator.
+ */
+const POOL_SIZE = { api: 8, mcp: 5 }
+
+/** Options every service creates its mysql2 pool with. */
+export function mysqlPoolOptions(service: keyof typeof POOL_SIZE, uri: string): ReturnType<typeof mysqlConnectionOptions> & { connectionLimit: number } {
+	return { ...mysqlConnectionOptions(uri), connectionLimit: POOL_SIZE[service] }
+}
