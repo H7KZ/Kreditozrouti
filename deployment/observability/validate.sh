@@ -69,6 +69,8 @@ main() {
     cp -R "$SCRIPT_DIR"/prometheus/* "$SCRIPT_DIR/scrape.yml" "$WORK_DIR/"
     # Loads scrape.yml the way the shared stack does.
     printf 'rule_files: [rules/*.yml]\nscrape_config_files: [scrape.yml]\n' >"$WORK_DIR/prometheus.yml"
+    # mktemp makes the folder private, `docker cp` keeps that, and promtool runs as another user.
+    chmod -R a+rX "$WORK_DIR"
 
     run 'promtool check config (scrape.yml)' promtool /bundle check config --syntax-only /bundle/prometheus.yml
     # The shared stack's installer refuses two alerts with the same name and labels.
