@@ -113,7 +113,7 @@ password is refused afterwards.
     docker stop -t 60 "$(svc redis)" && docker rm "$(docker ps -aq --filter label=com.docker.compose.project=kreditozrouti --filter label=com.docker.compose.service=redis)"
     ```
 
-    At once, as root: `sudo systemctl start toolkit-kreditozrouti-reconcile.service`. It creates Redis with the new password on the same data. **Rollback** with `operation=reconcile` does the same, but Redis stays away until GitHub has found a runner.
+    At once, as root: `sudo systemctl restart toolkit-kreditozrouti-reconcile.service` (`start` does nothing once it has run at boot). It creates Redis with the new password on the same data. **Rollback** with `operation=reconcile` does the same, but Redis stays away until GitHub has found a runner.
 
 6. Check that the old password is refused and the new one works:
 
