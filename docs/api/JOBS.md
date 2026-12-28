@@ -50,7 +50,7 @@ Both run in the API, so their payload is computed when they run. A payload store
 
 InSIS cancels courses and gives some a new id, and such a row would never be read again. So a full catalog scrape also reports the listing of each period of which every search of every faculty succeeded, and `ScraperResponseInSISCatalogJob` queues the stored courses of that period that are not listed. They are ordinary course jobs in bulk, behind the listed ones and under the same limits. The listing deletes nothing: a course goes only when its own page is reported missing twice, at least 20 hours apart.
 
-A listing that misses more than 5 % of the stored courses is taken as not whole and queues nothing. It is counted in `catalog_listings_total{outcome="refused"}`, with the numbers in the log of the job (`listing_LS_2026`); two such nights raise [CatalogListingRefused](../runbooks/alerts.md#cataloglistingrefused). Only expected periods are compared, so nothing is asked about old semesters. Gap sweeps and scrapes of single faculties report no listing.
+A listing that misses more than 10 % of the stored courses is taken as not whole and queues nothing. It is counted in `catalog_listings_total{outcome="refused"}`, with the numbers in the log of the job (`listing_LS_2026`); two such nights raise [CatalogListingRefused](../runbooks/alerts.md#cataloglistingrefused). Only expected periods are compared, so nothing is asked about old semesters. Gap sweeps and scrapes of single faculties report no listing.
 
 ### Data that is never overwritten by a bad page
 
