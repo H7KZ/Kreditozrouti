@@ -417,7 +417,7 @@ tests:
                       service: api
                   exp_annotations:
                       summary: The nightly InSIS catalog lists too few Kreditozrouti courses
-                      description: On two nights in a row, a catalog listing missed more than 5 % of the stored courses and was not compared. Courses that InSIS has cancelled stay in the search until a listing is compared again.
+                      description: On two nights in a row, a catalog listing missed more than 10 % of the stored courses and was not compared. Courses that InSIS has cancelled stay in the search until a listing is compared again.
                       dashboard: https://grafana.jankominek.com/d/kreditozrouti-service-scraper
                       runbook_url: https://github.com/H7KZ/Kreditozrouti/blob/main/docs/runbooks/alerts.md#cataloglistingrefused
     - name: 'StudologKeyRefused: Studolog is limited or has no rating'

@@ -7,10 +7,10 @@ import ScrapePeriodService from '@api/Services/ScrapePeriodService'
 import ScraperService from '@api/Services/ScraperService'
 
 /**
- * The largest part of the stored courses of a period that may be missing from a listing. A few courses leave the catalog in
- * a semester; when more are missing, it is the listing that is not whole.
+ * The largest part of the stored courses of a period that may be missing from a listing. Many courses of one faculty can
+ * leave the catalog at once, about 8 % of a semester; when more are missing, the listing is taken as not whole.
  */
-const MAX_UNLISTED_SHARE = 0.05
+const MAX_UNLISTED_SHARE = 0.1
 
 /**
  * Asks InSIS for the stored courses that a complete catalog listing does not name. Nothing is deleted here: only the

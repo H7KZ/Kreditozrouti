@@ -99,11 +99,11 @@ describe('a complete listing of the catalog', () => {
 
 	it('is refused, and counted as such, when it misses more than a few of the stored courses', async () => {
 		const before = [await listings('compared'), await listings('refused')]
-		await receive(listing(PERIOD, 1, 1, 2, 3, 4, 5))
-		expect(await queuedUrls()).toHaveLength(5)
+		await receive(listing(PERIOD, 1, ...idsFrom(1).slice(0, 10)))
+		expect(await queuedUrls()).toHaveLength(10)
 		await redis.flushdb()
 
-		await receive(listing(PERIOD, 1, 1, 2, 3, 4, 5, 6))
+		await receive(listing(PERIOD, 1, ...idsFrom(1).slice(0, 11)))
 		await receive({ ...PERIOD, course_ids: [] })
 		expect(await queuedUrls()).toEqual([])
 		expect([await listings('compared'), await listings('refused')]).toEqual([before[0] + 1, before[1] + 2])

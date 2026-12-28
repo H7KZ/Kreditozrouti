@@ -150,14 +150,15 @@ yet (look at it in a browser; then wait), or the scrape does not find it: the sa
 
 ## CatalogListingRefused
 
-The nightly catalog listing missed more than 5 % of the courses we store for a semester, on two nights. It is not compared
+The nightly catalog listing missed more than 10 % of the courses we store for a semester, on two nights. It is not compared
 then, so courses that InSIS has cancelled stay in the search. Nothing is deleted.
 
 1. The numbers are in the log: `docker logs --since 50h "$(svc api)" | grep '"refused"' | tail -n 5` shows `stored`, `listed`
    and `unlisted` for each semester.
 2. Do the pages of the scraper fail? See [ScraperSilentFailures](#scrapersilentfailures).
 3. The listing is right and that many courses are really gone: raise `MAX_UNLISTED_SHARE` in
-   `apps/api/src/Jobs/ScraperResponseInSISCatalogJob.ts` for one release. Each missing course is then asked for once.
+   `apps/api/src/Jobs/ScraperResponseInSISCatalogJob.ts`. Each missing course is then asked for every night, and deleted when
+   its own page is reported missing twice, at least 20 hours apart.
 
 ## InSISRefusesUs
 
