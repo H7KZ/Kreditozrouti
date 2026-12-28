@@ -6,13 +6,16 @@ import * as z from 'zod'
 import { mysql } from '@api/clients'
 import LoggerAPIContext from '@api/Context/LoggerAPIContext'
 import { Errors } from '@api/Errors'
-import { DaySchema, TimeSelectionSchema } from '@api/Validations'
+import { DaySchema, listOf, MAX_TIMETABLE_MEETINGS, TimeSelectionSchema } from '@api/Validations'
 
 const SolverConstraintsSchema = z.object({
 	credit_min: z.coerce.number().min(0).optional(),
 	credit_max: z.coerce.number().min(0).optional(),
-	blackout_windows: z.array(TimeSelectionSchema.refine(data => data.day != null, { message: 'blackout_windows require a day' })).optional(),
-	preferred_days: z.array(DaySchema).optional(),
+	blackout_windows: listOf(
+		TimeSelectionSchema.refine(data => data.day != null, { message: 'blackout_windows require a day' }),
+		100
+	).optional(),
+	preferred_days: listOf(DaySchema, 7).optional(),
 	max_consecutive_minutes: z.coerce.number().min(0).optional()
 })
 
@@ -21,11 +24,11 @@ const SolverConstraintsSchema = z.object({
 const MAX_REQUEST_COURSE_IDS = MAX_POOL_SIZE * 10
 
 const OptimizeRequestSchema = z.object({
-	course_ids: z.array(z.coerce.number()).min(0).max(MAX_REQUEST_COURSE_IDS),
+	course_ids: listOf(z.coerce.number(), MAX_REQUEST_COURSE_IDS),
 	constraints: SolverConstraintsSchema,
 	mode: z.enum(['build', 'explore']).default('build'),
-	locked_unit_ids: z.array(z.coerce.number()).optional(),
-	explore_course_ids: z.array(z.coerce.number()).max(MAX_EXPLORE_POOL_SIZE).optional()
+	locked_unit_ids: listOf(z.coerce.number(), MAX_TIMETABLE_MEETINGS).optional(),
+	explore_course_ids: listOf(z.coerce.number(), MAX_EXPLORE_POOL_SIZE).optional()
 }) satisfies z.ZodType<OptimizeRequest>
 
 /** A page that was open before the last release still reads the title of a course from these. */

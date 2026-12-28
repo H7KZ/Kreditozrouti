@@ -47,6 +47,11 @@ function toDateTime(date: Date, minutes: number): string {
 	return `${toDateStamp(date)}T${pad(Math.floor(minutes / 60))}${pad(minutes % 60)}00`
 }
 
+/** Longest text of an event. Every class writes its own copy, also of a calendar that was stored before texts had a limit. */
+const MAX_TEXT = 2000
+
+const shorten = (text: string) => text.slice(0, MAX_TEXT)
+
 /** Texts come from the student, so no line break of any kind may start a new property. */
 function escapeText(text: string): string {
 	return text
@@ -58,14 +63,19 @@ function escapeText(text: string): string {
 		.replace(/\n/g, String.raw`\n`)
 }
 
+function utf8Length(codePoint: number): number {
+	if (codePoint < 0x80) return 1
+	if (codePoint < 0x800) return 2
+	return codePoint < 0x10000 ? 3 : 4
+}
+
 /** Folds a line to 75 octets as RFC 5545 asks, without splitting a character. */
 function fold(line: string): string {
-	const encoder = new TextEncoder()
 	const lines: string[] = []
 	let current = ''
 	let size = 0
 	for (const char of line) {
-		const bytes = encoder.encode(char).length
+		const bytes = utf8Length(char.codePointAt(0)!)
 		if (size + bytes > 75) {
 			lines.push(current)
 			current = ' '
@@ -138,7 +148,7 @@ export function generateIcal(units: readonly ICalUnit[], configs: readonly ICalC
 		'PRODID:-//kreditozrouti.cz//Kreditozrouti//CS',
 		'CALSCALE:GREGORIAN',
 		'METHOD:PUBLISH',
-		...(name ? [`X-WR-CALNAME:${escapeText(name)}`] : []),
+		...(name ? [`X-WR-CALNAME:${escapeText(shorten(name))}`] : []),
 		`X-WR-TIMEZONE:${TIME_ZONE}`,
 		...TIME_ZONE_BLOCK
 	]
@@ -151,8 +161,8 @@ export function generateIcal(units: readonly ICalUnit[], configs: readonly ICalC
 		if (!date || (weekday && date > end)) continue
 
 		const config = bySlot.get(unit.slotId)
-		const location = config?.location ?? unit.location ?? ''
-		const description = config?.description ?? [unit.courseIdent, unit.lecturer].filter(Boolean).join(' · ')
+		const location = shorten(config?.location ?? unit.location ?? '')
+		const description = shorten(config?.description ?? [unit.courseIdent, unit.lecturer].filter(Boolean).join(' · '))
 		// Every class of the day starts before 22:00 UTC in either half of the year, so this includes the last day.
 		const repeat = weekday && `RRULE:FREQ=WEEKLY${unit.weeks ? ';INTERVAL=2' : ''};BYDAY=${weekday.byday};UNTIL=${toDateStamp(end)}T215959Z`
 
@@ -160,7 +170,7 @@ export function generateIcal(units: readonly ICalUnit[], configs: readonly ICalC
 			'BEGIN:VEVENT',
 			`UID:${names.get(unit)}`,
 			`DTSTAMP:${stamp}`,
-			`SUMMARY:${escapeText(config?.title ?? `${unit.courseIdent} ${unit.courseTitle}`)}`,
+			`SUMMARY:${escapeText(shorten(config?.title ?? `${unit.courseIdent} ${unit.courseTitle}`))}`,
 			`DTSTART;TZID=${TIME_ZONE}:${toDateTime(date, unit.timeFrom)}`,
 			`DTEND;TZID=${TIME_ZONE}:${toDateTime(date, unit.timeTo)}`,
 			...(repeat ? [repeat] : []),

@@ -1,5 +1,5 @@
 import type { CoursesFilter, Database } from '@kreditozrouti/types'
-import { CourseFacetService, CourseFilterBuilder } from '@kreditozrouti/core/course-search'
+import { CourseFacetService, CourseFilterBuilder, findClosedCourses } from '@kreditozrouti/core/course-search'
 import { CAMPUS_LOCATION_PREFIXES, getCampus } from '@kreditozrouti/core/domain'
 import { DummyDriver, Kysely, MysqlAdapter, MysqlIntrospector, MysqlQueryCompiler } from 'kysely'
 import { describe, expect, it } from 'vitest'
@@ -97,11 +97,22 @@ describe('completion and level filters', () => {
 })
 
 describe('completed courses', () => {
-	it('hide a course for its required groups, not because one of several alternatives is missing', () => {
-		const sql = sqlFor({ completed_course_idents: ['4IT101'] })
-		expect(sql).toContain('`c1`.`ident` not in')
-		expect(sql).toContain('JSON_TABLE(c1.required_course_groups')
-		expect(sql).not.toContain('blocked_by_course_idents')
+	const course = (id: number, ident: string, required: string[][] | null = null, excluded: string[] | null = null) => ({
+		id,
+		ident,
+		required_course_groups: required,
+		excluded_after_course_idents: excluded
+	})
+	const courses = [course(1, 'FREE'), course(2, 'ONE_OF', [['A1', 'A2']]), course(3, 'BOTH', [['A1', 'A2'], ['B1']]), course(4, 'BANNED', null, ['A2'])]
+
+	it('close a course for its required groups, not because one of several alternatives is missing', () => {
+		expect(findClosedCourses(courses, ['A2'])).toEqual([3, 4])
+		expect(findClosedCourses(courses, ['a1', 'b1'])).toEqual([])
+		expect(findClosedCourses(courses, ['FREE', 'A1'])).toEqual([1, 3])
+	})
+
+	it('leave the closed courses out of the search and of every count', () => {
+		expect(sqlFor({ closed_ids: [1, 3] })).toContain('`c1`.`id` not in (?, ?)')
 	})
 })
 

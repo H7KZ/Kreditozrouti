@@ -6,15 +6,15 @@ Controllers validate requests and call services in `apps/api/src/Services/`. Sha
 
 The search logic lives in [`packages/core/src/course-search/`](../../packages/core/src/course-search/index.ts) (`@kreditozrouti/core/course-search`), so the web app, the partner API and the MCP server share one implementation. Every method takes the Kysely `db` as its first argument. `apps/api/src/Services/CourseService.ts` binds it to the API's MySQL client and wraps facets with the Redis cache:
 
-| Module                          | Responsibility                                                       |
-| ------------------------------- | -------------------------------------------------------------------- |
-| `CourseFilterBuilder`           | Builds SQL predicates and only joins tables needed by active filters |
-| `CourseQueryService`            | Counts matches, pages course IDs, then loads relations in batches    |
-| `CourseFacetService`            | Counts values against the other active filters                       |
-| `resolveFilters`                | Works out `exclude_times` and `search` once for a whole request      |
-| `timetableClash`                | Finds the courses that cannot fit next to `exclude_times`            |
-| `courseText`                    | Finds the courses that hold a text, the best first                   |
-| `CourseCacheService` (API only) | Caches facet results in Redis; core cannot import Redis              |
+| Module                          | Responsibility                                                                             |
+| ------------------------------- | ------------------------------------------------------------------------------------------ |
+| `CourseFilterBuilder`           | Builds SQL predicates and only joins tables needed by active filters                       |
+| `CourseQueryService`            | Counts matches, pages course IDs, then loads relations in batches                          |
+| `CourseFacetService`            | Counts values against the other active filters                                             |
+| `resolveFilters`                | Works out `exclude_times`, `completed_course_idents` and `search` once for a whole request |
+| `timetableClash`                | Finds the courses that cannot fit next to `exclude_times`                                  |
+| `courseText`                    | Finds the courses that hold a text, the best first                                         |
+| `CourseCacheService` (API only) | Caches facet results in Redis; core cannot import Redis                                    |
 
 The batched relation queries avoid a query per course. A class on a single date is always served with the frequency `single`. Who last edited a page in InSIS (`last_modified_by`) is stored but never served. `exclude_times` keeps a course when one whole class of every kind it teaches (lecture, exercise, seminar) fits next to the excluded times; courses without published times also remain. The decision is made by `courseFits` in `@kreditozrouti/core/domain`, the rule the timetable, the optimizer and the MCP tools use, never in SQL. An entry with a `course_id` is ignored for that course, because another of its classes would replace it. `include_times` compares a class on a single date by the weekday of the date. An entry with a date finds the weekly classes of its weekday and the classes on that very date. `campuses` matches slot locations by the prefixes in `CAMPUS_LOCATION_PREFIXES` (the ones `getCampus` uses) on the same joined slot as `include_times`, so both must hold for one slot. `completed_course_idents` hides those courses only. What a completed course requires or rules out is in the `blocked_by_*`, `excluded_after_*` and `concurrent_exclusion_*` fields, which `parsePrerequisites` reads from the InSIS sentence each time a course is served. `title` needs every word in the name or the code, in any order, and also finds a code written with spaces or dashes. `search` finds everything `title` finds and the courses with every word in the names or the syllabus. Words of three letters come from the full-text index, also as a beginning. The index holds no shorter ones, so words of two letters are read from the texts as whole words, about 10 ms for a thousand courses; that is why the text is looked for once and not in each of the fifteen queries of a request. `mode_of_completions` takes `not_stated` for courses InSIS gives no completion. A study plan links each course code to its newest row. With plan IDs alone, those linked rows are the result; with plan IDs and a semester or year, the rows of that period are matched by course code.
 

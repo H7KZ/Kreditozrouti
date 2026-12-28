@@ -1,5 +1,6 @@
 import { Request, Response } from 'express'
 import { Errors } from '@api/Errors'
+import { visitorKey } from '@api/Utils/visitorAddress'
 
 type Handler = (req: Request, res: Response) => Promise<unknown>
 
@@ -10,9 +11,12 @@ interface CapacityOptions {
 	maxWaitMs: number
 	/** From arrival to an answer, whatever the answer is. */
 	answerWithinMs: number
+	/** Slots one address may hold while others wait. */
+	slotsPerVisitor?: number
 }
 
 interface Waiting {
+	visitor: string
 	start: (isFree: boolean) => void
 }
 
@@ -26,23 +30,38 @@ const refusal = (message: string) => Errors.unavailable(message, { retryAfterSec
  * Everybody may wait the full time. Refusing newcomers because the line is long sounds kinder, but turns away many who would have
  * been answered: a peak is short, and refused students ask again at once.
  *
- * Requests wait in order. A slot is free again when the handler is done with it, not when the visitor leaves, because its queries
+ * Requests wait in order, except that a slot goes past an address that already holds its share while somebody else waits. Students
+ * at the university share one, so its share is most of the slots. A slot is free again when the handler is done with it, not when the visitor leaves, because its queries
  * run on. Somebody who left while waiting costs nothing.
  */
-export function createCapacity({ slots, maxWaitMs, answerWithinMs }: CapacityOptions): (handler: Handler) => Handler {
+export function createCapacity({ slots, maxWaitMs, answerWithinMs, slotsPerVisitor = slots }: CapacityOptions): (handler: Handler) => Handler {
 	let running = 0
+	const held = new Map<string, number>()
 	const waiting: Waiting[] = []
 
-	const release = () => {
-		const next = waiting.shift()
-		if (next) next.start(true)
-		else running--
+	const hold = (visitor: string, change: 1 | -1) => {
+		const count = (held.get(visitor) ?? 0) + change
+		if (count > 0) held.set(visitor, count)
+		else held.delete(visitor)
+	}
+
+	const release = (visitor: string) => {
+		hold(visitor, -1)
+		const index = waiting.findIndex(({ visitor }) => (held.get(visitor) ?? 0) < slotsPerVisitor)
+		const [next] = waiting.splice(Math.max(index, 0), 1)
+		if (!next) {
+			running--
+			return
+		}
+		hold(next.visitor, 1)
+		next.start(true)
 	}
 
 	/** Whether the request had to wait, or null when no slot came free in time or the visitor left. */
-	function acquire(res: Response): Promise<{ hasWaited: boolean } | null> {
+	function acquire(res: Response, visitor: string): Promise<{ hasWaited: boolean } | null> {
 		if (running < slots) {
 			running++
+			hold(visitor, 1)
 			return Promise.resolve({ hasWaited: false })
 		}
 
@@ -56,7 +75,7 @@ export function createCapacity({ slots, maxWaitMs, answerWithinMs }: CapacityOpt
 				res.off('close', leave)
 				resolve(isFree ? { hasWaited: true } : null)
 			}
-			const entry: Waiting = { start: settle }
+			const entry: Waiting = { visitor, start: settle }
 			const timer = setTimeout(leave, maxWaitMs)
 			res.once('close', leave)
 			waiting.push(entry)
@@ -65,7 +84,8 @@ export function createCapacity({ slots, maxWaitMs, answerWithinMs }: CapacityOpt
 
 	return handler => async (req, res) => {
 		const arrived = Date.now()
-		const slot = await acquire(res)
+		const visitor = visitorKey(req.ip)
+		const slot = await acquire(res, visitor)
 		if (!slot) {
 			if (res.closed) return
 			throw refusal('Too many students are searching right now. Please try again in a moment.')
@@ -79,7 +99,7 @@ export function createCapacity({ slots, maxWaitMs, answerWithinMs }: CapacityOpt
 			// The visitor has the answer already; the next in the line may ask the same and has to find it.
 			await res.locals.stored
 		}
-		const work = answer().finally(release)
+		const work = answer().finally(() => release(visitor))
 		let timer: NodeJS.Timeout | undefined
 		const late = new Promise<'late'>(resolve => {
 			timer = setTimeout(() => resolve('late'), answerWithinMs - (Date.now() - arrived))
@@ -98,4 +118,4 @@ export function createCapacity({ slots, maxWaitMs, answerWithinMs }: CapacityOpt
  * at 9.5 still arrives, and work that starts at 8.5 has a second left. A few searches at once keep all connections of the pool
  * busy; more would only take turns.
  */
-export const withinCapacity = createCapacity({ slots: 4, maxWaitMs: 8500, answerWithinMs: 9500 })
+export const withinCapacity = createCapacity({ slots: 4, slotsPerVisitor: 3, maxWaitMs: 8500, answerWithinMs: 9500 })

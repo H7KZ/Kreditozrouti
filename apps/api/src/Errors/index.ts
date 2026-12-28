@@ -25,15 +25,18 @@ export class ApiError extends Error {
 	}
 }
 
+/** Enough to correct a request. */
+const MAX_ISSUES = 20
+
 export const Errors = {
 	unauthorized: (msg = 'Unauthorized') => new ApiError(401, 'UNAUTHORIZED', msg),
 
-	validation: (issues: ZodIssue[], msg = 'Validation failed') => new ApiError(403, 'VALIDATION', msg, { issues }),
+	validation: (issues: ZodIssue[], msg = 'Validation failed') => new ApiError(403, 'VALIDATION', msg, { issues: issues.slice(0, MAX_ISSUES) }),
 
 	forbidden: (msg = 'Forbidden') => new ApiError(403, 'FORBIDDEN', msg),
 
 	/** 422, used by the partner API. Internal routes keep `validation` (403) for compatibility with the web app. */
-	unprocessable: (issues: ZodIssue[], msg = 'Validation failed') => new ApiError(422, 'VALIDATION', msg, { issues }),
+	unprocessable: (issues: ZodIssue[], msg = 'Validation failed') => new ApiError(422, 'VALIDATION', msg, { issues: issues.slice(0, MAX_ISSUES) }),
 
 	rateLimited: (msg = 'Too many requests', details?: Record<string, unknown>, options?: ApiErrorOptions) =>
 		new ApiError(429, 'RATE_LIMITED', msg, details, options),

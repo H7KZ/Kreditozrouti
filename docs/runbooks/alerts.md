@@ -180,8 +180,8 @@ Continue with [MySQL or Redis is down](data-stores-down.md).
 
 ## RedisMemoryHigh
 
-Redis uses more than 80 % of its memory limit. At 100 % it refuses writes: no new share or calendar links, no scrapes, and
-rate-limited routes answer 503. Continue with [Redis is full](data-stores-down.md#redis-is-full).
+Redis uses more than 80 % of its memory limit. From 85 % on nobody can make a new share or calendar link. At 100 % it
+refuses writes: no scrapes, and rate-limited routes answer 503. Continue with [Redis is full](data-stores-down.md#redis-is-full).
 
 ## PartnerQuotaStoreUnavailable
 

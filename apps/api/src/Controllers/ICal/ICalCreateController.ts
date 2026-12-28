@@ -1,20 +1,17 @@
-import { randomBytes } from 'crypto'
 import type { ICalCreateResponse } from '@kreditozrouti/types'
 import { CourseUnitTypeValues, DayValues } from '@kreditozrouti/types'
 import { Request, Response } from 'express'
 import * as z from 'zod'
-import { redis } from '@api/clients'
 import { Errors } from '@api/Errors'
-import { ClassTimeSchema, MAX_TIMETABLE_MEETINGS, SlotDateSchema } from '@api/Validations'
-
-const ICAL_TTL_SECONDS = 180 * 24 * 60 * 60 // 180 days
+import { StoredTimetables } from '@api/Services/StoredTimetables'
+import { ClassTimeSchema, listOf, MAX_TIMETABLE_MEETINGS, SlotDateSchema, TextSchema } from '@api/Validations'
 
 const ICalUnitSchema = z.object({
 	courseId: z.number(),
-	courseIdent: z.string(),
-	courseTitle: z.string(),
-	courseTitleCs: z.string(),
-	courseTitleEn: z.string(),
+	courseIdent: z.string().max(32),
+	courseTitle: TextSchema,
+	courseTitleCs: TextSchema,
+	courseTitleEn: TextSchema,
 	unitId: z.number(),
 	unitType: z.enum(CourseUnitTypeValues),
 	slotId: z.number(),
@@ -23,20 +20,20 @@ const ICalUnitSchema = z.object({
 	weeks: z.enum(['odd', 'even']).optional(),
 	timeFrom: ClassTimeSchema,
 	timeTo: ClassTimeSchema,
-	location: z.string().optional(),
-	lecturer: z.string().optional()
+	location: TextSchema.optional(),
+	lecturer: TextSchema.optional()
 })
 
 const ICalConfigSchema = z.object({
 	slotId: z.number(),
-	title: z.string(),
-	location: z.string(),
-	description: z.string()
+	title: TextSchema,
+	location: TextSchema,
+	description: z.string().max(2000)
 })
 
 const ICalCreateSchema = z.object({
-	units: z.array(ICalUnitSchema).min(1).max(MAX_TIMETABLE_MEETINGS),
-	configs: z.array(ICalConfigSchema).min(1).max(MAX_TIMETABLE_MEETINGS),
+	units: listOf(ICalUnitSchema, MAX_TIMETABLE_MEETINGS).refine(units => units.length > 0),
+	configs: listOf(ICalConfigSchema, MAX_TIMETABLE_MEETINGS).refine(configs => configs.length > 0),
 	semesterStart: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
 	semesterEnd: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
 	name: z.string().max(100).optional()
@@ -46,8 +43,5 @@ export default async function ICalCreateController(req: Request, res: Response<I
 	const result = await ICalCreateSchema.safeParseAsync(req.body)
 	if (!result.success) throw Errors.validation(result.error.issues)
 
-	const id = randomBytes(6).toString('base64url')
-	await redis.set(`ical:${id}`, JSON.stringify(result.data), 'EX', ICAL_TTL_SECONDS)
-
-	return res.status(201).json({ id })
+	return res.status(201).json({ id: await StoredTimetables.store('ical', result.data, req.ip) })
 }

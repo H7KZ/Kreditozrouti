@@ -5,14 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import ICalCreateController from '@api/Controllers/ICal/ICalCreateController'
 import ICalGetController from '@api/Controllers/ICal/ICalGetController'
 
-const stored = vi.hoisted(() => new Map<string, string>())
-vi.mock('@api/clients', () => ({
-	redis: {
-		set: (key: string, value: string) => void stored.set(key, value),
-		get: (key: string) => stored.get(key) ?? null,
-		expire: vi.fn()
-	}
-}))
+vi.mock('@api/clients', () => import('./storedRedis'))
 
 const unit = (overrides: Partial<ICalUnit> = {}): ICalUnit => ({
 	courseId: 1,
@@ -39,6 +32,15 @@ describe('generateIcal', () => {
 		expect(ics).toContain('DTEND;TZID=Europe/Prague:20270215T113000')
 		expect(ics).toContain('RRULE:FREQ=WEEKLY;BYDAY=MO;UNTIL=20270514T215959Z')
 		expect(ics).toContain('BEGIN:VTIMEZONE')
+	})
+
+	it('stays small for a calendar stored before texts had a limit', () => {
+		const text = 'x'.repeat(100_000)
+		const units = Array.from({ length: 200 }, () => unit({ courseTitle: text, location: text, lecturer: text }))
+		const config = { slotId: 11, title: text, location: text, description: text }
+
+		expect(generateIcal(units, [], options).length).toBeLessThan(2_000_000)
+		expect(generateIcal(units, [config], options).length).toBeLessThan(2_000_000)
 	})
 
 	it('repeats a fortnightly class every other week, from the first right one', () => {

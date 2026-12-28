@@ -4,9 +4,10 @@ import * as z from 'zod'
 import LoggerAPIContext from '@api/Context/LoggerAPIContext'
 import { Errors } from '@api/Errors'
 import CourseService from '@api/Services/CourseService'
+import { listOf } from '@api/Validations'
 
 const StudyPlanCoursesFilterSchema = z.object({
-	study_plan_ids: z.array(z.coerce.number())
+	study_plan_ids: listOf(z.coerce.number(), 30)
 }) satisfies z.ZodType<StudyPlanCoursesFilter>
 
 export type { StudyPlanCoursesFilter } from '@kreditozrouti/types'
