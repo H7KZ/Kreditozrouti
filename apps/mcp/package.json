@@ -22,7 +22,7 @@
 		"@kreditozrouti/core": "workspace:*",
 		"@kreditozrouti/logger": "workspace:*",
 		"@kreditozrouti/types": "workspace:*",
-		"@modelcontextprotocol/sdk": "^1.32.2",
+		"@modelcontextprotocol/sdk": "^1.32.3",
 		"express": "catalog:",
 		"express-rate-limit": "^8.7.6",
 		"kysely": "catalog:",

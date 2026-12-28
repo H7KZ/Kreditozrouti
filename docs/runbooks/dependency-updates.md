@@ -24,7 +24,7 @@ looks up the release dates; `--offline` fails until then.
 | -------------------- | --------------------------------- | ---------------------------------- |
 | github-actions       | `/`                               | none                               |
 | npm (pnpm workspace) | `/` (covers `apps/`, `packages/`) | `@types/node`, `typescript`: major |
-| docker (Dockerfiles) | `/apps/*`                         | `node`: major                      |
+| docker (Dockerfiles) | `/apps/*`                         | `node`: major; `nginx`: minor      |
 | docker-compose       | `/`, `/deployment/production`     | mysql, redis: **all versions**     |
 
 ### Target branch
@@ -37,6 +37,8 @@ An `ignore` entry blocks only the listed update type; minor and patch updates of
 
 - **mysql, redis, every version**: these images are pinned by digest and the deploy data-image guard refuses to replace a running MySQL or Redis container whose resolved image differs, so even a patch tag bump breaks the deploy; a major also changes the on-disk format. Changes are a reviewed manual edit with a fresh backup. See [A major update](#a-major-update) and [Troubleshooting](troubleshooting.md#a-deploy-fails-on-a-data-image-mismatch).
 - **node major**: Node moves by hand to the next LTS (even) major, together with `engines`, the Dockerfiles, `@types/node` and the CI Node version.
+- **nginx minor**: an even minor (1.30) is the stable line and gets the security fixes, an odd one (1.31) is the development line. A higher number can be an older
+  release without those fixes, so compare release dates and the [advisories](https://nginx.org/en/security_advisories.html). Move to the next stable minor by hand.
 - **@types/node major**: tracks the Node major above; bumped in the same change.
 - **Check before keeping**: Adminer and RedisInsight (open `/ops/db` and `/ops/redis` after the deploy).
 - **Skipped by nature**: images tagged by `${VAR}` (the app images built from this repository, pinned by digest at deploy time) cannot be resolved by Dependabot.
