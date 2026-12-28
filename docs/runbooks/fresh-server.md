@@ -81,20 +81,20 @@ host's owner (Infrastructure on a shared host):
 
 ## 3. Bootstrap the toolkit (once per server; VPS as deploy, then root)
 
-The repository carries the toolkit release it deploys with. The checkout below is only for this one-time install;
-deploys never read it.
+The repository carries the toolkit release it deploys with. The checkout below is for this one-time install
+and for [recovery](rollback-and-recovery.md#a-checkout-on-the-server); deploys never read it.
 
 ```bash
 # VPS as deploy (a private repository needs a read-only deploy key or token for this clone)
-git clone https://github.com/H7KZ/Kreditozrouti.git ~/kreditozrouti-checkout
-cd ~/kreditozrouti-checkout
+git clone https://github.com/H7KZ/Kreditozrouti.git ~/kreditozrouti-recovery
+cd ~/kreditozrouti-recovery
 bash deployment/toolkit verify
 ```
 
 ```bash
 # VPS as root
-cd /home/deploy/kreditozrouti-checkout
-sudo deployment/toolkit install --deploy-user deploy
+cd /home/deploy/kreditozrouti-recovery
+bash deployment/toolkit install --deploy-user deploy
 ```
 
 Install places the bundle loader `/usr/local/libexec/toolkit-run-bundle` with the deploy user's only sudo rule, which
@@ -159,7 +159,7 @@ Host Sync already enabled the boot reconcile and, after one successful backup, t
 ```bash
 deployment/toolkit doctor                                   # no fail: units enabled, last backup fresh
 systemctl list-timers 'toolkit-kreditozrouti-*'
-sudo systemctl restart toolkit-kreditozrouti-reconcile.service  # reconcile once by hand: nothing changes
+bash deployment/toolkit release reconcile production         # reconcile once by hand: nothing changes
 ```
 
 Check that Healthchecks received the `kreditozrouti-backup` ping.
@@ -171,8 +171,8 @@ When moving servers, in this order:
 1. **Old VPS as root:** stop writers, take a last pinned copy and stop the timer so nothing is captured twice:
 
     ```bash
-    sudo deployment/toolkit backup run --pinned
-    sudo systemctl disable --now toolkit-kreditozrouti-backup.timer
+    bash /opt/toolkit/kreditozrouti/deployment/toolkit backup run --pinned
+    systemctl disable --now toolkit-kreditozrouti-backup.timer
     ```
 
 2. Restore that copy on the new server (step 7, `--tier pinned`).
