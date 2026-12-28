@@ -1,3 +1,4 @@
+import type { Request, Response } from 'express'
 import type { AddressInfo } from 'node:net'
 import express from 'express'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -22,7 +23,7 @@ function longWork() {
 function serve(options: Partial<Parameters<typeof createCapacity>[0]>, work: number | Promise<void>) {
 	const seen = { atOnce: 0, most: 0, started: 0 }
 	const within = createCapacity({ slots: 1, maxWaitMs: 10_000, answerWithinMs: 15_000, ...options })
-	const app = express()
+	const app = express().set('trust proxy', 1)
 	const handler = within(async (_req, res) => {
 		seen.started++
 		seen.most = Math.max(seen.most, ++seen.atOnce)
@@ -35,9 +36,9 @@ function serve(options: Partial<Parameters<typeof createCapacity>[0]>, work: num
 	const server = app.listen(0)
 	servers.push(server)
 
-	const ask = async (signal?: AbortSignal) => {
+	const ask = async (signal?: AbortSignal, address = '192.0.2.1') => {
 		const start = Date.now()
-		const response = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/`, { signal })
+		const response = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/`, { signal, headers: { 'x-forwarded-for': address } })
 		return { status: response.status, retryAfter: response.headers.get('retry-after'), ms: Date.now() - start }
 	}
 	return { ask, seen }
@@ -90,6 +91,27 @@ describe('a server at its limit', () => {
 		await vi.waitFor(() => expect(seen.atOnce).toBe(0))
 		await ask()
 		expect(seen).toMatchObject({ started: 2, most: 1 })
+	})
+
+	it('uses every slot, and lets others past an address that holds its share', async () => {
+		const order: string[] = []
+		const turns = Array.from({ length: 4 }, longWork)
+		const within = createCapacity({ slots: 2, slotsPerVisitor: 1, maxWaitMs: 10_000, answerWithinMs: 15_000 })
+		const search = (ip: string) =>
+			within(async () => {
+				order.push(ip)
+				await turns[order.length - 1].ended
+			})({ ip } as Request, { locals: {}, once: vi.fn(), off: vi.fn() } as unknown as Response)
+
+		const crowd = ['192.0.2.1', '192.0.2.1', '192.0.2.1'].map(search)
+		const other = search('192.0.2.2')
+		await vi.waitFor(() => expect(order).toEqual(['192.0.2.1', '192.0.2.1']))
+
+		turns[0].end()
+		await vi.waitFor(() => expect(order).toEqual(['192.0.2.1', '192.0.2.1', '192.0.2.2']))
+		turns.forEach(turn => turn.end())
+		await Promise.all([...crowd, other])
+		expect(order).toHaveLength(4)
 	})
 
 	it('does not work for somebody who left while waiting', async () => {

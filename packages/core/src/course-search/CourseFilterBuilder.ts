@@ -215,6 +215,10 @@ export class CourseFilterBuilder {
 			query = query.where('c1.id', 'not in', filters.clashing_ids)
 		}
 
+		if (filters.closed_ids?.length) {
+			query = query.where('c1.id', 'not in', filters.closed_ids)
+		}
+
 		// Personnel filters
 		if (filters.lecturers?.length && !['lecturers'].includes(ignore!)) {
 			query = query.where(eb =>
@@ -294,21 +298,6 @@ export class CourseFilterBuilder {
 			query = query.where('c1.ident', 'in', rated)
 		}
 
-		// Availability filters
-		if (filters.completed_course_idents?.length && !['completed_course_idents'].includes(ignore!)) {
-			query = query.where('c1.ident', 'not in', filters.completed_course_idents)
-			const completedJson = JSON.stringify(filters.completed_course_idents)
-			query = query.where(
-				sql<boolean>`(c1.required_course_groups IS NULL OR NOT EXISTS (
-					SELECT 1 FROM JSON_TABLE(c1.required_course_groups, '$[*]' COLUMNS (one_of JSON PATH '$')) AS required
-					WHERE NOT JSON_OVERLAPS(required.one_of, ${sql.val(completedJson)})
-				))`
-			)
-			query = query.where(
-				sql<boolean>`(c1.excluded_after_course_idents IS NULL OR NOT JSON_OVERLAPS(c1.excluded_after_course_idents, ${sql.val(completedJson)}))`
-			)
-		}
-
 		if (filters.found_ids && ignore !== 'search') {
 			// One parameter however many courses were found, and the place in the list is the order by relevance.
 			const found = sql<{
@@ -372,6 +361,7 @@ export class CourseFilterBuilder {
 			!!filters.campuses?.length ||
 			!!filters.include_times?.length ||
 			!!filters.clashing_ids?.length ||
+			!!filters.closed_ids?.length ||
 			!!filters.lecturers?.length ||
 			!!filters.study_plan_ids?.length ||
 			!!filters.groups?.length ||

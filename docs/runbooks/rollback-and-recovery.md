@@ -79,7 +79,7 @@ configuration drifted from `current` (MySQL and Redis are never recreated), then
 ```bash
 # GitHub: Rollback, operation=reconcile, environment=<env>
 # VPS as root: boot-time equivalent, all environments
-sudo systemctl start toolkit-kreditozrouti-reconcile.service
+sudo systemctl restart toolkit-kreditozrouti-reconcile.service  # `start` does nothing once it has run at boot
 systemctl status toolkit-kreditozrouti-reconcile.service
 ```
 

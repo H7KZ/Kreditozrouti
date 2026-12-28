@@ -5,27 +5,27 @@ import LoggerAPIContext from '@api/Context/LoggerAPIContext'
 import { Errors } from '@api/Errors'
 import InSISService from '@api/Services/InSISService'
 import StudyPlanService from '@api/Services/StudyPlanService'
-import { SemesterSchema } from '@api/Validations'
+import { listOf, MAX_IDS, SemesterSchema, TextSchema } from '@api/Validations'
 
 const StudyPlansFilterSchema = z.object({
 	// Identity Filters
-	ids: z.array(z.coerce.number()).optional(),
-	idents: z.array(z.string()).optional(),
-	title: z.string().optional(),
+	ids: listOf(z.coerce.number(), MAX_IDS).optional(),
+	idents: listOf(TextSchema, 100).optional(),
+	title: z.string().max(200).optional(),
 
 	// Academic Period Filters
-	semesters: z.array(SemesterSchema).optional(),
-	years: z.array(z.coerce.number()).optional(),
+	semesters: listOf(SemesterSchema, 20).optional(),
+	years: listOf(z.coerce.number(), 50).optional(),
 
 	// Organizational Filters
-	faculty_ids: z.array(z.string()).optional(),
-	levels: z.array(z.string()).optional(),
-	mode_of_studies: z.array(z.string()).optional(),
-	study_lengths: z.array(z.string()).optional(),
+	faculty_ids: listOf(TextSchema, 50).optional(),
+	levels: listOf(TextSchema, 20).optional(),
+	mode_of_studies: listOf(TextSchema, 20).optional(),
+	study_lengths: listOf(TextSchema, 50).optional(),
 
 	// Course Filters (filter plans by courses they contain)
-	has_course_ids: z.array(z.coerce.number()).optional(),
-	has_course_idents: z.array(z.string()).optional(),
+	has_course_ids: listOf(z.coerce.number(), MAX_IDS).optional(),
+	has_course_idents: listOf(TextSchema, MAX_IDS).optional(),
 
 	// Sorting
 	sort_by: z.enum(['ident', 'title', 'faculty_id', 'year', 'semester', 'level']).optional().default('ident'),

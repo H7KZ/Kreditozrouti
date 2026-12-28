@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { insisUrl } from './course'
+import { insisUrl, prerequisiteLabel } from './course'
 
 it.each([
 	['https://insis.vse.cz/katalog/syllabus.pl?predmet=1', true],
@@ -11,4 +11,13 @@ it.each([
 	[null, false]
 ])('a course links only to InSIS: %s', (address, isLinked) => {
 	expect(insisUrl(address)).toBe(isLinked ? address : undefined)
+})
+
+it.each([
+	['all', ['4IT101', '4IT115'], 'prereqBlockedBy'],
+	['any', ['4IT101', '4IT115'], 'prereqAnyOf'],
+	['any', ['4IT101'], 'prereqBlockedBy'],
+	['mixed', ['4IT101'], 'prereqMixed']
+] as const)('says how prerequisites combine: %s of %o', (blocked_by_mode, idents, label) => {
+	expect(prerequisiteLabel({ blocked_by_mode, blocked_by_course_idents: [...idents] })).toBe(label)
 })

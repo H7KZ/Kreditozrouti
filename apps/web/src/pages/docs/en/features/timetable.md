@@ -52,7 +52,7 @@ Expand a course and use its refresh icon to request current information from InS
 
 ## Prerequisites
 
-When InSIS provides prerequisite data, the expanded course row groups it as required, incompatible after completion, incompatible in the same semester, or recommended. Click a linked course code to search for it. Filtering based on completed courses also uses applicable prerequisite information.
+When InSIS provides prerequisite data, the expanded course row groups it as required, incompatible after completion, incompatible in the same semester, or recommended. When one of several required courses is enough, the heading says so. Click a linked course code to search for it. Filtering based on completed courses also uses applicable prerequisite information.
 
 ## Student ratings
 

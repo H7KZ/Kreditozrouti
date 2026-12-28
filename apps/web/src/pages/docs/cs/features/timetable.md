@@ -52,7 +52,7 @@ Rozbal předmět a ikonou obnovení si vyžádej aktuální údaje z InSISu. Po 
 
 ## Předpoklady
 
-Pokud InSIS uvádí předpoklady, detail předmětu je rozděluje na povinné, vylučující po absolvování, vylučující souběžné studium a doporučené. Kliknutím na propojený kód předmět vyhledáš. Filtrování podle splněných předmětů používá i odpovídající údaje o předpokladech.
+Pokud InSIS uvádí předpoklady, detail předmětu je rozděluje na povinné, vylučující po absolvování, vylučující souběžné studium a doporučené. Když z povinných stačí jeden, nadpis to říká. Kliknutím na propojený kód předmět vyhledáš. Filtrování podle splněných předmětů používá i odpovídající údaje o předpokladech.
 
 ## Hodnocení studentů
 

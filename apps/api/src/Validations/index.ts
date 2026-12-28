@@ -1,6 +1,20 @@
 import { DayValues, InSISSemesterValues } from '@kreditozrouti/types'
 import * as z from 'zod'
 
+/**
+ * A list whose length is checked before anything in it is read. Every list of a request has a limit, well above what a student
+ * can choose.
+ */
+export function listOf<T extends z.ZodType>(item: T, max: number) {
+	return z.array(z.unknown()).max(max).pipe(z.array(item))
+}
+
+/** A value of a filter or a name. The longest that InSIS has is 348 characters. */
+export const TextSchema = z.string().max(500)
+
+/** Most courses or plans one request can name by their id. */
+export const MAX_IDS = 300
+
 export const SemesterSchema = z.enum(InSISSemesterValues)
 
 export const DaySchema = z.enum(DayValues)

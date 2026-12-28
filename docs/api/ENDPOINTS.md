@@ -22,7 +22,7 @@ The route declarations in `apps/api/src/Routes/` and schemas beside their contro
 | `GET /ready`                     | State of MySQL and Redis                                     | `200` or `503` `{status, mysql, redis}`                   |
 | `GET /serving`                   | Whether this replica takes requests                          | `200`, or `503` while it stops                            |
 
-The three search routes use a 300-second Redis cache. Search filters use `limit` and `offset`, not page numbers. The course filter supports text, faculty, period, language, lecturer, study plan, ECTS, delivery/completion mode, assessment, and included/excluded times. See [`packages/types/src/http.ts`](../../packages/types/src/http.ts) for exact fields. Times are minutes from midnight.
+The three search routes use a 300-second Redis cache. Search filters use `limit` and `offset`, not page numbers. The course filter supports text, faculty, period, language, lecturer, study plan, ECTS, delivery/completion mode, assessment, and included/excluded times. See [`packages/types/src/http.ts`](../../packages/types/src/http.ts) for exact fields and the schemas in the controllers for the longest list each field takes. Times are minutes from midnight.
 
 `POST /study_plans` lists the courses of each plan only by code, group and category, because the plans of one faculty hold thousands of them; `POST /study_plans/courses` adds the names for chosen plans.
 

@@ -25,6 +25,14 @@ export const LIMITS = {
 	share: { points: 10, duration: 60, withoutRedis: 'refuse', code: '429000', message: 'Too many share requests. Please wait.' },
 	ical: { points: 10, duration: 60, withoutRedis: 'refuse', code: '429000', message: 'Too many iCal requests. Please wait.' },
 
+	/** Opening shared timetables and calendars. The students at the university share an address. */
+	storedRead: { points: 300, duration: 60, withoutRedis: 'refuse', message: 'Too many links were opened. Please wait.' },
+	/**
+	 * Kilobytes. Timetables and calendars stay for 180 days in the Redis that also holds the queues. A usual one takes about 6,
+	 * and the students at the university share an address.
+	 */
+	storedPerDay: { points: 20_000, duration: 86_400, withoutRedis: 'refuse', code: '429000', message: 'Too many timetables were stored today.' },
+
 	optimize: { points: 50, duration: 600, withoutRedis: 'count-here', message: 'Too many optimize requests. Please wait before trying again.' },
 
 	/** Protects Studolog. Its shared quota lives in Redis and refuses by itself when that is away. */

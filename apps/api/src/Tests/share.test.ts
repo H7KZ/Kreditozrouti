@@ -3,15 +3,9 @@ import type { Request, Response } from 'express'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import ShareCreateController from '@api/Controllers/Share/ShareCreateController'
 import ShareGetController from '@api/Controllers/Share/ShareGetController'
+import { emptyRedis, stored } from './storedRedis'
 
-const stored = vi.hoisted(() => new Map<string, string>())
-vi.mock('@api/clients', () => ({
-	redis: {
-		set: (key: string, value: string) => void stored.set(key, value),
-		get: (key: string) => stored.get(key) ?? null,
-		expire: vi.fn()
-	}
-}))
+vi.mock('@api/clients', () => import('./storedRedis'))
 
 const unit: ShareableUnit = {
 	courseId: 1,
@@ -39,7 +33,7 @@ async function share(units: ShareableUnit[]): Promise<ShareGetResponse> {
 	return answerOf(ShareGetController, { params: { id } })
 }
 
-beforeEach(() => stored.clear())
+beforeEach(emptyRedis)
 
 describe('a shared timetable', () => {
 	it('says when it was made and for which semester', async () => {

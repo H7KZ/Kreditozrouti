@@ -21,10 +21,10 @@ export function createLimiter(name: LimitName): RateLimiterRedis {
 	})
 }
 
-/** Counts the request, or throws the answer that refuses it. */
-export async function spend(limiter: RateLimiterRedis, name: LimitName, key: string | number): Promise<void> {
+/** Counts the request, or as many points as it costs, or throws the answer that refuses it. */
+export async function spend(limiter: RateLimiterRedis, name: LimitName, key: string | number, points = 1): Promise<void> {
 	const { message, code }: LimitPolicy = LIMITS[name]
-	await limiter.consume(key).catch((reached: unknown) => {
+	await limiter.consume(key, points).catch((reached: unknown) => {
 		if (!(reached instanceof RateLimiterRes)) throw Errors.unavailable()
 		throw Errors.rateLimited(message, undefined, { code, retryAfterSeconds: Math.ceil(reached.msBeforeNext / 1000) })
 	})
@@ -40,6 +40,7 @@ function perVisitor(name: LimitName): RequestHandler {
 
 export const icalRateLimit = perVisitor('ical')
 export const shareRateLimit = perVisitor('share')
+export const storedReadRateLimit = perVisitor('storedRead')
 export const optimizeRateLimit = perVisitor('optimize')
 export const studologRateLimit = perVisitor('studolog')
 export const scrapeStatusRateLimit = perVisitor('scrapeStatus')

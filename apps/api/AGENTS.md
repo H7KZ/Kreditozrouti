@@ -71,6 +71,8 @@ erases the stored one, a result older than the row (`scraped_at` against `last_s
 
 **ScraperResponseInSISStudyPlanJob** writes the plan, its codes and its links in one transaction, then links courses that were saved during it (`linkMissingCourses`).
 
+**Request limits:** every list in a request schema is `listOf(item, max)` and every text has a `max` (`Validations/index.ts`); `requestLimits.test.ts` lists the fields. What a visitor stores for longer goes through `StoredTimetables`.
+
 **MySQL time limits:** a `SELECT` ends after 4 s, below the 10 s of the browser. The limits are in `@kreditozrouti/core/db` and also hold for the MCP server. Migrations use `connectForMigrations()`, which has no limit.
 
 **Error handling:** throw `Errors.unauthorized()` / `Errors.validation(issues)` / `Errors.notFound(msg)` /

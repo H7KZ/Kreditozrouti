@@ -6,52 +6,52 @@ import LoggerAPIContext from '@api/Context/LoggerAPIContext'
 import { Errors } from '@api/Errors'
 import CourseService from '@api/Services/CourseService'
 import StudologService from '@api/Services/StudologService'
-import { MAX_TIMETABLE_MEETINGS, SemesterSchema, TimeSelectionSchema } from '@api/Validations'
+import { listOf, MAX_IDS, MAX_TIMETABLE_MEETINGS, SemesterSchema, TextSchema, TimeSelectionSchema } from '@api/Validations'
 
 const CoursesFilterSchema = z.object({
 	detail: z.enum(['list', 'full']).optional(),
 	facets: z.boolean().optional(),
 
 	// Identity Filters
-	ids: z.array(z.coerce.number()).optional(),
-	idents: z.array(z.string()).max(1000).optional(),
+	ids: listOf(z.coerce.number(), MAX_IDS).optional(),
+	idents: listOf(TextSchema, 50).optional(),
 	title: z.string().max(200).optional(),
 	search: z.string().max(200).optional(),
 
 	// Academic Period Filters
-	semesters: z.array(SemesterSchema).optional(),
-	years: z.array(z.coerce.number()).optional(),
+	semesters: listOf(SemesterSchema, 20).optional(),
+	years: listOf(z.coerce.number(), 50).optional(),
 
 	// Organizational Filters
-	faculty_ids: z.array(z.string()).optional(),
-	levels: z.array(z.string()).optional(),
-	languages: z.array(z.string()).optional(),
+	faculty_ids: listOf(TextSchema, 50).optional(),
+	levels: listOf(TextSchema, 10).optional(),
+	languages: listOf(TextSchema, 20).optional(),
 
 	// Time and place filters
-	campuses: z.array(z.enum(KnownCampusValues)).optional(),
-	include_times: z.array(TimeSelectionSchema).max(MAX_TIMETABLE_MEETINGS).optional(),
-	exclude_times: z.array(TimeSelectionSchema).max(MAX_TIMETABLE_MEETINGS).optional(),
+	campuses: listOf(z.enum(KnownCampusValues), 10).optional(),
+	include_times: listOf(TimeSelectionSchema, 50).optional(),
+	exclude_times: listOf(TimeSelectionSchema, MAX_TIMETABLE_MEETINGS).optional(),
 
 	// Personnel Filters
-	lecturers: z.array(z.string()).optional(),
+	lecturers: listOf(TextSchema, 30).optional(),
 
 	// Study Plan Filters
-	study_plan_ids: z.array(z.coerce.number()).optional(),
-	groups: z.array(z.enum(InSISStudyPlanCourseGroupValues)).optional(),
-	categories: z.array(z.enum(InSISStudyPlanCourseCategoryValues)).optional(),
+	study_plan_ids: listOf(z.coerce.number(), 30).optional(),
+	groups: listOf(z.enum(InSISStudyPlanCourseGroupValues), 20).optional(),
+	categories: listOf(z.enum(InSISStudyPlanCourseCategoryValues), 20).optional(),
 
 	// Course Properties Filters
-	ects: z.array(z.coerce.number()).optional(),
-	mode_of_completions: z.array(z.string()).optional(),
-	mode_of_deliveries: z.array(z.string()).optional(),
-	assessment_methods: z.array(z.string()).optional(),
+	ects: listOf(z.coerce.number(), 50).optional(),
+	mode_of_completions: listOf(TextSchema, 20).optional(),
+	mode_of_deliveries: listOf(TextSchema, 100).optional(),
+	assessment_methods: listOf(TextSchema, 10).optional(),
 
 	// Student Rating Filters
 	studolog_min_score: z.number().min(1).max(5).optional(),
-	studolog_difficulties: z.array(z.string().max(64)).max(20).optional(),
+	studolog_difficulties: listOf(z.string().max(64), 20).optional(),
 
 	// Availability Filters
-	completed_course_idents: z.array(z.coerce.string()).optional(),
+	completed_course_idents: listOf(z.coerce.string().max(32), 400).optional(),
 
 	// Sorting
 	sort_by: z.enum(['ident', 'title', 'ects', 'faculty', 'year', 'semester', 'studolog']).optional(),

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { promisify } from 'node:util'
 import { zstdCompress, zstdDecompress } from 'node:zlib'
 import { queueRedis, redis } from '@api/clients'
+import { isRedisBelow } from '@api/Services/redisRoom'
 
 const compress = promisify(zstdCompress)
 const decompress = promisify(zstdDecompress)
@@ -11,7 +12,6 @@ const decompress = promisify(zstdDecompress)
  * evicts, so when it is full those stop working. Answers can always be computed again: they may only use what is below this share.
  */
 const MEMORY_SHARE = 0.5
-const MEMORY_CHECK_INTERVAL_MS = 1000
 /** Compressed. A list of 50 courses takes about 90 KB. */
 const MAX_ANSWER_BYTES = 256 * 1024
 
@@ -27,23 +27,6 @@ const CATALOG_STATE_KEY = 'answers:catalog-state'
 /** When the last finished drop began, in milliseconds. Answers from before it are gone. */
 const CATALOG_DROPPED_AT_KEY = 'answers:catalog-dropped-at'
 const STORE_IF_STATE_IS_CURRENT = "if redis.call('get', KEYS[2]) == ARGV[3] then redis.call('set', KEYS[1], ARGV[1], 'EX', ARGV[2]) end"
-
-let roomCheckedAt = 0
-let room: Promise<boolean> = Promise.resolve(false)
-
-function hasRoom(): Promise<boolean> {
-	if (Date.now() - roomCheckedAt >= MEMORY_CHECK_INTERVAL_MS) {
-		roomCheckedAt = Date.now()
-		room = redis.info('memory').then(isBelowShare, () => false)
-	}
-	return room
-}
-
-function isBelowShare(info: string): boolean {
-	const used = Number(/^used_memory:(\d+)/m.exec(info)?.[1])
-	const max = Number(/^maxmemory:(\d+)/m.exec(info)?.[1])
-	return max === 0 || used < max * MEMORY_SHARE
-}
 
 /** One place in the cache, looked up before the answer is computed. */
 export interface CachedAnswer {
@@ -66,7 +49,7 @@ export async function lookUpAnswer(key: string): Promise<CachedAnswer> {
 			// The state is unknown when Redis did not answer.
 			if (dependsOnCatalog && state === null) return
 			try {
-				if (!(await hasRoom())) return
+				if (!(await isRedisBelow(MEMORY_SHARE))) return
 				const stored = await compress(json)
 				if (stored.length > MAX_ANSWER_BYTES) return
 				if (state === null) await redis.set(key, stored, 'EX', ttl)

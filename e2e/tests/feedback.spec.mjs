@@ -55,13 +55,22 @@ test('only the chosen step stands out, by mouse and by keyboard, and it is what 
 	expect((await answer(page)).submitted).toBe(true)
 })
 
-test('Escape closes the question and the keyboard goes on in the page', async ({ page, remember }) => {
+test('Escape closes the question without sending anything, and the keyboard goes on in the page', async ({ page, remember }) => {
 	await openCard(page, remember)
+	await page.evaluate(() => {
+		window.sent = []
+		window.umami = { track: event => window.sent.push(event) }
+	})
+	await liked(page).click()
+	await cardOf(page).getByText('Dobře').click()
 	await cardOf(page).getByRole('button', { name: 'Zavřít' }).focus()
 	await page.keyboard.press('Escape')
 	await expect(cardOf(page)).toHaveCount(0)
 	await expect(page.locator('#main-content')).toBeFocused()
-	expect((await answer(page)).submitted).toBe(false)
+	expect(await page.evaluate(() => window.sent.filter(event => event === 'feedback'))).toEqual([])
+	const { submitted, dismissedAt } = await answer(page)
+	expect(submitted).toBe(false)
+	expect(dismissedAt).not.toBeNull()
 })
 
 test.describe('on a phone', () => {

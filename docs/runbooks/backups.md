@@ -111,7 +111,8 @@ The Umami database is no longer backed up here: it belongs to the shared observa
 The RDB holds everything, including queues, cache and counters, which must not come back.
 [`restore.sh redis`](../../deployment/backup/restore.sh) opens it in a scratch Redis and copies only `share:<id>` and
 `ical:<id>` into the running one, with the time each link has left. It ends with `ok` only when the running Redis holds as
-many links as the dump and has confirmed that they are on disk.
+many links as the dump and has confirmed that they are on disk. After a restore into an empty Redis restart the api
+containers one by one: only a starting api writes the job schedules, and without them nothing is scraped.
 
 Never put `dump.rdb` into the volume of the production Redis. Production uses append-only files, and such a server ignores
 the RDB: when its `appendonlydir` is missing it starts empty, without an error. The same happens after a damaged volume, so

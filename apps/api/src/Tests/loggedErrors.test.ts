@@ -11,12 +11,16 @@ vi.mock('@api/logger', async () => {
 
 /** A Redis that refuses every write the way ioredis reports it: with the command and all it carried. */
 const refusal = (message: string, name: string, ...args: string[]) => Object.assign(new Error(message), { name: 'ReplyError', command: { name, args } })
-vi.mock('@api/clients', () => ({
-	redis: {
-		set: (key: string, value: string) => Promise.reject(refusal("OOM command not allowed when used memory > 'maxmemory'.", 'set', key, value)),
-		multi: () => ({ hincrby: vi.fn(), expire: vi.fn(), lpush: vi.fn(), ltrim: vi.fn(), exec: () => Promise.resolve([]) })
+vi.mock('@api/clients', async () => {
+	const { redis: storedRedis } = await import('./storedRedis')
+	return {
+		redis: {
+			...storedRedis,
+			set: (key: string, value: string) => Promise.reject(refusal("OOM command not allowed when used memory > 'maxmemory'.", 'set', key, value)),
+			multi: () => ({ hincrby: vi.fn(), expire: vi.fn(), lpush: vi.fn(), ltrim: vi.fn(), exec: () => Promise.resolve([]) })
+		}
 	}
-}))
+})
 
 const PRIVATE = '4SECRET1'
 

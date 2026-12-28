@@ -159,7 +159,7 @@ Host Sync already enabled the boot reconcile and, after one successful backup, t
 ```bash
 deployment/toolkit doctor                                   # no fail: units enabled, last backup fresh
 systemctl list-timers 'toolkit-kreditozrouti-*'
-sudo systemctl start toolkit-kreditozrouti-reconcile.service  # reconcile once by hand: nothing changes
+sudo systemctl restart toolkit-kreditozrouti-reconcile.service  # reconcile once by hand: nothing changes
 ```
 
 Check that Healthchecks received the `kreditozrouti-backup` ping.
