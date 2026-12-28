@@ -1,12 +1,13 @@
 # Troubleshooting
 
 Use this when a deploy, a route, monitoring or a backup misbehaves. Find the symptom, read the cause, apply the fix. Commands
-run on the VPS as the deploy user unless stated. Do not print `.env` files or secrets into shared logs.
+run on the VPS as the deploy user unless stated, those with `deployment/toolkit` from a
+[checkout on the server](rollback-and-recovery.md#a-checkout-on-the-server). Do not print `.env` files or secrets into shared logs.
 
 ## First look
 
 ```bash
-deployment/toolkit doctor                                   # from ~/kreditozrouti-checkout; host and repository health
+deployment/toolkit doctor                                   # host and repository health
 docker ps --filter label=com.docker.compose.project=kreditozrouti --format '{{.Names}} {{.Status}}'
 docker logs --tail 100 kreditozrouti-api-1
 docker stats --no-stream
@@ -26,7 +27,7 @@ fixed. The project name is `kreditozrouti`; Traefik is `global` and the observab
 | `Install the toolkit runner with: sudo deployment/toolkit install ...` | `/usr/local/libexec/toolkit-run-bundle` missing on the host                                                                                         | Bootstrap once: [Fresh server step 3](fresh-server.md#3-bootstrap-the-toolkit-once-per-server-vps-as-deploy-then-root)       |
 | `host is not synced ... run the Host Sync workflow`                    | The control copy pins another toolkit, or a declared timer / the boot reconcile is disabled                                                         | Run **Host Sync**; Deploy runs it first, so read why it failed                                                               |
 | Host Sync: `X is not set`                                              | A backup or alert secret is missing                                                                                                                 | Toolkit `scripts/setup-secrets.py --apply` ([Secrets and config](secrets-and-config.md#backups-and-alerts-repository-level)) |
-| Host Sync fails in `backup setup`                                      | The first backup failed; the timer stays off and deploys are blocked                                                                                | `journalctl -u toolkit-kreditozrouti-backup.service -n 200` on the VPS; fix, rerun Host Sync                                 |
+| Host Sync fails in `backup setup`                                      | The first backup failed; the timer stays off and deploys are blocked                                                                                | As root, `journalctl -u toolkit-kreditozrouti-backup.service -n 200` on the VPS; fix, rerun Host Sync                        |
 | `rolled back automatically to <id>`                                    | The candidate failed `up --wait` or a health URL; the previous release runs again                                                                   | Nothing to restore; read the logs and fix forward                                                                            |
 | `Selected source has no deployment/toolkit; it predates toolkit 0.11`  | `ref` points at an old revision                                                                                                                     | Deploy a newer `ref`                                                                                                         |
 | `missing <NAME>` from `render-env.sh`                                  | A required secret or variable is empty in that GitHub Environment                                                                                   | [Secrets and config](secrets-and-config.md)                                                                                  |
@@ -79,11 +80,11 @@ app domain ([Secrets and config](secrets-and-config.md#web-runtime-settings)); b
 
 ## Backups and timers
 
-| Symptom                           | Fix                                                                                           |
-| --------------------------------- | --------------------------------------------------------------------------------------------- |
-| Healthchecks alert, no run        | `systemctl list-timers 'toolkit-kreditozrouti-*'`; timer off: run **Host Sync**               |
-| Run failed (also a Discord alert) | `journalctl -u toolkit-kreditozrouti-backup.service -n 200`; the producer error is in the log |
-| `check` says stale                | `deployment/toolkit backup list <component>`; runs are failing, see above                     |
+| Symptom                           | Fix                                                                                                    |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Healthchecks alert, no run        | `systemctl list-timers 'toolkit-kreditozrouti-*'`; timer off: run **Host Sync**                        |
+| Run failed (also a Discord alert) | As root, `journalctl -u toolkit-kreditozrouti-backup.service -n 200`; the producer error is in the log |
+| `check` says stale                | On the VPS it always does and raises a false alert: never run it there. Elsewhere: runs are failing    |
 
 The full backup debugging table is in the [Toolkit backups guide](https://github.com/H7KZ/Toolkit/tree/main/docs/backups.md#debug).
 

@@ -161,7 +161,8 @@ The same idea: MySQL keeps the old password valid until it is discarded. Also re
     SQL
     ```
 
-7. A course search works, and `sudo deployment/toolkit backup run` succeeds (from `~/kreditozrouti-checkout`).
+7. A course search works, and `bash deployment/toolkit backup run` succeeds (from a
+   [checkout on the server](rollback-and-recovery.md#a-checkout-on-the-server)).
 
 ## Web runtime settings
 

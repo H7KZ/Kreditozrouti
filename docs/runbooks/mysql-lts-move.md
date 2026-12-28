@@ -36,7 +36,7 @@ proj=kreditozrouti
 c() { docker ps -aq --filter "label=com.docker.compose.project=$proj" --filter "label=com.docker.compose.service=$1"; }
 ```
 
-1. [ ] Fresh pinned backup and a green drill: `sudo deployment/toolkit backup run --pinned` and the latest **Backup Verify**.
+1. [ ] Fresh pinned backup and a green drill: `bash deployment/toolkit backup run --pinned` and the latest **Backup Verify**.
 2. [ ] Rehearse, with production running: `bash deployment/production/mysql-lts-move.sh rehearse`. Note the load time.
 3. [ ] Merge the pull request that pins 9.7. Do not run **Deploy** until step 5: it would refuse to replace the running MySQL
        ("stable data image differs") and stop before changing the host.

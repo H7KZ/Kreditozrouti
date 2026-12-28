@@ -76,12 +76,11 @@ scp mysql.sql dump.rdb deploy@<host>:/tmp/                                 # dat
 After an attack on the writer key, read pre-attack object versions with `--version-at <time before the attack>` (inside the
 14-day lock window). If an outage outlasts 14 days, copy the last good set to `pinned/` with the admin key before it ages out.
 
-Then, on the VPS, from a checkout of the revision you trust. Both commands work on a new server, on a running one with
+Then, on the VPS, from a [checkout on the server](rollback-and-recovery.md#a-checkout-on-the-server). Both commands work on a new server, on a running one with
 damaged data, and again after an interrupted attempt; they read the passwords from the running containers.
 
 ```bash
-# VPS as deploy
-cd ~/kreditozrouti-checkout && git pull
+# VPS as deploy, in ~/kreditozrouti-recovery
 bash deployment/backup/restore.sh mysql /tmp/mysql.sql
 bash deployment/backup/restore.sh redis /tmp/dump.rdb
 shred -u /tmp/mysql.sql /tmp/dump.rdb
@@ -150,13 +149,15 @@ Add the time to fetch and copy the files, and to rebuild the host if it is gone 
 
 ## Moving to another host
 
-Capture a final copy on the old host (`sudo deployment/toolkit backup run --pinned`, from the checkout) and restore it on the
-new one as above (`--tier pinned`). Moving every repository of a shared host follows Infrastructure's
+Capture a final copy on the old host (`bash deployment/toolkit backup run --pinned`, from a
+[checkout on the server](rollback-and-recovery.md#a-checkout-on-the-server)) and restore it on the new one as above (`--tier pinned`). Moving every repository of a shared host follows Infrastructure's
 [migrate-host runbook](https://github.com/H7KZ/Infrastructure/tree/main/docs/runbooks/migrate-host.md).
 
 ## Verify
 
-`bash deployment/toolkit backup list` shows fresh objects for both components, `systemctl list-timers 'toolkit-kreditozrouti-*'`
+On the laptop, with the reader key of the [drill](#drill), `bash deployment/toolkit backup list` shows fresh objects for both
+components. **On the VPS the same command prints nothing, also when all is well**: its key can only write. Do not run
+`backup check` there: it finds nothing and reports a failure to Healthchecks (a **Backup Verify** with `check=freshness` clears it). On the VPS `deployment/toolkit doctor` names the last successful scheduled backup. `systemctl list-timers 'toolkit-kreditozrouti-*'`
 lists the backup timer, Healthchecks received the last ping,
 **Backup Verify** is green, and after a restore `curl -fsS https://kreditozrouti.cz/api/health` passes and a course search
 returns data.

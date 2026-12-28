@@ -86,7 +86,7 @@ register it: `RELEASE_TARGETS` in `deployment/toolkit.conf`; the allowed environ
 `deployment/package-release.py` (plus its Compose project name) and `deployment/render-env.sh`; the `Validate` and SSH
 regular expressions (today `^production$`) in `_deploy.yml` and `rollback.yml`; the `environment` choice of `rollback.yml`; and an `environment`
 input in `deploy.yml`, which today deploys only `production`. Create the GitHub Environment and run
-`sudo deployment/toolkit install --deploy-user deploy` on the VPS to refresh the control copy.
+**Host Sync** to refresh the control copy on the VPS.
 
 ## Database and Redis UIs
 

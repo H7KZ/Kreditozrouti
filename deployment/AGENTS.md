@@ -8,7 +8,7 @@ verify/build/deploy. Deploy/restore writes queue per target. Secrets live in pri
 exported values. Registry and release cleanup remain deferred until recovery references are protected.
 
 - Never hand-edit `toolkit`, `toolkit.lock` or `vendor/toolkit/`; `npm run vendor` in the Toolkit repository regenerates them and
-  `bash deployment/toolkit verify` (run by CI) rejects edited copies. Never call a toolkit installed on the server.
+  `bash deployment/toolkit verify` (run by CI) rejects edited copies. Never call a toolkit installed on the server; the exception is the control copy `/opt/toolkit/kreditozrouti` as root, when there is no checkout to use ([recovery](../docs/runbooks/rollback-and-recovery.md#a-checkout-on-the-server)).
 - Scheduled scripts are `JOBS` in `toolkit.conf`, backups are `BACKUP_COMPONENTS`/`BACKUP_AT`; do not add unit files, installers or `libexec` targets.
 - The only Compose project is `kreditozrouti` (toolkit target `production`). Ingress (Traefik, `public-network`) and the observability
   stack (`observability-network`, Prometheus, Loki, Alloy, Grafana at `grafana.jankominek.com`, Umami at `umami.jankominek.com`) belong to

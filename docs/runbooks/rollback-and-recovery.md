@@ -88,13 +88,31 @@ The generated `toolkit-kreditozrouti-reconcile.service` runs at boot (Host Sync 
 `current` is skipped; a corrupt or legacy pointer fails visibly. Intentionally stopped declared services start again; to
 keep one down, remove it from the Compose file and stage a new release.
 
+## A checkout on the server
+
+VPS commands of these runbooks that start with `deployment/` run as the deploy user from this checkout:
+
+```bash
+[ -d ~/kreditozrouti-recovery/.git ] || git clone https://github.com/H7KZ/Kreditozrouti.git ~/kreditozrouti-recovery
+cd ~/kreditozrouti-recovery && git switch -q main && git pull --ff-only
+bash deployment/toolkit verify          # toolkit <version> pinned and verified in ...
+```
+
+- For an older revision you trust more, add `git switch --detach <sha>`. If it pins another toolkit, `release activate` refuses
+  (`host is not synced`); `rollback` and `reconcile` still work.
+- **No `sudo` in front of it.** The deploy user may use `sudo` only for the toolkit's own runner, which `deployment/toolkit` calls itself.
+- Do not use `~/kreditozrouti-checkout`: on the current server it is a copy without Git, so `git pull` fails and its toolkit is an old one.
+- GitHub cannot be reached: as root, `env -u SUDO_USER bash /opt/toolkit/kreditozrouti/deployment/toolkit <command>`. Without
+  `env -u SUDO_USER` a root shell opened with `sudo` looks for releases in the wrong home, and `reconcile` succeeds without doing anything. It is the control copy of the last
+  Host Sync, which boot recovery and the scheduled backups run; for a restore run
+  `HOME=/home/deploy bash /opt/toolkit/kreditozrouti/deployment/backup/restore.sh`, so that it finds what an earlier attempt stopped.
+
 ## Manual release commands (VPS as deploy)
 
 Only for recovery when Actions cannot be used. The entrypoint takes repository, environment and root from
-`toolkit.conf`; run from a checkout of the revision you trust:
+`toolkit.conf`; run from a [checkout](#a-checkout-on-the-server) of the revision you trust:
 
 ```bash
-cd ~/kreditozrouti-checkout && git pull && bash deployment/toolkit verify
 mkdir -m 700 /tmp/registry && docker --config /tmp/registry login ghcr.io          # private images need it
 bash deployment/toolkit release rollback production --release-id previous --registry-config /tmp/registry
 bash deployment/toolkit release activate production --release-id <saved-id> --registry-config /tmp/registry
@@ -127,10 +145,10 @@ resolved image differs from the running one. A major-version change needs an exp
 
 1. Identify the exact engine and volume layout; record source and target image digests.
 2. Take an encrypted logical backup and prove a scratch restore ([Backups](backups.md#drill)).
-3. Run the approved procedure under the host lock:
+3. Run the approved procedure under the host lock, from the [checkout](#a-checkout-on-the-server):
 
     ```bash
-    sudo bash ~/kreditozrouti-checkout/deployment/toolkit with-lock --repository kreditozrouti --environment production \
+    bash deployment/toolkit with-lock --repository kreditozrouti --environment production \
       --action maintenance --timeout 1800 --host-window -- /absolute/path/to/reviewed-procedure
     ```
 

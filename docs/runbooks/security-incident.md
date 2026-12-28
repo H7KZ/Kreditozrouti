@@ -29,14 +29,16 @@ Never write details into a public issue, a commit message or a pull request befo
         docker logs --timestamps "$c" > "$c.log" 2>&1
         docker diff "$c" > "$c.diff"
     done
-    sudo journalctl --since '-7 days' > journal.txt
-    sudo last -Faiw > logins.txt
+    # as root:
+    journalctl --since '-7 days' > journal.txt
+    last -Faiw > logins.txt
     ```
 
     The files hold addresses of visitors: copy them to an encrypted disk and delete them from the server. Container logs keep
     only the last 30 MB, Loki 14 days. Also save the audit log of GitHub (Settings, Security log) and of Cloudflare.
 
-4. **Take a backup** if the data is still good: `sudo deployment/toolkit backup run --pinned` from `~/kreditozrouti-checkout`.
+4. **Take a backup** if the data is still good: `bash deployment/toolkit backup run --pinned` from a
+   [checkout on the server](rollback-and-recovery.md#a-checkout-on-the-server).
    If it is not, note the time of the last good one, and pin that.
 
 ## A leaked secret
