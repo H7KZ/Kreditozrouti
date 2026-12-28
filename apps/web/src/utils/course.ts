@@ -44,3 +44,11 @@ export function insisUrl(address: string | null | undefined): string | undefined
 export function getCoursePeriod(course: Pick<CourseWithRelationsDTO, 'year' | 'semester'>): Period | undefined {
 	return course.year && course.semester ? { year: course.year, semester: course.semester } : undefined
 }
+
+/** Translation key above the prerequisite codes, which are not always all needed. */
+export function prerequisiteLabel(
+	course: Pick<CourseWithRelationsDTO, 'blocked_by_course_idents' | 'blocked_by_mode'>
+): 'prereqBlockedBy' | 'prereqAnyOf' | 'prereqMixed' {
+	if (course.blocked_by_mode === 'mixed') return 'prereqMixed'
+	return course.blocked_by_mode === 'any' && (course.blocked_by_course_idents?.length ?? 0) > 1 ? 'prereqAnyOf' : 'prereqBlockedBy'
+}

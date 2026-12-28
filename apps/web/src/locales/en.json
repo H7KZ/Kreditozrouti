@@ -403,6 +403,8 @@
 				"syllabusRequiredWorkExperience": "Work experience",
 				"lastFetched": "InSIS data · Last fetched {age}",
 				"prereqBlockedBy": "Required prerequisites",
+				"prereqAnyOf": "Prerequisites, one of these is enough",
+				"prereqMixed": "Prerequisites, the text gives the exact condition",
 				"prereqExcludedAfter": "Cannot study after",
 				"prereqConcurrent": "Cannot study alongside",
 				"prereqRecommendedBefore": "Recommended before",

@@ -19,8 +19,8 @@ const feedbackStore = useFeedbackStore()
 const announcerStore = useAnnouncerStore()
 const card = useTemplateRef<HTMLElement>('card')
 
-// Chosen sentiment lives in local state until the user submits or closes -
-// nothing is reported to analytics on selection alone. The 1-5 rating and the
+// Chosen sentiment lives in local state until the user submits: the privacy policy
+// promises that nothing is sent before that. The 1-5 rating and the
 // comment are optional enrichment; a thumb alone is a complete answer.
 const chosen = ref<FeedbackThumbs | null>(null)
 const rating = ref<number | null>(null)
@@ -74,11 +74,7 @@ function submit() {
 }
 
 function close() {
-	// Closing after a thumb was chosen still reports that partial sentiment
-	// (with any rating/comment already entered); closing with no thumb chosen
-	// reports nothing.
-	if (chosen.value) submit()
-	else void keepFocus(() => feedbackStore.dismiss())
+	void keepFocus(() => feedbackStore.dismiss())
 }
 </script>
 

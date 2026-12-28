@@ -403,6 +403,8 @@
 				"syllabusRequiredWorkExperience": "Vyžadovaná praxe",
 				"lastFetched": "Data z InSIS · Načteno {age}",
 				"prereqBlockedBy": "Nutné prerekvizity",
+				"prereqAnyOf": "Prerekvizity, stačí jedna z nich",
+				"prereqMixed": "Prerekvizity, přesnou podmínku popisuje text",
 				"prereqExcludedAfter": "Nelze studovat po",
 				"prereqConcurrent": "Nelze studovat současně s",
 				"prereqRecommendedBefore": "Doporučeno před",

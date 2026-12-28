@@ -6,7 +6,7 @@ import CourseRefreshButton from '@web/components/courses/CourseRefreshButton.vue
 import { useCourseLabels, useStudologStats } from '@web/composables'
 import { useCompletedCoursesStore, useCoursesStore, useFiltersStore, useUIStore } from '@web/stores'
 import { formatRelativeAge, isCourseStale } from '@web/utils/freshness'
-import { insisUrl } from '@web/utils/course'
+import { insisUrl, prerequisiteLabel } from '@web/utils/course'
 import { renderMarkdown } from '@web/utils/markdown'
 import IconCircleCheck from '~icons/lucide/circle-check'
 import IconClock from '~icons/lucide/clock'
@@ -222,7 +222,7 @@ function handleToggleCompleted() {
 		<div v-if="hasPrerequisiteChips" class="mb-4 space-y-2">
 			<template v-if="course.blocked_by_course_idents?.length">
 				<p class="mb-1 text-xs font-medium text-(--insis-text-3)">
-					{{ $t('components.courses.CourseRowExpanded.prereqBlockedBy') }}
+					{{ $t(`components.courses.CourseRowExpanded.${prerequisiteLabel(course)}`) }}
 				</p>
 				<div class="flex flex-wrap gap-1.5">
 					<button
