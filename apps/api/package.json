@@ -33,7 +33,7 @@
 		"kysely": "catalog:",
 		"mysql2": "catalog:",
 		"prom-client": "catalog:",
-		"rate-limiter-flexible": "^11.8.0",
+		"rate-limiter-flexible": "^11.9.0",
 		"response-time": "^2.3.4",
 		"zod": "catalog:"
 	},

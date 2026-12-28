@@ -59,6 +59,10 @@ updates:
       # Node moves by hand to the next LTS (even) major, together with engines, @types/node and CI.
       - dependency-name: node
         update-types: ['version-update:semver-major']
+      # nginx: an even minor is the stable line and gets the security fixes; the next minor is the development line, and Dependabot
+      # may offer an old release of it. Patches still arrive; a new stable minor moves by hand.
+      - dependency-name: nginx
+        update-types: ['version-update:semver-minor']
 
   # Third-party images in the compose files. Images whose tag is a ${VAR} (the app images built here) are not
   # resolvable and are skipped. Adminer and RedisInsight sit behind /ops basicAuth; check both open before keeping a bump.
