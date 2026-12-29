@@ -44,12 +44,18 @@ overrides:
     # Patched transitive dev-tool advisories (pnpm audit). Drop each once its parent package ships the fix.
     shell-quote: '>=1.11.0'
     source-map-js: '>=1.2.2'
-    postcss-selector-parser: '>=7.1.6'
+    postcss-selector-parser: '>=7.1.8'
     esbuild: '>=0.28.1'
     sharp: '>=0.35.5'
     # The same for packages that run in production, each inside the major version its parent asks for.
     undici@7: '>=7.30.1 <8'
     cross-spawn@7: '>=7.1.1 <8'
+    # The HTML parser of the scraper: cheerio 1.2.0 asks for the vulnerable majors of css-what and parse5. domutils stays on 3,
+    # because the selector engine of cheerio does not run on 4. Drop all four when cheerio itself asks for these.
+    css-what@6: '^8.1.0'
+    parse5@7: '^8.1.1'
+    parse5-htmlparser2-tree-adapter@7: '^8.0.2'
+    parse5-parser-stream@7: '^8.1.1'
 
 packages:
     - 'apps/*'
