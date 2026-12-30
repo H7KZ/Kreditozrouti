@@ -11,6 +11,5 @@ The [`scripts/`](../../scripts/) directory holds repository-specific utilities (
 | `smoke-bundles.mjs`     | `pnpm smoke`: the built api, scraper and mcp find every package they import                                                                                                     |
 | `prodlike.sh`           | A copy of production on this computer: `bash scripts/prodlike.sh build api web mcp`, then `up <name> <slot 0-9> <dump.sql>` prints its address; `down <name> <slot>` removes it |
 | `registration-day.mjs`  | Load of a registration day against such a copy. It refuses any address that is not local                                                                                        |
-| `ensure-gh.sh`          | CI: puts a pinned, checksum-verified GitHub CLI on PATH for jobs that call `gh` on the self-hosted runner, which has none                                                       |
 
 For app and observability deployment see the [deployment runbooks](../runbooks/deploy-and-release.md). Host-wide Docker and Traefik maintenance belongs to the separate Infrastructure repository.

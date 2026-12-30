@@ -11,7 +11,7 @@
 #              reaches the VPS.
 # Trigger: workflow_call only (no direct trigger)
 #
-# Required Secrets: none - checkout uses the caller's GITHUB_TOKEN. RUNNER_TOKEN is optional (_runner.yml).
+# Required Secrets: none - checkout uses the caller's GITHUB_TOKEN.
 #
 # Prerequisites:
 #   - Node.js 24
@@ -31,24 +31,14 @@ on:
         description: Only verify packages changed against the PR base branch
         type: boolean
         default: false
-    secrets:
-      RUNNER_TOKEN:
-        required: false
 
 permissions:
   contents: read
 
 jobs:
-  runner:
-    name: Pick runner
-    uses: ./.github/workflows/_runner.yml
-    secrets:
-      RUNNER_TOKEN: ${{ secrets.RUNNER_TOKEN }}
-
   verify-toolkit:
     name: Verify toolkit pin
-    needs: [runner]
-    runs-on: ${{ fromJSON(needs.runner.outputs.labels) }}
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
       - name: Check out source
@@ -61,8 +51,7 @@ jobs:
 
   verify:
     name: Verify Code
-    needs: [runner]
-    runs-on: ${{ fromJSON(needs.runner.outputs.labels) }}
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
 
     permissions:
@@ -117,7 +106,7 @@ jobs:
           echo "full=$full" >> "$GITHUB_OUTPUT"
           echo "observability=$observability" >> "$GITHUB_OUTPUT"
 
-      # ubuntu-latest ships shellcheck; -x follows sourced libs, -P SCRIPTDIR resolves them from the sourcing script.
+      # The runner image ships shellcheck; -x follows sourced libs, -P SCRIPTDIR resolves them from the sourcing script.
       - name: Lint Shell Scripts
         run: git ls-files -z '*.sh' | xargs -0 shellcheck -x -P SCRIPTDIR
 

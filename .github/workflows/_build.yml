@@ -8,7 +8,7 @@
 #          image_digest (immutable registry manifest digest)
 # Also publishes the <environment>-<source SHA> tag that reuse mode looks up.
 #
-# Runs on the self-hosted runner when it is idle, else on a GitHub-hosted one (_runner.yml); never on the VPS.
+# Never runs on the VPS.
 # GHCR push uses GITHUB_TOKEN, so it needs no extra secrets. Deploy jobs verify the pinned host fingerprint.
 #
 # Every image carries its provenance and a package list (SBOM), and a signed statement which commit and workflow built
@@ -56,15 +56,9 @@ permissions:
   contents: read
 
 jobs:
-  runner:
-    name: Pick runner
-    uses: ./.github/workflows/_runner.yml
-    secrets: inherit
-
   build:
     name: Build and Push ${{ inputs.service }}
-    needs: [runner]
-    runs-on: ${{ fromJSON(needs.runner.outputs.labels) }}
+    runs-on: ubuntu-26.04
     timeout-minutes: 30
 
     permissions:
