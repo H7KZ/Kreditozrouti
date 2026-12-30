@@ -18,7 +18,7 @@ An address that sends 30 different unknown keys within a minute gets 429 for fur
 
 Quota belongs to the Consumer, not the key, so extra keys never add quota. A Plan sets a per-minute burst limit and a daily cap (UTC buckets). Responses carry `RateLimit-Limit`, `RateLimit-Remaining` and `RateLimit-Reset` for the window that will run out first. These follow an IETF Internet-Draft, so treat them as optional. A 429 always carries `Retry-After` and a problem document with `window` (`minute` or `day`). If Redis is unavailable the request is let through unmetered (immediately when the connection is not ready, and after 300 ms when it is slow), `api_quota_store_errors_total` increases and the wide event gets `quota_degraded: true`.
 
-The seeded `partner` Plan is 300 requests per minute and 50,000 per day. It is a starting guess: tune it from `api_usage_hourly`. Studolog has its own `studolog` Plan, 500 per minute and 150,000 per day (`create-plan studolog 500 150000`, then `create-consumer ... --plan studolog`).
+The seeded `partner` Plan is 300 requests per minute and 50,000 per day. It is a starting guess: tune it from `api_usage_hourly`. A partner that needs other limits gets its own Plan (`create-plan <name> <per minute> <per day>`, then `create-consumer ... --plan <name>`).
 
 ## Browser use
 
@@ -65,7 +65,7 @@ Keys are managed with a CLI that talks to MySQL directly, so there is no HTTP su
 
 ```bash
 # development
-pnpm --filter @kreditozrouti/api partner-keys create-consumer studolog "Studolog" --email team@studolog.com
+pnpm --filter @kreditozrouti/api partner-keys create-consumer studolog "Studolog" --email partner@example.com
 pnpm --filter @kreditozrouti/api partner-keys create-key studolog --label "production" --scopes catalogue:read,usage:read
 pnpm --filter @kreditozrouti/api partner-keys create-key studolog --label "frontend" --scopes catalogue:read --origins https://studolog.cz,https://www.studolog.cz
 # production, on the VPS
@@ -96,4 +96,4 @@ To replace a key, run `create-key` with the same scopes and origins, let the Con
 
 ## Before the first key
 
-All five gates in ADR 0004 must pass; their status is recorded in the ADR. All five passed on 2026-11-14, when Studolog accepted the [partner terms](PARTNER_TERMS.md) in writing. Before issuing a key in an environment, run the faculty-timetable job there (`POST /commands/insis/faculty-timetables`) so the visible set is not empty.
+All five gates in ADR 0004 must pass; they passed on 2026-11-14. A new partner accepts the partner terms in writing first. Before issuing a key in an environment, run the faculty-timetable job there (`POST /commands/insis/faculty-timetables`) so the visible set is not empty.
