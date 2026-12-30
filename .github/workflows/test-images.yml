@@ -2,7 +2,7 @@
 # Workflow: Test Images
 # Description: Builds the four images a deploy would build, without pushing them, so that a broken Dockerfile or a package
 #              missing from the runtime image shows in the pull request and not during a deploy.
-# Trigger: Pull request events targeting main or develop that change what goes into an image, manual
+# Trigger: Pull request events targeting main that change what goes into an image, manual
 #
 # Required Secrets: none
 # ==============================================================================
@@ -19,7 +19,7 @@ on:
         type: string
         default: ''
   pull_request:
-    branches: [main, develop]
+    branches: [main]
     types: [opened, synchronize, reopened]
     paths:
       - .github/workflows/test-images.yml

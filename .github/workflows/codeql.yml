@@ -10,7 +10,7 @@ run-name: CodeQL · ${{ github.head_ref || github.ref_name }}
 
 on:
   pull_request:
-    branches: [main, develop]
+    branches: [main]
   push:
     branches: [main]
   schedule:
