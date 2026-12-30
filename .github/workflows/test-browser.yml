@@ -25,7 +25,7 @@ on:
         type: string
         default: ''
   pull_request:
-    branches: [main, develop]
+    branches: [main]
     types: [opened, synchronize, reopened]
     paths:
       - .github/workflows/test-browser.yml
