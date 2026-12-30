@@ -9,8 +9,7 @@
 # Required Secrets: none
 #
 # Prerequisites:
-#   - Docker on the runner. Always GitHub-hosted: the job starts containers from
-#     the code of a pull request.
+#   - Docker on the runner
 # ==============================================================================
 
 name: Test Database
@@ -49,7 +48,7 @@ concurrency:
 jobs:
   test-database:
     name: Test on MySQL and Redis
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
     steps:
       - name: Checkout Code

@@ -1,7 +1,7 @@
 # ==============================================================================
 # Workflow: CodeQL
 # Description: Static security analysis of the TypeScript code and of the workflows. Results are in the Security tab.
-#              Analyses the source without building or running it, always on a GitHub-hosted runner.
+#              Analyses the source without building or running it.
 # Trigger: Pull requests, pushes to main, weekly (new queries for unchanged code), manual
 # ==============================================================================
 
@@ -26,7 +26,7 @@ concurrency:
 jobs:
   analyze:
     name: Analyze ${{ matrix.language }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
     permissions:
       contents: read

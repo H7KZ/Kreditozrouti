@@ -34,7 +34,7 @@ concurrency:
 jobs:
   rollback:
     name: Restore saved snapshot
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 120
     environment: ${{ inputs.environment }}
     steps:
