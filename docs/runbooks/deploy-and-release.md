@@ -31,15 +31,12 @@ Compose project: `kreditozrouti`. Ingress and observability are the Infrastructu
 
 ### Runners
 
-`_runner.yml` picks the runner for most workflows: our self-hosted one (labels `self-hosted, Linux, X64, hetzner`; a separate
-server, not the VPS; [setup](https://github.com/H7KZ/Infrastructure/tree/main/runners)) when it is online and idle, else a
-GitHub-hosted one.
+Every job runs on the GitHub-hosted runner `ubuntu-26.04` ([ADR 0010](../adr/0010-pull-requests-run-on-github-hosted-runners.md)).
 
-- **Pull requests always run GitHub-hosted** ([ADR 0010](../adr/0010-pull-requests-run-on-github-hosted-runners.md)), also ours and Dependabot's: unmerged code must not reach a machine that later
-  handles deployments. Only `push`, `workflow_dispatch` and `schedule` may use the self-hosted runner.
-- Backup Verify, Rollback and CodeQL always run GitHub-hosted.
-- `.github/workflow-policy.py` checks this in CI by running the picker for every kind of event, together with pinned actions,
-  time limits, permissions and checkouts that keep no token.
+- To move to a newer image, change the label in every workflow and in `.github/workflow-policy.py` in one pull request.
+- Deploy Observability gets the label from `_runner.yml`, because a change of its own file on `main` installs the bundle.
+- `.github/workflow-policy.py` checks this in CI, together with pinned actions, time limits, permissions and checkouts that
+  keep no token.
 
 Runs of outside contributors start after an approval on GitHub: read their changes under `.github/` first. Dispatching **Deploy** with a `ref` of
 somebody else's pull request runs their code with our secrets; merge first.
@@ -158,8 +155,7 @@ The deploy itself does not check the signature; it uses the digests that the sam
 
 After a successful production `deploy`, job `release` tags the source commit `v<version>` and publishes a GitHub Release whose
 notes `deployment/release-notes.py` groups from the Conventional Commits since the previous `v*` tag (only that job has
-`contents: write`). Jobs that call `gh` (this one and Cleanup Registry) run
-`scripts/ensure-gh.sh` first, for a self-hosted runner without the GitHub CLI. A staged release activated later through Rollback gets no tag. `/api/health` and `/mcp/health` reports the running version and commit.
+`contents: write`). A staged release activated later through Rollback gets no tag. `/api/health` and `/mcp/health` reports the running version and commit.
 
 **Cleanup Registry** keeps the newest `keep_newest` (6) tagged versions, anything younger than `min_age_days` (7), floating
 tags and untagged manifests, every digest in `protected_digests`, and every digest a snapshot retained on the VPS

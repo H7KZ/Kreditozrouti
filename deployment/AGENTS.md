@@ -15,7 +15,7 @@ exported values. Registry and release cleanup remain deferred until recovery ref
   the Infrastructure repository. Never add either back here. The bundle in `deployment/observability/` is installed by the
   **Deploy Observability** workflow through `/opt/observability/bin/install-bundle`.
 - Toolkit creates only `kreditozrouti-*` networks and volumes. Anything else external (`public-network`, `traefik-*`, `crowdsec-*`) is created by the owning stack's `prepare.sh`, never by hand. State stays in named external volumes.
-- Pull requests never run on the self-hosted runner; `python3 .github/workflow-policy.py` checks that and the pins, limits and permissions of every workflow.
+- Every job runs on `ubuntu-26.04`; `python3 .github/workflow-policy.py` checks that and the pins, limits and permissions of every workflow.
 - Keep the restrictions of the application containers (`x-least-privilege`) the same in the production and prodlike Compose files. No password in a `command`: it shows in the process list.
 - Workflows follow the repository standard (2-space YAML, SHA-pinned actions with `# vX.Y.Z`, fixed dispatch inputs, `timeout-minutes`); Dependabot keeps pins current. `npm run check:consumers` in the Toolkit repository verifies them.
 - Adminer (`/ops/db`) and RedisInsight (`/ops/redis`) run in the production project behind Cloudflare Access plus Traefik basicAuth (`OPS_BASIC_AUTH`). Adminer offers only this project's `mysql`. Both sit on `kreditozrouti-ops-network`, never `public-network`. Never publish root credentials; never route an `/ops` path without the basicAuth middleware.

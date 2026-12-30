@@ -18,7 +18,6 @@ Host setup and upkeep (Docker install, bootstrap, maintenance, swap) belong to t
 | `restore-rehearsal.mjs` | `pnpm rehearse:restore`: backup and restore with `deployment/backup/*.sh` on throwaway servers; run after changing those scripts                                                                                     | No            |
 | `prodlike.sh`           | Production images and Compose settings under a project name and port of its own, with a database dump and without the scraper: `build`, `up <name> <slot> <dump>`, `compose <name> <slot> ...`, `down <name> <slot>` | No            |
 | `registration-day.mjs`  | Load of a registration day against a local address: students a second who open the site, filter, optimize and share                                                                                                  | No            |
-| `ensure-gh.sh`          | CI: puts a pinned, checksum-verified GitHub CLI on PATH when the runner has none (the self-hosted runner)                                                                                                            | No            |
 
 ---
 

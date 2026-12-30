@@ -36,15 +36,9 @@ permissions:
   contents: read
   packages: read
 jobs:
-  runner:
-    name: Pick runner
-    uses: ./.github/workflows/_runner.yml
-    secrets: inherit
-
   deploy:
     name: Deploy snapshot
-    needs: [runner]
-    runs-on: ${{ fromJSON(needs.runner.outputs.labels) }}
+    runs-on: ubuntu-26.04
     timeout-minutes: 120
     environment: ${{ inputs.environment }}
     steps:
