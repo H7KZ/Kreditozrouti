@@ -29,4 +29,4 @@ This folder holds developer references and setup guides. Published student help 
 - [ADR 0010](adr/0010-pull-requests-run-on-github-hosted-runners.md) - pull requests run on GitHub-hosted runners only
 - [ADR 0011](adr/0011-readiness-without-the-stores.md) - an api replica stays in the router while a store is away
 - [Agent-instruction research](dev/research/agent-instructions.md) - why `AGENTS.md` is the shared source
-- [Umami research](dev/research/umami-custom-events.md) and [marketing plan](archive/MARKETING.md) - dated background material; check current code and vendor docs before acting on it
+- [Umami research](dev/research/umami-custom-events.md) - dated background material; check current code and vendor docs before acting on it

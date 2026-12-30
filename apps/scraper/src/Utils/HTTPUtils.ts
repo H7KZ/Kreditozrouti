@@ -2,7 +2,7 @@ import Config from '@scraper/Config/Config'
 
 /**
  * Generates base HTTP headers for requests to InSIS.
- * Mimics a modern Chrome browser to avoid detection.
+ * Sends the headers of a current desktop browser.
  */
 export function createRequestHeaders(referer = Config.insis.defaultReferrer): Record<string, string> {
 	return {
