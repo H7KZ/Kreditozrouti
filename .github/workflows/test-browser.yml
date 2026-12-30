@@ -70,8 +70,12 @@ jobs:
       - name: Install Dependencies
         run: make install
 
+      # Without `--with-deps`: the runner image has every library Chromium needs, and the
+      # rest are fonts from the Ubuntu mirror, which can take a quarter of an hour. Playwright
+      # repeats a failed download of the browser itself.
       - name: Install Chromium
-        run: pnpm --filter @kreditozrouti/e2e exec playwright install --with-deps chromium
+        timeout-minutes: 5
+        run: pnpm --filter @kreditozrouti/e2e exec playwright install chromium
 
       - name: Build
         env:
